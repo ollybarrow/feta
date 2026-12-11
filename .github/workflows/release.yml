@@ -3,16 +3,23 @@ name: Release Feta
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to build and publish
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 env:
   RUST_VERSION: '1.88.0'
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   build:
@@ -34,13 +41,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: refs/tags/${{ env.RELEASE_TAG }}
 
       - name: Build and test the tagged version
         shell: bash
         run: |
           rustup toolchain install "$RUST_VERSION" --profile minimal
           cargo "+$RUST_VERSION" build --release --locked --bin feta
-          test "v$(target/release/feta version | jq -er '.version')" = "$GITHUB_REF_NAME"
+          test "v$(target/release/feta version | jq -er '.version')" = "$RELEASE_TAG"
           cargo "+$RUST_VERSION" test --release --locked --all-targets
 
       - name: Archive Unix binary
@@ -83,7 +91,7 @@ jobs:
         run: |
           archives=(feta-linux-x86_64.tar.gz feta-macos-arm64.tar.gz feta-macos-x86_64.tar.gz feta-windows-x86_64.zip)
           sha256sum "${archives[@]}" > SHA256SUMS
-          tag="$GITHUB_REF_NAME"
+          tag="$RELEASE_TAG"
           if state=$(gh release view "$tag" --json isDraft --jq .isDraft); then
             if [[ "$state" == false ]]; then
               # A completed release is immutable on workflow reruns.
