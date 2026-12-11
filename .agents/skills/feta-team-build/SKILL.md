@@ -15,6 +15,8 @@ Assign one owner to each component. Put a joint or seam under one owner and give
 
 ## Run with agents
 
+For a reference-led model that needs surface finishing and independent inspection, use `feta studio "brief" --reference reference.png -o NEW_DIR`. The author builds the physical form in Feta. The finisher adds exportable artwork, materials and surface details. The reviewer receives renders of the exported GLB, and corrections stay inside the same invocation. Describe the intended finish in the brief, particularly when the reference shows only one part of the subject. See the [Studio walkthrough](../../../README.md#build-a-finished-model-from-one-prompt) for prerequisites and output paths.
+
 From a checkout with a Rust toolchain, build with `cargo build --release --locked`. The following uses the installed, signed-in Codex CLI to plan and launch up to four modeling workers concurrently. A fresh output path keeps earlier revisions available.
 
 ```sh

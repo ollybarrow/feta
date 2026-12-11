@@ -78,6 +78,21 @@ A custom agent executable can replace Codex with `feta team "brief" -o NEW_DIR -
 - [Fit a model to a reference image](.agents/skills/feta-reference-fit/SKILL.md)
 - [Finish and verify the delivered GLB](.agents/skills/feta-glb-delivery/SKILL.md)
 
+## Build a finished model from one prompt
+
+`feta studio` gives a modeling agent, a surface artist and an independent visual reviewer the same brief and references. It requires a signed-in Codex CLI and Blender with its glTF importer and Cycles renderer (tested with Blender 5.3). The agents write editable source and run local modeling tools in the project workspace. Studio makes multiple agent calls per command.
+
+```sh
+cargo build --release --locked
+target/release/feta studio "Build a glazed ceramic espresso machine in cream and forest green. Match the silhouette in the photo. Include the controls, group head, drip tray and maker's wordmark." --reference machine.png -o out/espresso
+```
+
+Supply another `--reference IMAGE` for a second view or a style reference. Use `--blender PATH` if Blender is outside your executable search path. Choose a new output directory for each run.
+
+Studio builds the editable Feta scene, then renders the exported GLB from the front, side and three-quarter view, with a separate detail close-up. A reviewer sees these renders and the references. If it finds a material visual problem, a modeling agent receives the images and feedback, edits the project and exports it again. Studio allows four review rounds.
+
+On acceptance, open `model.glb` and `preview.png` in the requested directory. The `source/` folder holds the editable project and its rebuild instructions. The original brief and reference copies are in `inputs/`, and `rounds/` contains the renders and review decisions. If review runs out, `status.json` records the remaining issues and the last rendered candidate for inspection.
+
 ## Made with Feta
 
 ![Feta preview of a giant tortoise carrying an observatory and astronomer](examples/tortoise-observatory.png)
