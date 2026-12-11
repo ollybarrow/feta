@@ -1,0 +1,4 @@
+interface:
+  display_name: "Feta Reference Fit"
+  short_description: "Fit a 3D model to calibrated reference views"
+  default_prompt: "Use $feta-reference-fit to correct the geometry using my reference image."

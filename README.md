@@ -55,6 +55,27 @@ JSON
 
 Open `out/first-model/lamp.png` to see the shape. To widen the shade, increase the two radii on its last ring, then rerun the preview and build commands. Give the user `lamp.glb` for a 3D viewer, `lamp.json` for further edits, and `lamp.png` for a quick look.
 
+## Build with an agent team
+
+Build the current checkout using `cargo build --release --locked`. With a signed-in Codex CLI on your path, Feta can take a brief, ask a planner to agree on dimensions and interfaces, and launch up to four modeling agents at a time.
+
+```sh
+target/release/feta team "Create an articulated inspection lamp with a weighted base, a two-link arm, and a matching shade. Specify where each joint meets." -o out/inspection-lamp
+```
+
+The new directory contains the plan, one editable scene per job, a GLB and a preview. Jobs use one coordinate frame. Feta validates their geometry and joins their meshes in plan order. You also get a joined `scene.json` when it fits one regular Feta scene. After editing `jobs/<id>.json`, regenerate each output locally:
+
+```sh
+target/release/feta assemble out/inspection-lamp -o out/inspection-lamp/model.glb
+target/release/feta assemble out/inspection-lamp -o out/inspection-lamp/preview.png
+```
+
+A custom agent executable can replace Codex with `feta team "brief" -o NEW_DIR -- WORKER [ARG...]`. The project skills cover the worker contract, reference fitting and delivery checks.
+
+- [Team builds and component handoffs](.agents/skills/feta-team-build/SKILL.md)
+- [Fit a model to a reference image](.agents/skills/feta-reference-fit/SKILL.md)
+- [Finish and verify the delivered GLB](.agents/skills/feta-glb-delivery/SKILL.md)
+
 ## Made with Feta
 
 ![Feta preview of a giant tortoise carrying an observatory and astronomer](examples/tortoise-observatory.png)

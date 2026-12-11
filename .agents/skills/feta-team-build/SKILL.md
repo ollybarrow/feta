@@ -1,0 +1,50 @@
+---
+name: feta-team-build
+description: Split a complex Feta 3D model into independently owned components, delegate them to modelers in a common coordinate frame, and assemble or revise their editable results.
+---
+
+# Build a model with a Feta team
+
+Use the team workflow when components can be authored independently. A small single-piece edit can go straight through `feta build`. For an existing team project, revise its component sources and use `feta assemble`.
+
+## Agree on the assembly
+
+Give the planner the subject, target dimensions, pose, visual references and delivery format. Define metres, +Y up, a common origin, the direction of each remaining axis, and which face is the front. Specify contact points numerically. A shade and lamp arm, for example, need the same socket position, joint radius and axis. Share a small named color palette.
+
+Assign one owner to each component. Put a joint or seam under one owner and give both neighbors the same mating coordinates. For reference-led work, a useful split is shell geometry, surface features, and independent matched-camera review. A marking or a glass opening can depend on the final shell. Publish the revised shell and the shared projection before generating dependent masks.
+
+## Run with agents
+
+From a checkout with a Rust toolchain, build with `cargo build --release --locked`. The following uses the installed, signed-in Codex CLI to plan and launch up to four modeling workers concurrently. A fresh output path keeps earlier revisions available.
+
+```sh
+target/release/feta team "Build a desk lamp. Use two jobs, support and shade. Put the socket center at [0,0.28,0] metres with its axis along +Y." -o out/team-lamp
+```
+
+For an integration that supplies its own agent, append `-- WORKER [ARG...]`. The worker reads one JSON object on stdin. A planner returns a name, a shared frame string and an ordered list of jobs with a lowercase ID and a brief. A modeler receives its job, the whole plan, the original brief and the scene schema. Its response is one native Feta scene in world coordinates. When acting as that worker, return the requested JSON to the calling harness.
+
+For an existing host with its own subagent tools, the coordinator can dispatch those jobs itself. Save the plan as `plan.json` and each native scene as `jobs/<id>.json`. For example, this complete plan expects `jobs/support.json` and `jobs/shade.json`:
+
+```json
+{
+  "name": "Inspection lamp",
+  "frame": "Metres, +Y up. Base at origin. Arm ends at [0,0.28,0] along +Y.",
+  "jobs": [
+    {"id": "support", "brief": "Base and arm through the shared socket."},
+    {"id": "shade", "brief": "Shade centered on the socket, opening down."}
+  ]
+}
+```
+
+Use 2–12 jobs with distinct IDs matching `[a-z][a-z0-9-]{0,31}`. Each job file has the `version`, `name` and `parts` fields described by `feta schema`. Part names are local to the job. Feta prefixes the job ID when it joins the meshes. Specialist artwork, UVs and renderer-specific finishing can run as a separate project step after geometry assembly.
+
+## Assemble and inspect
+
+```sh
+target/release/feta assemble out/team-lamp -o out/team-lamp/model.glb
+target/release/feta assemble out/team-lamp -o out/team-lamp/preview.png
+```
+
+Use these commands after editing a job file. They invoke no inference. The plan and job files remain the source for team edits. A successful `team` run also provides a joined `scene.json` when it fits the single-scene limits. Each job permits up to 512 parts, the whole assembly permits one million vertices, and a namespaced part name must fit 128 UTF-8 bytes.
+
+Inspect mating surfaces and component orientation on the assembled export. Send a correction back to its owner with the exact view, coordinates and expected change, then reassemble. Deliver the GLB alongside the editable project and a preview rendered from that revision.

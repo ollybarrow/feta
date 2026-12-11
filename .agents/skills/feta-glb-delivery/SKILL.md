@@ -1,0 +1,31 @@
+---
+name: feta-glb-delivery
+description: Finish and verify a portable Feta GLB, its editable source, and any requested render or offline viewer. Use for model handoff, UV and material finishing, or mismatches between the preview and delivered file.
+---
+
+# Feta GLB delivery
+
+Keep the editable scene, preview and export on the same revision. For native scenes, run `feta inspect scene.json`, `feta preview scene.json -o preview.png` and `feta build scene.json -o model.glb`. With MCP, export both GLB and JSON in the same live session and decode the returned artifact bytes on the caller's filesystem. Feta works in metres with Y up.
+
+## Finish the surface when the brief calls for it
+
+Feta's current native exporter writes named meshes, vertex normals and one material per part color. Check `feta schema` for the installed version. Flat-color and graphic styles can use this directly. When the requested look needs UVs, textured enamel, transparent glass or surface relief, keep that work in a reproducible project finishing step. Preserve stable part names and real-world units through assembly. Record what the finishing code adds and which external tools it uses.
+
+- Place texture islands on the exported triangles. A swept loft's cross-section rotates with its path. A projection based on nominal rings can miss the actual surface. Duplicate vertices across wrap seams and provide a gutter around atlas islands. Check lettering on both sides and corners under minification.
+- Give silhouette, openings and deep recesses physical geometry when parallax matters. Use color and roughness for flush printing, paint and wear. Add a tangent-space normal map if shallow details should catch grazing light. Use sRGB for base color and linear data for normals and packed PBR maps. The metallic-roughness texture uses green for roughness and blue for metallic. A shared occlusion map uses red when also bound to `occlusionTexture`. [glTF 2.0 materials](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#materials)
+- Build window apertures and pane boundaries from a shared outline. Options include an actual mesh opening or masked opaque skin with a clipped pane immediately behind it. Keep gaskets opaque, leave frame widths in physical units and confine transparent geometry to the glass. Inspect a front view and a grazing view for coincident faces, protruding contents and glass sorting. For a solid stylized object, painted windows may fit the brief.
+
+## Verify the delivered revision
+
+Open the exact exported GLB independently under neutral lighting. Compare a reference-matched view for silhouette and landmark placement, then rotate off-axis to check depth, seams, interior clearance and reflections. Inspect both the full object and the intended close-up. If the project adds materials after Feta's preview stage, render the handoff image from the finished GLB.
+
+Run a conforming glTF validator on the final binary when checking interoperability. Resolve errors and inspect warnings in context. The bundled Python helper reports mesh and material information, catches invalid container lengths, enumerates external buffer/image URIs and checks an optional offline viewer's embedded model against the file. It runs with the Python standard library. Paths below are relative to the skill directory. [Khronos glTF Validator](https://github.com/KhronosGroup/glTF-Validator)
+
+```sh
+python3 scripts/check_delivery.py path/to/model.glb
+python3 scripts/check_delivery.py path/to/model.glb --viewer path/to/orbit.html
+```
+
+The optional viewer check reads raw base64 from a `<script id="model-data">` element. Use `--script-id` for a different element ID. For a viewer using another embedding format, compare its decoded GLB bytes directly. Open the HTML with networking disabled in a fresh browser context, confirm visible geometry and materials, and exercise orbit, pan and zoom. Embedded GLB bytes alone do not cover renderer code, environment maps or decoder downloads.
+
+For handoff, include the GLB and editable Feta source. Where the finish depends on additional scene layers, paint or build code, include them and the reproduction command with dependencies. Rebuild from the package in a clean directory. Use byte equality for a deterministic build or compare geometry, materials and rendered views where the encoder writes changing metadata. Link only the matching deliverables and state any visible approximation or unverified target that affects the brief.

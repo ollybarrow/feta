@@ -1,0 +1,4 @@
+interface:
+  display_name: "Feta Team Build"
+  short_description: "Delegate and assemble editable 3D components"
+  default_prompt: "Use $feta-team-build to delegate the components of my model and assemble the result."
