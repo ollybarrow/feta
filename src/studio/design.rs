@@ -10,7 +10,7 @@ use std::collections::HashSet;
 pub(super) fn instructions(count: usize) -> String {
     let mib = MAX_SCENE_BYTES >> 20;
     format!(
-        r#"For this parallel build, add one more top-level field alongside frame and checks. Use "team":{{"name":"model name","interfaces":"shared specification","jobs":[{{"id":"slug","brief":"assignment","weight":1}}]}}. Return only these three fields in one JSON object under 64 KiB. Keep checks compact without sacrificing coverage or evidence.
+        r#"Use a single compact JSON object with "frame", "checks" and "team". Each check is one seven-element row [label,parts,metric,axis,target,tolerance,basis]. Examples: ["Pads","pad.*","count",null,2,0,"brief"], ["Contact","pad.*","min","y",0,0.001,"floor"]. Use null for the count axis. Keep every measurement and evidence field. Use concise labels and short factual bases. Include "team":{{"name":"model name","interfaces":"shared specification","jobs":[{{"id":"slug","brief":"assignment","weight":1}}]}}. Return only these three fields in one JSON object under 64 KiB. Keep the handoff concise. Aim for a single-line frame, one line per check, interfaces under 1800 characters and about 300 characters per job. All workers receive the whole brief, plan and shared interfaces. State each landmark once. Spend words on connections across jobs. Avoid restating the brief, describing implementation or specifying details internal to one job.
 
 Assign exactly {count} independent geometry jobs. Give each a unique lowercase ID starting with a letter and using a–z, digits or hyphens, at most 32 characters. Balance actual modeling effort across jobs. The first owns the core assembly and the full model's camera and reference registration. Assign unique mesh names or disjoint prefixes that match the checks. Names survive assembly unchanged.
 
@@ -127,6 +127,35 @@ mod tests {
         assert_eq!(body.parts + caps.parts, MAX_PARTS);
         assert_eq!(body.bytes + caps.bytes, MAX_SCENE_BYTES as usize);
         assert_eq!(body.vertices + caps.vertices, MAX_VERTICES);
+    }
+
+    #[test]
+    fn compact_survey_rows_pass_through_the_same_plan_validation() {
+        let mut input = survey();
+        input["checks"] = json!([
+            ["Caps", "cap.*", "count", null, 2, 0, "design"],
+            ["Width", "*", "span", "x", 1, 0.01, "design"],
+            [
+                "Ends",
+                "cap.*",
+                "center",
+                "x",
+                [-0.49, 0.49],
+                0.01,
+                "design"
+            ]
+        ]);
+        let (plan, _) = parse(&input.to_string(), 2).unwrap();
+        let output = serde_json::to_value(plan).unwrap();
+        let (expanded, _) = parse(&survey().to_string(), 2).unwrap();
+        assert_eq!(
+            output["checks"][0],
+            serde_json::to_value(expanded).unwrap()["checks"][0]
+        );
+        assert_eq!(output["checks"][1]["axis"], "x");
+        assert_eq!(output["checks"][2]["target"], json!([-0.49, 0.49]));
+        input["checks"][0][4] = json!(0);
+        assert!(parse(&input.to_string(), 2).is_err());
     }
 
     #[test]
