@@ -82,7 +82,7 @@ A custom agent executable can replace Codex with `feta team "brief" -o NEW_DIR -
 
 ## Build a finished model from one prompt
 
-`feta studio` gives an independent surveyor, a modeling agent, a surface artist and a visual reviewer the same brief and references. It requires a signed-in Codex CLI. The agents write an editable Feta scene, and Feta's Rust engine builds and inspects the exported GLB. Studio makes multiple agent calls per command.
+`feta studio` gives an independent surveyor, the artists and a visual reviewer the same brief and references. By default one agent builds a draft and another finishes it. It requires a signed-in Codex CLI. The agents write an editable Feta scene, and Feta's Rust engine builds and inspects the exported GLB. Studio makes multiple agent calls per command.
 
 ```sh
 cargo build --release --locked
@@ -95,15 +95,29 @@ Before a native build, the surveyor works in a separate read-only session withou
 
 Search is disabled by default. For a publicly documented product, `--research` enables web search for the surveyor alone. This instructs it to search public make and model specifications, cite sources and label estimates. Queries may leave the machine. Omit this option for private subjects. Check the plan’s sources and assumptions before relying on a dimension.
 
-Studio compiles the canonical `source/scene.json` for every round and saves a frozen copy alongside that round’s GLB. It renders the exported GLB from the front, side and three-quarter view, with a separate detail close-up. Feta measures each draft and finished candidate, saves `rounds/<round>/audit.json`, and adds an underside and attachment sheet in `views/supports.png` for ground-contact groups. The finisher receives draft failures. Later measurement failures go directly to a repair agent with the measured error, target, images and any open visual issues. A candidate must pass the frozen checks to reach visual review. A reviewer sees the current renders and references. If it finds a material visual problem, a modeling agent receives the images and feedback, edits the project and exports it again. Studio allows four candidate rounds after the draft, including failed builds and repairs.
+Studio compiles the canonical `source/scene.json` for every round and saves a frozen copy alongside that round’s GLB. It renders the exported GLB from the front, side and three-quarter view, with a separate detail close-up. Feta measures each draft and finished candidate, saves `rounds/<round>/audit.json`, and adds an underside and attachment sheet in `views/supports.png` for ground-contact groups. In serial mode the finisher receives draft failures. Candidate measurement failures go directly to a repair agent with the measured error, target, images and any open visual issues. A candidate must pass the frozen checks to reach visual review. A reviewer sees the current renders and references. If it finds a material visual problem, a modeling agent receives the images and feedback, edits the project and exports it again. Studio allows four candidate rounds, including failed builds and repairs. The optional serial draft precedes these rounds.
 
-The author can add up to four named assembly close-ups to `source/camera.json` with `focal_views`. For example, `{"focal_views":[{"label":"Group head","target":[0,0.2,0],"width":0.12,"toward_camera":[1,0.4,1]}]}` frames a 12 cm region. Targets and view directions use glTF coordinates, with `toward_camera` pointing from the target to the viewer. The optional `up` direction defaults to +Y. Studio freezes these views after the first successful draft. Each build saves the individual PNGs and sends a labeled `focal.png` sheet to the finishing, repair and review agents.
+The author can add up to four named assembly close-ups to `source/camera.json` with `focal_views`. For example, `{"focal_views":[{"label":"Group head","target":[0,0.2,0],"width":0.12,"toward_camera":[1,0.4,1]}]}` frames a 12 cm region. Targets and view directions use glTF coordinates, with `toward_camera` pointing from the target to the viewer. The optional `up` direction defaults to +Y. Studio freezes these views on the first successful build. Each build saves the individual PNGs and sends a labeled `focal.png` sheet to the finishing, repair and review agents.
 
 For an orthographic reference, the author can identify a shared landmark, scale and viewing direction in `registration.json`. Studio freezes that camera at the first successful build and gives the reviewer a side-by-side comparison at the reference's original framing in every round. Perspective photographs and style references can use the ordinary inspection views.
 
 With `--style`, the reviewer compares construction and surface finish at the example's viewing scale. Blocking issues trigger another build. Optional polish notes stay in the review record and can accompany an accepted model.
 
 On acceptance, open `model.glb` and `preview.png` in the requested directory. The `source/` folder holds the editable project and its rebuild instructions. The original brief and reference copies are in `inputs/`, and `rounds/` contains the renders and review decisions. If review runs out, `status.json` records the remaining issues and the last rendered candidate for inspection.
+
+### Model several assemblies in parallel
+
+For a complex subject with distinct assemblies, add `--parallel 2`, `--parallel 3` or `--parallel 4` to native Studio. Each modeler uses a separate signed-in Codex session. Allow for more simultaneous usage. A single small part or a model whose details all depend on one surface usually suits serial mode.
+
+```sh
+target/release/feta studio "Build a vintage touring bicycle with a lugged steel frame, spoked wheels, a leather saddle and canvas bags." --parallel 3 -o out/tourer
+```
+
+The surveyor specifies the jobs, attachment points, palette and weights in `team.json` alongside the frozen measurements. Each modeler builds **and finishes** one assembly in `source/components/<id>/`. The first also sets the cameras. Studio validates the scenes and merges them in plan order. Jobs can borrow unused capacity from each other. Invalid geometry, duplicate names and capacity conflicts go back to the affected jobs for up to three attempts per job. A failed job leaves diagnostics in `components/<id>/` and prevents a partial delivery.
+
+The first assembled scene goes straight to the same measurements and independent visual review as a serial candidate. Repairs apply to the whole model. Edit or rebuild the accepted revision from **`source/scene.json`**. The separate component inputs may predate integration repairs.
+
+To measure a run, use `elapsed_ms` in the accepted project's `status.json`. Each `*.timing.json` records one agent call with start and end offsets from the same clock. Times overlap, so adding them overstates the wait. The slowest job and any repairs determine how much time parallel modeling saves. Use a fresh output directory for each comparison. The legacy `--blender` option is incompatible with parallel mode.
 
 ### Measure an exported model offline
 

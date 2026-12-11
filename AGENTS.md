@@ -7,7 +7,7 @@ Start with the [first-model walkthrough](README.md#make-your-first-model-from-a-
 
 Hand the user the GLB, editable scene and preview from the same revision. In a remote host, decode the returned artifact bytes and attach them through the host's file interface.
 
-For a finished multi-part model from a brief and images, use native `feta studio`. Review the surveyor’s evidence in `measurements.json`. The same plan applies to every round. Run `feta audit model.glb measurements.json` to repeat the measurement checks locally. Inspect the support sheet and visible connections as well as the full object.
+For a finished multi-part model from a brief and images, use native `feta studio`. If assemblies can be modeled independently, use `feta studio "brief" --parallel 3 -o NEW_DIR` with 2–4 modelers. Each finishes its own assembly. Rebuild the accepted revision from `source/scene.json` to include any joint repairs. Review the surveyor’s evidence in `measurements.json`. The same plan applies to every round. Run `feta audit model.glb measurements.json` to repeat the measurement checks locally. Inspect the support sheet and visible connections as well as the full object.
 
 ## Reusable modeling skills
 
