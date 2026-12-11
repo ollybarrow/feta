@@ -73,7 +73,7 @@ pub(super) fn parse(text: &str, count: usize) -> Result<(Plan, Team), Fault> {
     }
     let mut seen = HashSet::new();
     for job in &team.jobs {
-        if !crate::team::valid_id(&job.id) || !seen.insert(&job.id) {
+        if !crate::team::portable_id(&job.id) || !seen.insert(&job.id) {
             return Err(format!("invalid or duplicate job ID {:?}", job.id).into());
         }
         if job.brief.trim().is_empty() || !(1..=10).contains(&job.weight) {
@@ -154,6 +154,8 @@ mod tests {
             ("/team/interfaces", json!("")),
             ("/team/jobs/1/id", json!("../body")),
             ("/team/jobs/1/id", json!("body")),
+            ("/team/jobs/1/id", json!("aux")),
+            ("/team/jobs/1/id", json!("com1")),
             ("/team/jobs/0/weight", json!(0)),
             ("/team/jobs/0/weight", json!(11)),
             ("/team/jobs/0/brief", json!(" ")),

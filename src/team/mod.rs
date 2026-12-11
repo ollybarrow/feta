@@ -7,7 +7,7 @@ pub use assembly::assemble;
 use assembly::Assembly;
 use feta::operations::Fault;
 use modeler::JobStatus;
-pub(crate) use plan::valid_id;
+pub(crate) use plan::portable_id;
 use plan::Plan;
 use serde::Serialize;
 use serde_json::{json, Value};

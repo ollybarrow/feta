@@ -85,9 +85,11 @@ fn simultaneous_components_retry_locally_and_merge_in_survey_order() {
     let tmp = run("retry", "2", true);
     let dir = tmp.path();
     worker(dir, "left", 1, "accepted");
-    worker(dir, "right", 2, "accepted");
+    worker(dir, "right", 3, "accepted");
     let error = read(dir.join("right-2.json"))["issues"].to_string();
     assert!(error.contains("normal"), "{error}");
+    let error = read(dir.join("right-3.json"))["issues"].to_string();
+    assert!(error.contains("invalid embedded PNG"), "{error}");
     let out = dir.join("out");
     assert_eq!(read(out.join("measurements.json")), mock::measurements());
     assert_eq!(read(out.join("team.json")), mock::team());

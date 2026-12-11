@@ -17,16 +17,22 @@ pub(super) struct Job {
     pub brief: String,
 }
 
-pub(crate) fn valid_id(id: &str) -> bool {
+fn valid_id(id: &str) -> bool {
     let b = id.as_bytes();
     !b.is_empty()
         && b.len() <= 32
         && b[0].is_ascii_lowercase()
         && b.iter()
             .all(|v| v.is_ascii_lowercase() || v.is_ascii_digit() || *v == b'-')
+}
+
+// Studio creates a directory per worker. Keep new projects portable without
+// changing which job IDs existing team manifests can load.
+pub(crate) fn portable_id(id: &str) -> bool {
+    valid_id(id)
         && !matches!(id, "aux" | "con" | "nul" | "prn")
         && !matches!(
-            b,
+            id.as_bytes(),
             [b'c', b'o', b'm', b'1'..=b'9'] | [b'l', b'p', b't', b'1'..=b'9']
         )
 }

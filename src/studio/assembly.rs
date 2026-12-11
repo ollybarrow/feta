@@ -43,7 +43,10 @@ impl Component {
             }
         }
         let bytes = serde_json::to_vec(&scene.parts)?.len();
-        let vertices = session.meshes().iter().map(|m| m.positions.len()).sum();
+        let meshes = session.meshes();
+        // The exporter also checks embedded images. Retry this job on a bad texture.
+        feta::glb::encode(&meshes)?;
+        let vertices = meshes.iter().map(|m| m.positions.len()).sum();
         Ok(Self {
             scene,
             bytes,
@@ -127,3 +130,68 @@ feta render rebuilt.glb -o rebuilt-views
 
 The editable scene.json contains all geometry and surface maps. Use it for the final revision. The components folder contains each modeler's input to the first assembly in team.json order. Later integration repairs may change the combined scene directly. Keep edits in the canonical scene when regenerating a component. If present, pass --camera camera.json to render for the artist's orientation.
 "#;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn team() -> Team {
+        serde_json::from_value(json!({
+            "name":"Table", "interfaces":"Top and base join at Y = 0.7",
+            "jobs":[{"id":"top","brief":"Top"},{"id":"base","brief":"Base"}]
+        }))
+        .unwrap()
+    }
+
+    fn component(prefix: &str, count: usize, vertices: usize) -> Component {
+        let parts: Vec<_> = (0..count)
+            .map(|i| {
+                json!({
+                    "name": format!("{prefix}.{i}"),
+                    "shape":{"type":"box","center":[0,0,0],"size":[1,1,1]}
+                })
+            })
+            .collect();
+        let scene: Scene = serde_json::from_value(json!({
+            "version":1,"name":prefix,"parts":parts
+        }))
+        .unwrap();
+        Component {
+            bytes: serde_json::to_vec(&scene.parts).unwrap().len(),
+            scene,
+            vertices,
+        }
+    }
+
+    #[test]
+    fn borrow_capacity_then_identify_each_overrun() {
+        let team = team();
+        let top = component("top", MAX_PARTS - 1, 12);
+        let base = component("base", 1, MAX_VERTICES - 12);
+        let ok = conflicts(&team, &[&top, &base]).unwrap();
+        assert!(ok.iter().all(Vec::is_empty));
+        let larger = component("base", 2, MAX_VERTICES - 11);
+        let issues = conflicts(&team, &[&top, &larger]).unwrap();
+        assert_eq!((issues[0].len(), issues[1].len()), (1, 1));
+        assert!(issues[0][0].contains("parts"));
+        assert!(issues[1][0].contains("vertices"));
+    }
+
+    #[test]
+    fn compact_byte_limit_includes_array_separator_and_header() {
+        let team = team();
+        let mut top = component("top", 1, 12);
+        let base = component("base", 1, 12);
+        let mut joined = top.scene.clone();
+        joined.name.clone_from(&team.name);
+        joined.parts.extend(base.scene.parts.clone());
+        top.bytes += MAX_SCENE_BYTES as usize - serde_json::to_vec(&joined).unwrap().len();
+        let ok = conflicts(&team, &[&top, &base]).unwrap();
+        assert!(ok.iter().all(Vec::is_empty));
+        top.bytes += 1;
+        let issues = conflicts(&team, &[&top, &base]).unwrap();
+        assert!(issues[0][0].contains("bytes"));
+        assert!(issues[1].is_empty());
+    }
+}

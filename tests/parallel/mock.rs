@@ -77,8 +77,16 @@ fn component(root: &Path, mode: &str, task: &Value, cwd: &Path) {
     } else {
         id
     };
-    let scene = json!({"version":1,"name":id,
+    let mut scene = json!({"version":1,"name":id,
         "parts":[{"name":format!("panel.{suffix}"),"shape":shape}]});
+    if right && mode == "retry" && n == 2 {
+        // Valid geometry and UVs. Only GLB export decodes the embedded texture.
+        scene["parts"][0]["shape"] = json!({
+            "type":"mesh","positions":[[0,0,0],[1,0,0],[0,1,0]],
+            "texcoords":[[0,0],[1,0],[0,1]],"indices":[0,1,2]
+        });
+        scene["parts"][0]["material"] = json!({"base_color_png":"YWJj"});
+    }
     fs::write("scene.json", scene.to_string()).unwrap();
     if right && mode == "retry" && n > 1 {
         fs::write("camera.json", r#"{"detail":{"width":1.25}}"#).unwrap();
