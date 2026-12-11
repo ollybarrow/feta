@@ -1,13 +1,15 @@
 use super::{agent::Task, options::Options, prompts};
 use feta::operations::Fault;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Verdict {
     pub accept: bool,
     pub issues: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub notes: Vec<String>,
 }
 
 fn verdict(text: &str) -> Result<Verdict, Fault> {
@@ -16,6 +18,9 @@ fn verdict(text: &str) -> Result<Verdict, Fault> {
         return Err(
             "review must either accept with no issues or reject with specific corrections".into(),
         );
+    }
+    if v.notes.iter().any(|s| s.trim().is_empty()) {
+        return Err("review notes must contain nonempty observations".into());
     }
     Ok(v)
 }

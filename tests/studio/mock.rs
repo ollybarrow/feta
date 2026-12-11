@@ -84,7 +84,14 @@ fn codex(root: &Path, args: &[String], mode: &str) {
                 return;
             }
             let accept = mode != "exhaust" && count(root, "reviewer") >= 2;
-            if accept {
+            if mode == "style" {
+                let issues = if accept {
+                    vec![]
+                } else {
+                    vec!["The handle protrudes through the shell."]
+                };
+                json!({"accept":accept,"issues":issues,"notes":["The finish is slightly warmer in this lighting."]})
+            } else if accept {
                 json!({"accept":true,"issues":[]})
             } else {
                 json!({"accept":false,"issues":["The handle protrudes through the shell."]})

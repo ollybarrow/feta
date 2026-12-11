@@ -51,6 +51,23 @@ fn preserves_author_registration_and_attaches_each_new_matched_view() {
 fn style_uses_its_own_snapshot_and_slot_before_generated_views() {
     let r = super::run("style");
     assert!(r.output.status.success(), "{}", r.error());
+    let note = json!(["The finish is slightly warmer in this lighting."]);
+    let round = |n| -> Value {
+        serde_json::from_slice(&fs::read(r.dir().join(format!("rounds/{n}/review.json"))).unwrap())
+            .unwrap()
+    };
+    let rejected = round("01");
+    assert_eq!(rejected["accept"], false);
+    assert_eq!(
+        rejected["issues"],
+        json!(["The handle protrudes through the shell."])
+    );
+    assert_eq!(rejected["notes"], note);
+    let accepted = round("02");
+    assert_eq!(accepted["accept"], true);
+    assert_eq!(accepted["issues"], json!([]));
+    assert_eq!(accepted["notes"], note);
+    assert_eq!(r.status()["notes"], note);
     let inputs = r.dir().join("inputs");
     let style = inputs.join("style.png").canonicalize().unwrap();
     let reference = inputs.join("reference-1.png").canonicalize().unwrap();

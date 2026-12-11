@@ -64,14 +64,13 @@ impl Task<'_> {
             "attachment_counts":{"geometry_references":opts.references.len(),"style_references":usize::from(opts.style_reference.is_some()),"rendered_views":self.view_images.len()},
             "views":self.view_images,"previous_model":self.previous_model,"issues":self.issues});
         let mut prompt = tempfile::tempfile()?;
-        writeln!(prompt, "{}", self.instructions)?;
-        if opts.style_reference.is_some() {
-            let style = if reviewer {
-                prompts::STYLE_REVIEWER
-            } else {
-                prompts::STYLE_AUTHOR
-            };
-            writeln!(prompt, "{style}")?;
+        if reviewer && opts.style_reference.is_some() {
+            writeln!(prompt, "{}", prompts::STYLE_REVIEWER)?;
+        } else {
+            writeln!(prompt, "{}", self.instructions)?;
+            if opts.style_reference.is_some() {
+                writeln!(prompt, "{}", prompts::STYLE_AUTHOR)?;
+            }
         }
         writeln!(prompt, "{}", serde_json::to_string(&task)?)?;
         prompt.rewind()?;

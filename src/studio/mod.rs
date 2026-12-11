@@ -100,17 +100,17 @@ impl Studio<'_> {
             }
             self.status(json!({"status":"running","phase":"review","round":number}))?;
             let review = review::inspect(self.opts, &dir, &views, &visual_issues)?;
-            save(
-                &dir.join("review.json"),
-                &json!({"accept":review.accept,"issues":review.issues}),
-            )?;
+            save(&dir.join("review.json"), &serde_json::to_value(&review)?)?;
             if review.accept {
                 let model = self.root.join("model.glb");
                 let preview = self.root.join("preview.png");
                 fs::copy(dir.join("views/hero.png"), &preview)?;
                 fs::copy(&previous, &model)?;
-                let result = json!({"status":"accepted","round":number,"model":model,"preview":preview,
+                let mut result = json!({"status":"accepted","round":number,"model":model,"preview":preview,
                     "views":dir.join("views"),"source":source,"project":self.root});
+                if !review.notes.is_empty() {
+                    result["notes"] = json!(review.notes);
+                }
                 self.status(result.clone())?;
                 return Ok(result);
             }
