@@ -120,7 +120,7 @@ Run `feta serve` for one persistent modeling session. Send one request per line.
 {"id":4,"op":"export","args":{"format":"glb","ifRevision":2}}
 ```
 
-Check `ok` on each response. Decode `result.dataBase64` from the final response to recover the GLB in the caller. A rejected change preserves the most recent successful revision. An optional `ifRevision` rejects stale changes with a `revision_conflict` code. Edits rebuild only the affected part. A color-only edit reuses all geometry. GLB export serializes the cached meshes. Preview returns base64 PNG bytes in JSON Lines.
+Check `ok` on each response. Decode `result.dataBase64` from the final response to recover the GLB in the caller. A rejected change preserves the most recent successful revision. An optional `ifRevision` rejects stale changes with a `revision_conflict` code. Edits rebuild only the affected part. A color-only edit reuses all geometry. GLB export serializes the cached meshes. In JSON Lines, decode `result.pngBase64` from a `preview` response to save the PNG on the client.
 
 ## Verification
 
