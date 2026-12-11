@@ -21,11 +21,15 @@ pub(super) struct Tri {
     pub tangent: V,
     pub handed: f32,
 }
+pub(super) struct MeshNode {
+    pub name: String,
+    pub triangles: std::ops::Range<usize>,
+}
 pub(super) struct World {
     pub verts: Vec<Vertex>,
     pub tris: Vec<Tri>,
     pub surface: Surface,
-    pub meshes: usize,
+    pub meshes: Vec<MeshNode>,
     pub center: V,
     pub size: f32,
 }
@@ -37,7 +41,7 @@ impl World {
             verts: vec![],
             tris: vec![],
             surface,
-            meshes: 0,
+            meshes: vec![],
             center: V::ZERO,
             size: 0.,
         };
@@ -87,13 +91,22 @@ impl World {
             if m.get("weights").is_some() || n.get("weights").is_some() {
                 return Err("morph weights are unsupported in native inspection".into());
             }
+            let start = self.tris.len();
             for p in m["primitives"]
                 .as_array()
                 .ok_or("invalid mesh primitives")?
             {
                 self.primitive(d, p, tr)?
             }
-            self.meshes += 1;
+            let name = n["name"]
+                .as_str()
+                .filter(|s| !s.trim().is_empty())
+                .or_else(|| m["name"].as_str())
+                .unwrap_or_default();
+            self.meshes.push(MeshNode {
+                name: name.to_owned(),
+                triangles: start..self.tris.len(),
+            });
         }
         for c in n["children"].as_array().into_iter().flatten() {
             self.node(d, idx(c)?, tr, active, depth + 1)?

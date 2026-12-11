@@ -10,6 +10,7 @@ use std::{
 };
 
 pub(super) struct Base {
+    pub issues: Vec<String>,
     pub model: PathBuf,
     pub views: Vec<PathBuf>,
     pub registration: Option<FrozenRegistration>,
@@ -33,7 +34,7 @@ pub(super) fn run(opts: &Options, source: &Path, rounds: &Path) -> Result<Base, 
             let base = artifacts::build(source, &dir)?;
             let registration = FrozenRegistration::capture(source, &dir, &opts.references)?;
             let focals = FrozenFocals::capture(source, &dir)?;
-            let views = artifacts::render(
+            let mut views = artifacts::render(
                 opts,
                 &base,
                 source,
@@ -41,7 +42,9 @@ pub(super) fn run(opts: &Options, source: &Path, rounds: &Path) -> Result<Base, 
                 registration.as_ref(),
                 focals.as_ref(),
             )?;
+            let issues = super::survey::check(opts, &base, &dir, &mut views)?;
             Ok(Base {
+                issues,
                 model: base,
                 views,
                 registration,

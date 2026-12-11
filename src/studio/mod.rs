@@ -8,6 +8,7 @@ mod options;
 mod prompts;
 mod registration;
 mod review;
+mod survey;
 
 use agent::Task;
 use feta::operations::Fault;
@@ -41,14 +42,21 @@ impl Studio<'_> {
         fs::create_dir(&source)?;
         fs::create_dir(source.join(".studio-inputs"))?;
         fs::create_dir(&rounds)?;
+        if let Some(plan) = &self.opts.measurements {
+            save(
+                &source.join(".studio-inputs/measurements.json"),
+                &serde_json::to_value(plan)?,
+            )?;
+        }
         self.status(json!({"status":"running","phase":"author"}))?;
         let author::Base {
             model: mut previous,
             mut views,
+            mut issues,
             registration,
             focals,
         } = author::run(self.opts, &source, &rounds)?;
-        let mut issues = Vec::new();
+        let mut pending = issues.clone();
         let mut visual_issues = Vec::new();
         let mut rejected_models: Vec<std::path::PathBuf> = Vec::new();
         for number in 1..=REVIEW_ROUNDS {
@@ -77,7 +85,7 @@ impl Studio<'_> {
                     }
                 }
                 artifacts::rebuild_notes(&source)?;
-                let images = artifacts::render(
+                let mut images = artifacts::render(
                     self.opts,
                     &candidate,
                     &source,
@@ -85,15 +93,23 @@ impl Studio<'_> {
                     registration.as_ref(),
                     focals.as_ref(),
                 )?;
-                Ok((candidate, images))
+                let failures = survey::check(self.opts, &candidate, &dir, &mut images)?;
+                Ok((candidate, images, failures))
             })();
             match checked {
-                Ok((candidate, images)) => {
+                Ok((candidate, images, failures)) => {
                     views = images;
                     previous = candidate;
+                    if !failures.is_empty() {
+                        rejected_models.push(previous.clone());
+                        pending = visual_issues.clone();
+                        pending.extend(failures);
+                        issues = pending.clone();
+                        continue;
+                    }
                 }
                 Err(e) => {
-                    issues = visual_issues.clone();
+                    issues = pending.clone();
                     issues.push(format!(
                         "The candidate could not be built and inspected: {}",
                         e.message
@@ -112,6 +128,10 @@ impl Studio<'_> {
                 fs::copy(&previous, &model)?;
                 let mut result = json!({"status":"accepted","round":number,"model":model,"preview":preview,
                     "views":dir.join("views"),"source":source,"project":self.root});
+                if self.opts.measurements.is_some() {
+                    result["audit"] = json!(dir.join("audit.json"));
+                    result["measurements"] = json!(self.root.join("measurements.json"));
+                }
                 if !review.notes.is_empty() {
                     result["notes"] = json!(review.notes);
                 }
@@ -120,14 +140,15 @@ impl Studio<'_> {
             }
             rejected_models.push(previous.clone());
             visual_issues = review.issues;
-            issues = visual_issues.clone();
+            pending = visual_issues.clone();
+            issues = pending.clone();
         }
         self.status(
             json!({"status":"unapproved","rounds":REVIEW_ROUNDS,"issues":issues,
             "latest_rendered_model":previous,"source":source}),
         )?;
         Err(format!(
-            "visual approval exhausted; project and review history: {}",
+            "model approval exhausted; project and review history: {}",
             self.root.display()
         )
         .into())
@@ -143,7 +164,9 @@ pub fn run(args: &[String]) -> Result<Value, Fault> {
     fs::create_dir(&dest)
         .map_err(|e| format!("could not reserve new project {}: {e}", dest.display()))?;
     let root = dest.canonicalize()?;
-    let snapshot = opts.snapshot_inputs(&root);
+    let snapshot = opts
+        .snapshot_inputs(&root)
+        .and_then(|()| survey::prepare(&mut opts, &root));
     let studio = Studio {
         root: &root,
         opts: &opts,

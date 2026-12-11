@@ -1,3 +1,4 @@
+pub mod audit;
 pub mod glb;
 pub mod inspect;
 pub mod model;

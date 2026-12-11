@@ -20,7 +20,9 @@ impl Task<'_> {
     pub fn execute(&self, opts: &Options, cwd: &Path, log: &Path) -> Result<String, Fault> {
         let mut cmd = Command::new(&opts.codex);
         let reviewer = self.role == "reviewer";
-        let work_mode = if reviewer {
+        let surveyor = self.role == "surveyor";
+        let research = surveyor && opts.research;
+        let work_mode = if reviewer || surveyor {
             "read-only"
         } else {
             "workspace-write"
@@ -38,7 +40,11 @@ impl Task<'_> {
                 "--disable",
                 "multi_agent",
                 "-c",
-                "web_search=\"disabled\"",
+                if research {
+                    r#"web_search="live""#
+                } else {
+                    r#"web_search="disabled""#
+                },
                 "-c",
                 "approval_policy=\"never\"",
                 "--sandbox",
@@ -46,7 +52,7 @@ impl Task<'_> {
                 "-C",
             ])
             .arg(cwd);
-        if reviewer {
+        if reviewer || surveyor {
             cmd.args(["--disable", "shell_tool"]);
         }
         let final_path = log.with_extension("response");
@@ -59,12 +65,17 @@ impl Task<'_> {
         {
             cmd.arg("--image").arg(image);
         }
-        let task: Value = json!({"role":self.role,"brief":opts.brief,"feta":opts.feta,"canonical_scene":"scene.json",
+        let task: Value = json!({"role":self.role,"measurements":opts.measurements,"research":research,"brief":opts.brief,"feta":opts.feta,"canonical_scene":"scene.json",
             "references":opts.references,"style_reference":opts.style_reference,
             "attachment_counts":{"geometry_references":opts.references.len(),"style_references":usize::from(opts.style_reference.is_some()),"rendered_views":self.view_images.len()},
             "views":self.view_images,"previous_model":self.previous_model,"issues":self.issues});
         let mut prompt = tempfile::tempfile()?;
-        if reviewer && opts.style_reference.is_some() {
+        if surveyor {
+            writeln!(prompt, "{}", self.instructions)?;
+            if research {
+                writeln!(prompt, "{}", super::survey::RESEARCH)?;
+            }
+        } else if reviewer && opts.style_reference.is_some() {
             writeln!(prompt, "{}", prompts::STYLE_REVIEWER)?;
         } else {
             writeln!(prompt, "{}", self.instructions)?;
@@ -74,6 +85,14 @@ impl Task<'_> {
             if opts.style_reference.is_some() {
                 writeln!(prompt, "{}", prompts::STYLE_AUTHOR)?;
             }
+        }
+        if opts.measurements.is_some() {
+            let guidance = if reviewer {
+                super::survey::REVIEW
+            } else {
+                super::survey::BUILD
+            };
+            writeln!(prompt, "{guidance}")?;
         }
         writeln!(prompt, "{}", serde_json::to_string(&task)?)?;
         prompt.rewind()?;

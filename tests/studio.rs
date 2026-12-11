@@ -2,6 +2,8 @@
 mod artifacts;
 #[path = "studio/focal.rs"]
 mod focal;
+#[path = "studio/measurements.rs"]
+mod measurements;
 #[path = "studio/mock.rs"]
 mod mock;
 #[path = "studio/registration.rs"]
@@ -81,7 +83,7 @@ fn run(mode: &str) -> Run {
             "--reference",
         ])
         .arg(&ref_img);
-    if mode == "style" {
+    if mode == "style" || mode == "measure" {
         let style = dir.join("exemplar.png");
         let mut writer = png::Encoder::new(fs::File::create(&style).unwrap(), 1, 1)
             .write_header()
@@ -91,7 +93,7 @@ fn run(mode: &str) -> Run {
         command.arg("--style").arg(style);
     }
     command.args(["-o", "out"]);
-    if mode != "native" {
+    if mode != "native" && !mode.starts_with("measure") {
         command.arg("--blender").arg(tool(dir, "blender"));
     }
     let output = command

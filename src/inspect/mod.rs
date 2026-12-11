@@ -1,5 +1,6 @@
 //! Headless orthographic inspection of the actual geometry and materials in a self-contained GLB.
 mod access;
+mod bounds;
 mod camera;
 mod geometry;
 mod image;
@@ -7,7 +8,9 @@ mod material;
 mod math;
 mod raster;
 mod shade;
+mod support;
 
+pub use bounds::{part_bounds, PartBounds};
 use camera::Camera;
 use geometry::World;
 use image::{sheet, Image};
@@ -16,6 +19,7 @@ use raster::Shadow;
 use serde_json::{json, Value};
 use shade::Lights;
 use std::{fs, path::Path};
+pub use support::support_views;
 
 fn read(path: &Path) -> Result<Value, String> {
     serde_json::from_slice(&fs::read(path).map_err(|e| e.to_string())?)
@@ -190,7 +194,7 @@ pub fn render(
     if let Some((f, r)) = registration {
         cameras["registered"] = studio.registration(f, r, dest)?
     }
-    let stats = json!({"mesh_objects":world.meshes,"triangles":world.tris.len(),"materials":world.surface.materials.len()-1,"embedded_images":world.surface.images.len(),"cameras":cameras});
+    let stats = json!({"mesh_objects":world.meshes.len(),"triangles":world.tris.len(),"materials":world.surface.materials.len()-1,"embedded_images":world.surface.images.len(),"cameras":cameras});
     fs::write(
         dest.join("inspection.json"),
         serde_json::to_string_pretty(&stats).map_err(|e| e.to_string())? + "\n",

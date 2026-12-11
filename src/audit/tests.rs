@@ -1,0 +1,69 @@
+use super::*;
+use crate::inspect::PartBounds;
+use serde_json::{json, Value};
+
+fn plan(metric: &str, target: Value) -> String {
+    json!({"frame":"Y up","checks":[{"label":"support","parts":"*pad*","metric":metric,"axis":"x","target":target,"tolerance":0.0,"basis":"design"}]}).to_string()
+}
+
+fn pad(x: f32) -> PartBounds {
+    PartBounds {
+        name: format!("foot.pad.{x}"),
+        min: [x - 0.5, 0., 0.],
+        max: [x + 0.5, 1., 1.],
+    }
+}
+
+#[test]
+fn references_each_member_and_distinguishes_centers_from_extents() {
+    let parts = [pad(2.), pad(-2.), pad(-2.)];
+    for (metric, target) in [
+        ("count", json!(3)),
+        ("span", json!(5)),
+        ("center_span", json!(4)),
+        ("size", json!(1)),
+        ("center", json!([-2, -2, 2])),
+        ("min", json!([-2.5, -2.5, 1.5])),
+        ("max", json!([-1.5, -1.5, 2.5])),
+    ] {
+        let checks = Plan::parse(&plan(metric, target)).unwrap();
+        assert!(checks.evaluate(&parts).pass, "{metric}");
+        assert!(!checks.evaluate(&[]).pass, "{metric}");
+    }
+    let checks = Plan::parse(&plan("center", json!([-2, 2]))).unwrap();
+    assert!(!checks.evaluate(&parts).pass);
+    let checks = Plan::parse(&plan("center", json!([-2, -2, 2]))).unwrap();
+    let errors = checks.evaluate(&[pad(-2.), pad(1.), pad(2.)]).issues;
+    assert!(errors[0].contains("foot.pad.1"));
+    assert!(errors[0].contains("+3.000000"));
+}
+
+#[test]
+fn a_single_floating_support_fails_and_is_named() {
+    let spec = plan("min", json!(0)).replace("\"x\"", "\"y\"");
+    let checks = Plan::parse(&spec).unwrap();
+    let mut parts = [pad(1.), pad(2.)];
+    assert!(checks.evaluate(&parts).pass);
+    parts[1].min[1] = 0.1;
+    let r = checks.evaluate(&parts);
+    assert!(!r.pass);
+    assert_eq!(r.supports.len(), 2);
+    assert!(r.issues[0].contains("foot.pad.2"));
+}
+
+#[test]
+fn rejects_malformed_and_vacuous_contracts() {
+    for text in [
+        plan("span", json!(0)),
+        plan("count", json!(1.2)),
+        plan("wrong", json!(2)),
+        plan("size", json!([])),
+        plan("center", json!([2, 1])),
+        plan("span", json!([2, 3])),
+        plan("min", json!(0)).replace("*pad*", "bar*baz"),
+        plan("size", json!(1)).replace("\"tolerance\":0.0", "\"tolerance\":-1"),
+        r#"{"frame":"Y up","checks":[]}"#.into(),
+    ] {
+        assert!(Plan::parse(&text).is_err(), "{text}");
+    }
+}

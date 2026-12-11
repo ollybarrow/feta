@@ -6,7 +6,7 @@ fn default_studio_compiles_and_renders_the_editable_scene_each_round() {
     assert!(run.output.status.success(), "{}", run.error());
     assert_eq!(
         run.roles(),
-        ["author", "finisher", "reviewer", "repair", "reviewer"]
+        ["surveyor", "author", "finisher", "reviewer", "repair", "reviewer"]
     );
     let root = run.dir();
     let rebuild = root.join("test-rebuild.glb");
@@ -52,7 +52,7 @@ fn default_studio_compiles_and_renders_the_editable_scene_each_round() {
         fs::read(root.join("source/scene.json")).unwrap(),
         fs::read(root.join("rounds/02/scene.json")).unwrap()
     );
-    for (i, round) in [(2, "01"), (4, "02")] {
+    for (i, round) in [(3, "01"), (5, "02")] {
         assert!(run.events[i]["images"].as_array().unwrap().iter().any(|p| p
             .as_str()
             .is_some_and(

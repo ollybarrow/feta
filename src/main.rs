@@ -12,7 +12,7 @@ use std::{
     path::Path,
 };
 
-const USAGE: &str = "feta studio BRIEF -o NEW_DIR [--reference IMAGE]... [--style IMAGE] [--blender PATH] | render MODEL.glb -o DIR [--camera FILE] | project SCENE.json PLAN.json -o RESULT.json | team BRIEF -o NEW_DIR [-- WORKER ARG...] | assemble TEAM_DIR -o FILE.glb|FILE.png | build SCENE.json -o MODEL.glb | inspect SCENE.json | preview SCENE.json -o VIEW.png | schema | serve | mcp | version";
+const USAGE: &str = "feta studio BRIEF -o NEW_DIR [--reference IMAGE]... [--style IMAGE] [--research | --blender PATH] | audit MODEL.glb PLAN.json | render MODEL.glb -o DIR [--camera FILE] | project SCENE.json PLAN.json -o RESULT.json | team BRIEF -o NEW_DIR [-- WORKER ARG...] | assemble TEAM_DIR -o FILE.glb|FILE.png | build SCENE.json -o MODEL.glb | inspect SCENE.json | preview SCENE.json -o VIEW.png | schema | serve | mcp | version";
 
 fn run(args: &[String]) -> Result<(), Fault> {
     let result: Value = match args {
@@ -23,6 +23,15 @@ fn run(args: &[String]) -> Result<(), Fault> {
         }
         [cmd] if ["help", "-h", "--help"].contains(&cmd.as_str()) => {
             writeln!(io::stdout().lock(), "{USAGE}")?;
+            return Ok(());
+        }
+        [cmd, model, plan] if cmd == "audit" => {
+            let report = native_cli::audit(model, plan)?;
+            serde_json::to_writer(io::stdout().lock(), &report)?;
+            writeln!(io::stdout().lock())?;
+            if !report.pass {
+                return Err("model failed measurements; see audit on stdout".into());
+            }
             return Ok(());
         }
         [cmd, options @ ..] if cmd == "render" => native_cli::render(options)?,

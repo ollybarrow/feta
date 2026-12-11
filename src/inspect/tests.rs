@@ -38,7 +38,12 @@ fn fixture() -> (tempfile::TempDir, World) {
         "buffers":[{"byteLength":bin.len()}],"bufferViews":[{"buffer":0,"byteLength":36},{"buffer":0,"byteOffset":36,"byteLength":24}],
         "accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3"},
                      {"bufferView":1,"componentType":5126,"count":3,"type":"VEC2"}]});
-    let mut bytes = serde_json::to_vec(&doc).unwrap();
+    write_glb(&path, &doc, &bin);
+    (dir, World::open(&path).unwrap())
+}
+
+fn write_glb(path: &Path, doc: &Value, bin: &[u8]) {
+    let mut bytes = serde_json::to_vec(doc).unwrap();
     bytes.resize(bytes.len().next_multiple_of(4), b' ');
     let mut file = b"glTF".to_vec();
     for v in [
@@ -53,13 +58,15 @@ fn fixture() -> (tempfile::TempDir, World) {
     file.extend((bin.len() as u32).to_le_bytes());
     file.extend(b"BIN\0");
     file.extend(bin);
-    fs::write(&path, file).unwrap();
-    (dir, World::open(&path).unwrap())
+    fs::write(path, file).unwrap();
 }
 #[test]
 fn projects_active_scene_transforms_depth_and_embedded_texture() {
     let (_dir, world) = fixture();
-    assert_eq!((world.meshes, world.tris.len(), world.size), (2, 2, 2.));
+    assert_eq!(
+        (world.meshes.len(), world.tris.len(), world.size),
+        (2, 2, 2.)
+    );
     let cam = Camera::new(V::FRONT, V::UP, V::ZERO, 2.2).unwrap();
     let lights = Lights::new(V::FRONT, V::UP, V(1., 0., 0.));
     let shadow = Shadow::new(&world, lights.key, V::UP).unwrap();
@@ -91,4 +98,57 @@ fn tilted_plane_does_not_shadow_itself() {
             "unoccluded surface acquired a shadow-map pattern at {x}"
         );
     }
+}
+
+#[test]
+fn bounds_follow_referenced_geometry_and_scene_instances() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("parts.glb");
+    let mut bin: Vec<_> = [
+        [0_f32, 0., 0.],
+        [2., 0., 0.],
+        [0., 1., 0.],
+        [0., 0., 3.],
+        [99., 99., 99.],    // unused
+        [-77., -77., -77.], // degenerate triangle only
+    ]
+    .into_iter()
+    .flatten()
+    .flat_map(f32::to_le_bytes)
+    .collect();
+    bin.extend([0, 1, 2, 5, 5, 5, 0, 2, 3, 0, 0, 0]);
+    let doc = json!({
+        "asset":{"version":"2.0"},
+        "scenes":[{"nodes":[0,1,3]}],
+        "nodes":[
+            {"mesh":0,"name":"wheel"},
+            {"translation":[10,0,2],"children":[2]},
+            {"scale":[-2,1,0.5],"mesh":0,"name":"wheel"},
+            {"mesh":0,"translation":[0,1,0]},
+            {"mesh":0,"translation":[999,0,0]}
+        ],
+        "meshes":[{"name":"fallback","primitives":[
+            {"attributes":{"POSITION":0},"indices":1},
+            {"attributes":{"POSITION":0},"indices":2}
+        ]}],
+        "buffers":[{"byteLength":bin.len()}],
+        "bufferViews":[{"buffer":0,"byteLength":72},{"buffer":0,"byteOffset":72,"byteLength":9}],
+        "accessors":[
+            {"bufferView":0,"count":6,"componentType":5126,"type":"VEC3","min":[-333,-333,-333],"max":[333,333,333]},
+            {"bufferView":1,"count":6,"componentType":5121,"type":"SCALAR"},
+            {"bufferView":1,"byteOffset":6,"count":3,"componentType":5121,"type":"SCALAR"}
+        ]
+    });
+    write_glb(&path, &doc, &bin);
+    let parts = part_bounds(&path).unwrap();
+    assert_eq!(parts.len(), 3);
+    assert_eq!(parts[0].name, "wheel");
+    assert_eq!(parts[0].min, [0., 0., 0.]);
+    assert_eq!(parts[0].max, [2., 1., 3.]);
+    assert_eq!(parts[1].name, "wheel");
+    assert_eq!(parts[1].min, [6., 0., 2.]);
+    assert_eq!(parts[1].max, [10., 1., 3.5]);
+    assert_eq!(parts[2].name, "fallback");
+    assert_eq!(parts[2].min, [0., 1., 0.]);
+    assert_eq!(parts[2].max, [2., 2., 3.]);
 }

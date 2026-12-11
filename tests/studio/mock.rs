@@ -27,9 +27,9 @@ fn count(root: &Path, role: &str) -> usize {
         .count()
 }
 
-fn author(dir: &Path, size: usize) {
+fn author(dir: &Path, size: [usize; 3]) {
     let scene = json!({"version":1,"name":"Studio test","parts":[{"name":"body",
-        "shape":{"type":"box","center":[0,0,0],"size":[size,1,1]}}]});
+        "shape":{"type":"box","center":[0,0,0],"size":size}}]});
     fs::write(dir.join("scene.json"), serde_json::to_vec(&scene).unwrap()).unwrap();
     fs::write(
         dir.join("REBUILD.md"),
@@ -55,9 +55,16 @@ fn codex(root: &Path, args: &[String], mode: &str) {
     let sandbox = arg(args, "--sandbox");
     log(
         root,
-        json!({"role":role,"images":images,"sandbox":sandbox,"issues":request["issues"],"references":request["references"],"style_reference":request["style_reference"],"counts":request["attachment_counts"]}),
+        json!({"role":role,"images":images,"sandbox":sandbox,"issues":request["issues"],"references":request["references"],"style_reference":request["style_reference"],"counts":request["attachment_counts"],"measurements":request["measurements"]}),
     );
     let answer = match role {
+        "surveyor" => {
+            assert_eq!(sandbox, "read-only");
+            assert!(args.windows(2).any(|p| p == ["--disable", "shell_tool"]));
+            assert!(request["views"].as_array().unwrap().is_empty());
+            assert!(request["previous_model"].is_null());
+            super::measurements::plan(mode, count(root, role))
+        }
         "reviewer" => {
             assert_eq!(sandbox, "read-only");
             if mode == "format" && count(root, "reviewer") == 1 {
@@ -68,7 +75,11 @@ fn codex(root: &Path, args: &[String], mode: &str) {
                 .unwrap();
                 return;
             }
-            let accept = mode != "exhaust" && count(root, "reviewer") >= 2;
+            let accept = if mode.starts_with("measure") && mode != "measure-regression" {
+                true
+            } else {
+                mode != "exhaust" && count(root, "reviewer") >= 2
+            };
             if mode == "style" {
                 let issues = if accept {
                     vec![]
@@ -91,7 +102,7 @@ fn codex(root: &Path, args: &[String], mode: &str) {
                 assert!(request["issues"]
                     .as_array()
                     .is_some_and(|issues| !issues.is_empty()));
-                if count(root, "repair") == 1 {
+                if !mode.starts_with("measure") && count(root, "repair") == 1 {
                     assert!(input.contains("The handle protrudes through the shell."));
                 }
                 if mode == "stale-model" {
@@ -100,10 +111,19 @@ fn codex(root: &Path, args: &[String], mode: &str) {
                     let previous = dir.join(request["previous_model"].as_str().unwrap());
                     fs::copy(previous, dir.join("model.glb")).unwrap();
                 } else {
-                    author(&dir, 2 + count(root, "repair"));
+                    let number = count(root, "repair");
+                    let size = if mode == "measure-regression" && number == 2 {
+                        [2, 2, 1] // Fix the height without duplicating the rejected GLB.
+                    } else {
+                        [2 + number, 1, 1]
+                    };
+                    author(&dir, size);
                 }
             } else {
-                author(&dir, if role == "author" { 1 } else { 2 });
+                author(&dir, [if role == "author" { 1 } else { 2 }, 1, 1]);
+            }
+            if mode == "measure" && role == "finisher" {
+                fs::write(dir.join("measurements.json"), r#"{"checks":[]}"#).unwrap();
             }
             if mode == "native" {
                 super::registration::write(&dir, role);
