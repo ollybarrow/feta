@@ -3,6 +3,7 @@ use feta::{glb, model::Scene, operations::Fault, preview, protocol::MAX_INPUT, s
 use serde::{de::DeserializeOwned, Serialize};
 use serde_json::{json, Value};
 use std::{
+    collections::BTreeMap,
     fs::{self, File},
     io::{Read, Write},
     path::Path,
@@ -13,7 +14,7 @@ const SINGLE_SCENE_PARTS: usize = 512;
 
 pub(super) struct Assembly {
     name: String,
-    components: Vec<Session>,
+    components: BTreeMap<usize, Session>,
     parts: usize,
     vertices: usize,
 }
@@ -36,33 +37,38 @@ impl Assembly {
     pub(super) fn new(name: &str) -> Self {
         Self {
             name: name.into(),
-            components: Vec::new(),
+            components: BTreeMap::new(),
             parts: 0,
             vertices: 0,
         }
     }
 
-    pub(super) fn add(&mut self, id: &str, mut scene: Scene) -> Result<(), Fault> {
+    pub(super) fn prepare(id: &str, mut scene: Scene) -> Result<Session, Fault> {
         if scene.parts.is_empty() {
             return Err(format!("component {id} has no parts").into());
         }
         for part in &mut scene.parts {
+            if !feta::model::valid_name(&part.name) {
+                return Err(format!("component {id} has invalid part name {:?}", part.name).into());
+            }
             part.name = format!("{id}/{}", part.name);
         }
         let mut session = Session::default();
         session
             .load(scene)
             .map_err(|e| format!("component {id}: {e}"))?;
+        Ok(session)
+    }
+
+    pub(super) fn insert(&mut self, index: usize, session: Session) -> Result<(), Fault> {
         let meshes = session.meshes();
         let count = meshes.iter().map(|m| m.positions.len()).sum::<usize>();
         if self.vertices + count > MAX_VERTICES {
-            return Err(
-                format!("assembly exceeds {MAX_VERTICES} vertices at component {id}").into(),
-            );
+            return Err(format!("assembly exceeds {MAX_VERTICES} vertices").into());
         }
         self.vertices += count;
         self.parts += meshes.len();
-        self.components.push(session);
+        self.components.insert(index, session);
         Ok(())
     }
 
@@ -72,7 +78,7 @@ impl Assembly {
         }
         let parts = self
             .components
-            .iter()
+            .values()
             .flat_map(|s| s.scene().parts)
             .collect();
         source_bytes(&Scene {
@@ -83,7 +89,7 @@ impl Assembly {
     }
 
     pub(super) fn write(&self, output: &Path) -> Result<Value, Fault> {
-        let meshes: Vec<_> = self.components.iter().flat_map(Session::meshes).collect();
+        let meshes: Vec<_> = self.components.values().flat_map(Session::meshes).collect();
         let bytes = match output.extension().and_then(|v| v.to_str()) {
             Some("glb") => glb::encode(&meshes)?,
             Some("png") => preview::png(&meshes, "iso", 384)?,
@@ -133,9 +139,10 @@ pub fn assemble(project: &str, output: &str) -> Result<Value, Fault> {
     let plan: Plan = read_source(&project.join("plan.json"), existing.as_deref())?;
     plan.validate()?;
     let mut assembled = Assembly::new(&plan.name);
-    for job in &plan.jobs {
+    for (index, job) in plan.jobs.iter().enumerate() {
         let path = project.join("jobs").join(format!("{}.json", job.id));
-        assembled.add(&job.id, read_source(&path, existing.as_deref())?)?;
+        let session = Assembly::prepare(&job.id, read_source(&path, existing.as_deref())?)?;
+        assembled.insert(index, session)?;
     }
     assembled.write(output)
 }

@@ -50,10 +50,10 @@ fn worker(dir: &Path) -> PathBuf {
     exe
 }
 
-fn command(dir: &Path) -> Command {
+fn command(dir: &Path, brief: &str) -> Command {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_feta"));
     cmd.current_dir(dir)
-        .args(["team", "Build a reading lamp", "-o", "deliverable", "--"])
+        .args(["team", brief, "-o", "deliverable", "--"])
         .arg(worker(dir))
         .arg(dir);
     cmd
@@ -90,7 +90,7 @@ fn reply(path: &Path, bytes: &[u8]) {
 }
 
 fn build_with_workers(dir: &Path, fail_job: bool) -> Output {
-    let mut cmd = command(dir);
+    let mut cmd = command(dir, "Build a reading lamp");
     let child = thread::spawn(move || cmd.output().unwrap());
     let (planner, request) = receive(dir, 1).pop().unwrap();
     assert_eq!(request["role"], "planner");
@@ -188,7 +188,13 @@ fn failed_worker_publishes_nothing_and_existing_destination_is_preserved() {
     assert!(!dir.exists());
     fs::create_dir(&dir).unwrap();
     fs::write(dir.join("scene.json"), b"existing work").unwrap();
-    assert!(!command(tmp.path()).output().unwrap().status.success());
+    let occupied = command(tmp.path(), "Build a reading lamp")
+        .output()
+        .unwrap();
+    assert!(!occupied.status.success());
     assert_eq!(fs::read(dir.join("scene.json")).unwrap(), b"existing work");
     assert_eq!(fs::read_dir(dir).unwrap().count(), 1);
 }
+
+#[path = "team/recovery.rs"]
+mod recovery;

@@ -23,6 +23,8 @@ target/release/feta team "Build a desk lamp. Use two jobs, support and shade. Pu
 
 For an integration that supplies its own agent, append `-- WORKER [ARG...]`. The worker reads one JSON object on stdin. A planner returns a name, a shared frame string and an ordered list of jobs with a lowercase ID and a brief. A modeler receives its job, the whole plan, the original brief and the scene schema. Its response is one native Feta scene in world coordinates. When acting as that worker, return the requested JSON to the calling harness.
 
+On a modeler retry, read `correction.error` for the reason Feta rejected the component and `correction.previous` for the rejected response. If including the response would exceed the request size limit, Feta sets `correction.previous_omitted`. Return the complete corrected component scene. Keep the job's frame, interfaces and valid parts. A worker that attaches a reference image should attach the same image on every attempt. Feta allows two corrections per job and records the attempt counts in `status.json`.
+
 For an existing host with its own subagent tools, the coordinator can dispatch those jobs itself. Save the plan as `plan.json` and each native scene as `jobs/<id>.json`. For example, this complete plan expects `jobs/support.json` and `jobs/shade.json`:
 
 ```json
@@ -48,3 +50,5 @@ target/release/feta assemble out/team-lamp -o out/team-lamp/preview.png
 Use these commands after editing a job file. They invoke no inference. The plan and job files remain the source for team edits. A successful `team` run also provides a joined `scene.json` when it fits the single-scene limits. Each job permits up to 512 parts, the whole assembly permits one million vertices, and a namespaced part name must fit 128 UTF-8 bytes.
 
 Inspect mating surfaces and component orientation on the assembled export. Send a correction back to its owner with the exact view, coordinates and expected change, then reassemble. Deliver the GLB alongside the editable project and a preview rendered from that revision.
+
+If modeling attempts run out, open the recovery directory printed in the CLI error. Its `status.json` identifies the failed jobs and their errors. Keep the accepted `jobs/<id>.json` files, supply a valid scene for each missing job, then run `feta assemble` against that directory to build the completed model.

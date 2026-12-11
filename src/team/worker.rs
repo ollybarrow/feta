@@ -105,12 +105,12 @@ fn execute(mut command: Command, input: File, codex: bool) -> Result<Vec<u8>, St
     Ok(out)
 }
 
-pub(super) fn call(args: &[String], request: &Value) -> Result<Value, String> {
+pub(super) fn call_raw(args: &[String], request: &Value) -> Result<Vec<u8>, String> {
     let input = task_input(request, args.is_empty())?;
-    let bytes = if let Some((program, arguments)) = args.split_first() {
+    if let Some((program, arguments)) = args.split_first() {
         let mut command = Command::new(program);
         command.args(arguments);
-        execute(command, input, false)?
+        execute(command, input, false)
     } else {
         let dir = tempfile::Builder::new()
             .prefix("feta-team-")
@@ -139,7 +139,11 @@ pub(super) fn call(args: &[String], request: &Value) -> Result<Value, String> {
         execute(command, input, true)?;
         let file = File::open(response)
             .map_err(|e| format!("could not open the Codex final message: {e}"))?;
-        read_bounded(file, "Codex final message")?
-    };
-    serde_json::from_slice(&bytes).map_err(|e| format!("worker returned invalid JSON: {e}"))
+        read_bounded(file, "Codex final message")
+    }
+}
+
+pub(super) fn call(args: &[String], request: &Value) -> Result<Value, String> {
+    serde_json::from_slice(&call_raw(args, request)?)
+        .map_err(|e| format!("worker returned invalid JSON: {e}"))
 }

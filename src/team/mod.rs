@@ -1,35 +1,104 @@
 mod assembly;
+mod modeler;
 mod plan;
 mod worker;
 
 pub use assembly::assemble;
 use assembly::Assembly;
-use feta::{model::Scene, operations::Fault, protocol};
-use plan::{Job, Plan};
+use feta::operations::Fault;
+use modeler::JobStatus;
+use plan::Plan;
 use serde::Serialize;
 use serde_json::{json, Value};
-use std::{env, fs, path::Path, thread};
+use std::{
+    env, fs,
+    io::{self, Write},
+    path::Path,
+    sync::{
+        atomic::{AtomicUsize, Ordering},
+        mpsc,
+    },
+    thread,
+};
 
 const PARALLELISM: usize = 4;
-const MODELER: &str = "You are a component modeler. Create only your assigned geometry in the shared world coordinates and palette. Return one JSON object matching the supplied Feta scene schema. Use concise unique local part names. Respect ownership of neighboring components. Output real geometry with positive dimensions, at least one part, and no prose.";
+
+fn save_bytes(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let mut file = tempfile::NamedTempFile::new_in(path.parent().expect("project directory"))?;
+    file.write_all(bytes)?;
+    file.persist(path).map_err(|e| e.error)?;
+    Ok(())
+}
 
 fn save_json(path: &Path, value: &impl Serialize) -> Result<(), Fault> {
     let bytes = assembly::source_bytes(value)?
         .ok_or_else(|| format!("{} exceeds 8 MiB", path.display()))?;
-    fs::write(path, bytes)?;
+    save_bytes(path, &bytes)?;
     Ok(())
 }
 
-fn component(worker_args: &[String], brief: &str, plan: &Plan, job: &Job) -> Result<Scene, Fault> {
-    let request = json!({"role":"modeler","instructions":MODELER,"brief":brief,
-        "job":job,"plan":plan,"schema":protocol::schema()});
-    let result =
-        worker::call(worker_args, &request).map_err(|err| format!("worker {}: {err}", job.id))?;
-    let scene: Scene = serde_json::from_value(result)
-        .map_err(|err| format!("worker {} returned an invalid scene: {err}", job.id))?;
-    if scene.parts.is_empty() {
-        return Err(format!("worker {} returned no parts", job.id).into());
-    }
+fn model_jobs(
+    args: &[String],
+    brief: &str,
+    plan: &Plan,
+    jobs: &Path,
+) -> (Vec<JobStatus>, Result<Assembly, Fault>) {
+    let next = AtomicUsize::new(0);
+    let (sender, receiver) = mpsc::sync_channel(0);
+    let mut assembly = Ok(Assembly::new(&plan.name));
+    let mut reports = Vec::with_capacity(plan.jobs.len());
+    thread::scope(|scope| {
+        for _ in 0..PARALLELISM.min(plan.jobs.len()) {
+            let sender = sender.clone();
+            let next = &next;
+            scope.spawn(move || loop {
+                let index = next.fetch_add(1, Ordering::Relaxed);
+                let Some(job) = plan.jobs.get(index) else {
+                    break;
+                };
+                let (status, session) =
+                    std::panic::catch_unwind(|| modeler::run(args, brief, plan, job, jobs))
+                        .unwrap_or_else(|_| {
+                            (
+                                JobStatus::failed(job, 0, "worker thread panicked".into()),
+                                None,
+                            )
+                        });
+                if sender.send((index, status, session)).is_err() {
+                    break;
+                }
+            });
+        }
+        drop(sender);
+        for (index, status, session) in receiver {
+            if let (Ok(builder), Some(session)) = (&mut assembly, session) {
+                if let Err(error) = builder.insert(index, session) {
+                    assembly = Err(error);
+                }
+            }
+            reports.push((index, status));
+        }
+    });
+    reports.sort_unstable_by_key(|(index, _)| *index);
+    (
+        reports.into_iter().map(|(_, status)| status).collect(),
+        assembly,
+    )
+}
+
+fn finish(
+    dir: &Path,
+    dest: &Path,
+    assembly: &Assembly,
+) -> Result<Option<std::path::PathBuf>, Fault> {
+    let scene = if let Some(bytes) = assembly.joined_source()? {
+        fs::write(dir.join("scene.json"), bytes)?;
+        Some(dest.join("scene.json"))
+    } else {
+        None
+    };
+    assembly.write(&dir.join("model.glb"))?;
+    assembly.write(&dir.join("preview.png"))?;
     Ok(scene)
 }
 
@@ -44,46 +113,65 @@ pub fn run(brief: &str, output: &str, worker_args: &[String]) -> Result<Value, F
     let parent = dest.parent().ok_or("choose a new output directory")?;
     fs::create_dir_all(parent)?;
     let tmp = tempfile::Builder::new()
-        .prefix(".feta-team-")
+        .prefix(".feta-incomplete-")
         .tempdir_in(parent)?;
     let jobs = tmp.path().join("jobs");
     fs::create_dir(&jobs)?;
     let plan = plan::request(brief, worker_args)?;
     save_json(&tmp.path().join("plan.json"), &plan)?;
-    let mut assembled = Assembly::new(&plan.name);
-    for group in plan.jobs.chunks(PARALLELISM) {
-        let results = thread::scope(|scope| {
-            let handles: Vec<_> = group
-                .iter()
-                .map(|job| scope.spawn(|| component(worker_args, brief, &plan, job)))
-                .collect();
-            handles
-                .into_iter()
-                .map(|handle| {
-                    handle
-                        .join()
-                        .map_err(|_| Fault::from("component worker thread failed"))?
-                })
-                .collect::<Result<Vec<_>, Fault>>()
-        })?;
-        for (job, scene) in group.iter().zip(results) {
-            save_json(&jobs.join(format!("{}.json", job.id)), &scene)?;
-            assembled.add(&job.id, scene)?;
+    let (reports, assembly) = model_jobs(worker_args, brief, &plan, &jobs);
+    let failures: Vec<_> = reports
+        .iter()
+        .filter_map(|r| {
+            r.error
+                .as_ref()
+                .map(|error| format!("{} ({} attempts): {error}", r.id, r.attempts))
+        })
+        .collect();
+    let result = (|| {
+        if !failures.is_empty() {
+            return Err(Fault::from(failures.join("; ")));
         }
-    }
-    let scene_path = if let Some(bytes) = assembled.joined_source()? {
-        fs::write(tmp.path().join("scene.json"), bytes)?;
-        Some(dest.join("scene.json"))
-    } else {
-        None
+        let scene = finish(tmp.path(), &dest, &assembly?)?;
+        save_json(
+            &tmp.path().join("status.json"),
+            &json!({"status":"complete","jobs":reports}),
+        )?;
+        if dest.try_exists()? {
+            return Err(Fault::from(format!(
+                "output already exists: {}",
+                dest.display()
+            )));
+        }
+        fs::rename(tmp.path(), &dest)?;
+        Ok(scene)
+    })();
+    let scene = match result {
+        Ok(scene) => scene,
+        Err(error) => {
+            let path = tmp.keep();
+            let mut message = format!("{}; incomplete project: {}", error.message, path.display());
+            for output in ["scene.json", "model.glb", "preview.png", "status.json"] {
+                if let Err(e) = fs::remove_file(path.join(output)) {
+                    if e.kind() != io::ErrorKind::NotFound {
+                        message.push_str(&format!("; could not remove {output}: {e}"));
+                    }
+                }
+            }
+            if let Err(e) = save_json(
+                &path.join("status.json"),
+                &json!({"status":"incomplete","jobs":reports,"error":error.message}),
+            ) {
+                message.push_str(&format!("; could not save status.json: {}", e.message));
+            }
+            return Err(Fault {
+                code: error.code,
+                message,
+            });
+        }
     };
-    assembled.write(&tmp.path().join("model.glb"))?;
-    assembled.write(&tmp.path().join("preview.png"))?;
-    // One directory rename publishes all outputs together. Concurrent builds aimed
-    // at the same destination cannot replace another completed, nonempty build.
-    fs::rename(tmp.path(), &dest)?;
     Ok(
-        json!({"jobs":plan.jobs.len(),"scene":scene_path,"model":dest.join("model.glb"),
-        "preview":dest.join("preview.png"),"plan":dest.join("plan.json")}),
+        json!({"jobs":plan.jobs.len(),"scene":scene,"model":dest.join("model.glb"),
+        "preview":dest.join("preview.png"),"plan":dest.join("plan.json"),"status":dest.join("status.json")}),
     )
 }

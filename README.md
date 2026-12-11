@@ -63,7 +63,9 @@ Build the current checkout using `cargo build --release --locked`. With a signed
 target/release/feta team "Create an articulated inspection lamp with a weighted base, a two-link arm, and a matching shade. Specify where each joint meets." -o out/inspection-lamp
 ```
 
-The new directory contains the plan, one editable scene per job, a GLB and a preview. Jobs use one coordinate frame. Feta validates their geometry and joins their meshes in plan order. You also get a joined `scene.json` when it fits one regular Feta scene. After editing `jobs/<id>.json`, regenerate each output locally:
+Feta checks each component by building its mesh. If a modeler returns invalid geometry, it receives the error and its previous response and gets up to two attempts to correct it. Other jobs keep running. If a job still fails, the command exits with an error and reports a recovery directory containing the plan, accepted component files and a `status.json` listing each job's outcome.
+
+A successful run writes the plan, one editable scene per job, `status.json`, a GLB and a preview to the requested directory. Jobs share one coordinate frame and their meshes appear in plan order. You also get a joined `scene.json` when it fits one regular Feta scene. After editing `jobs/<id>.json`, regenerate each output locally:
 
 ```sh
 target/release/feta assemble out/inspection-lamp -o out/inspection-lamp/model.glb
