@@ -137,7 +137,7 @@ For surface details, `feta project SCENE.json PLAN.json -o POINTS.json` projects
 
 ```sh
 target/release/feta build examples/nacelle.json -o nacelle.glb
-target/release/feta render nacelle.glb -o nacelle-views
+target/release/feta render nacelle.glb -o nacelle-views --camera examples/nacelle-camera.json
 ```
 
 `feta render` reopens the exported GLB for material-aware views. Pass `--camera CAMERA.json` to declare front and up directions and a close-up. Use the lightweight `feta preview` to check basic form straight from the scene.
