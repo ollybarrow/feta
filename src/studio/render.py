@@ -83,8 +83,9 @@ def studio_lighting(scene, center, size, side, up, front):
 
 def contact_sheet(panels, output, width, height):
     band = 32
-    rows = (len(panels) + 1) // 2
-    canvas = np.full((rows * (height + band), 2 * width, 4), .10, dtype=np.float32)
+    columns = min(2, len(panels))
+    rows = (len(panels) + columns - 1) // columns
+    canvas = np.full((rows * (height + band), columns * width, 4), .10, dtype=np.float32)
     canvas[:, :, 3] = 1
     labels = []
     for i, (path, label) in enumerate(panels):
@@ -92,7 +93,7 @@ def contact_sheet(panels, output, width, height):
         source.scale(width, height)
         rgba = np.empty(width * height * 4, dtype=np.float32)
         source.pixels.foreach_get(rgba)
-        x, y = i % 2 * width, (rows - 1 - i // 2) * (height + band)
+        x, y = i % columns * width, (rows - 1 - i // columns) * (height + band)
         canvas[y:y+height, x:x+width] = rgba.reshape(height, width, 4)
         labels.append((x + 12, y + height + 8, label))
         bpy.data.images.remove(source)
@@ -110,7 +111,7 @@ def contact_sheet(panels, output, width, height):
     imbuf.write(buffer, filepath=result.filepath_raw)
 
 
-def main(model, dest, camera_file=None, registration=None):
+def main(model, dest, camera_file=None, registration=None, focal=None):
     dest = Path(dest).resolve()
     dest.mkdir(parents=True, exist_ok=True)
     meta = glb_metadata(Path(model))
@@ -168,6 +169,9 @@ def main(model, dest, camera_file=None, registration=None):
     panels = [(dest / (name + ".png"), label) for name, label in
               [("hero", "Three-quarter"), ("side", "Side"), ("front", "Front"), ("detail", "Detail")]]
     contact_sheet(panels, dest / "board.png", 640, 384)
+    if focal:
+        helper = runpy.run_path(str(Path(__file__).with_name("focal.py")))
+        cameras["focal_views"] = helper["render_focals"](focal, scene, dest, size, world, contact_sheet)
     if registration:
         helper = runpy.run_path(str(Path(__file__).with_name("registration.py")))
         cameras["registered"] = helper["render_registration"](
@@ -181,5 +185,6 @@ parser = argparse.ArgumentParser()
 parser.add_argument("model")
 parser.add_argument("dest")
 parser.add_argument("camera_file", nargs="?")
+parser.add_argument("--focal", metavar="FROZEN_VIEWS_JSON")
 parser.add_argument("--registration", nargs=2, metavar=("CAMERA_JSON", "REFERENCE_IMAGE"))
 main(**vars(parser.parse_args(sys.argv[sys.argv.index("--") + 1:])))

@@ -1,3 +1,5 @@
+#[path = "studio/focal.rs"]
+mod focal;
 #[path = "studio/mock.rs"]
 mod mock;
 #[path = "studio/registration.rs"]

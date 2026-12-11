@@ -1,4 +1,4 @@
-use super::{options::Options, registration::FrozenRegistration};
+use super::{focal::FrozenFocals, options::Options, registration::FrozenRegistration};
 use feta::{glb, model::Scene, operations::Fault, session::Session};
 use serde_json::Value;
 use std::{
@@ -80,6 +80,7 @@ pub(super) fn render(
     source: &Path,
     round: &Path,
     registration: Option<&FrozenRegistration>,
+    focals: Option<&FrozenFocals>,
 ) -> Result<Vec<PathBuf>, Fault> {
     let views = round.join("views");
     fs::create_dir(&views)?;
@@ -90,6 +91,7 @@ pub(super) fn render(
         scripts.path().join("registration.py"),
         include_bytes!("registration.py"),
     )?;
+    fs::write(scripts.path().join("focal.py"), include_bytes!("focal.py"))?;
     let log = File::create(round.join("render.log"))?;
     let mut cmd = Command::new(&opts.blender);
     cmd.current_dir(round)
@@ -115,6 +117,9 @@ pub(super) fn render(
             .arg(&reg.file)
             .arg(&reg.reference_image);
     }
+    if let Some(focals) = focals {
+        cmd.arg("--focal").arg(&focals.file);
+    }
     let status = cmd
         .stdout(log.try_clone()?)
         .stderr(log)
@@ -137,7 +142,16 @@ pub(super) fn render(
     if registration.is_some() {
         required.push("registered.png");
     }
-    for name in required {
+    let focal_images: Vec<_> = (1..=focals.map_or(0, |f| f.count))
+        .map(|n| format!("focal-{n:02}.png"))
+        .collect();
+    if focals.is_some() {
+        required.push("focal.png");
+    }
+    for name in required
+        .into_iter()
+        .chain(focal_images.iter().map(String::as_str))
+    {
         let mut signature = [0; 8];
         regular(&views.join(name))?.read_exact(&mut signature)?;
         if &signature != b"\x89PNG\r\n\x1a\n" {
@@ -152,6 +166,9 @@ pub(super) fn render(
     ];
     if registration.is_some() {
         images.push(views.join("registered.png"));
+    }
+    if focals.is_some() {
+        images.push(views.join("focal.png"));
     }
     Ok(images)
 }

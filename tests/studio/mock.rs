@@ -99,7 +99,7 @@ fn codex(root: &Path, args: &[String], mode: &str) {
         }
         "author" | "finisher" | "repair" => {
             assert_eq!(sandbox, "workspace-write");
-            if role == "author" {
+            if role == "author" && count(root, role) == 1 {
                 assert!(!dir.join("scene.json").exists());
             }
             if role == "repair" {
@@ -119,6 +119,9 @@ fn codex(root: &Path, args: &[String], mode: &str) {
                 }
             } else {
                 author(&dir, if role == "author" { 1 } else { 2 });
+            }
+            if mode.starts_with("focal") {
+                super::focal::write(&dir, mode, role);
             }
             if matches!(mode, "registration" | "style") {
                 super::registration::write(&dir, role);
@@ -155,6 +158,9 @@ fn blender(root: &Path, args: &[String], mode: &str) {
         "detail.png",
     ] {
         fs::write(views.join(file), &image).unwrap();
+    }
+    if mode.starts_with("focal") {
+        super::focal::render(args, views, &image);
     }
     if matches!(mode, "registration" | "style") {
         super::registration::render(root, args, views, &image);

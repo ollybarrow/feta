@@ -91,6 +91,8 @@ Supply another `--reference IMAGE` for a second view of the subject. Use `--styl
 
 Studio builds the editable Feta scene, then renders the exported GLB from the front, side and three-quarter view, with a separate detail close-up. A reviewer sees these renders and the references. If it finds a material visual problem, a modeling agent receives the images and feedback, edits the project and exports it again. Studio allows four review rounds.
 
+The author can add up to four named assembly close-ups to `source/camera.json` with `focal_views`. For example, `{"focal_views":[{"label":"Group head","target":[0,0.2,0],"width":0.12,"toward_camera":[1,0.4,1]}]}` frames a 12 cm region. Targets and view directions use glTF coordinates, with `toward_camera` pointing from the target to the viewer. The optional `up` direction defaults to +Y. Studio freezes these views after the first successful draft. Each build saves the individual PNGs and sends a labeled `focal.png` sheet to the finishing, repair and review agents.
+
 For an orthographic reference, the author can identify a shared landmark, scale and viewing direction in `registration.json`. Studio freezes that camera at the first successful build and gives the reviewer a side-by-side comparison at the reference's original framing in every round. Perspective photographs and style references can use the ordinary inspection views.
 
 With `--style`, the reviewer compares construction and surface finish at the example's viewing scale. Blocking issues trigger another build. Optional polish notes stay in the review record and can accompany an accepted model.

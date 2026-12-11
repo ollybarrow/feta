@@ -2,6 +2,7 @@ mod agent;
 mod artifacts;
 mod author;
 mod checkpoints;
+mod focal;
 mod options;
 mod prompts;
 mod registration;
@@ -44,6 +45,7 @@ impl Studio<'_> {
             model: mut previous,
             mut views,
             registration,
+            focals,
         } = author::run(self.opts, &source, &rounds)?;
         let mut issues = Vec::new();
         let mut visual_issues = Vec::new();
@@ -81,7 +83,14 @@ impl Studio<'_> {
                 }
                 artifacts::rebuild_notes(&source)?;
                 fs::rename(&input, &candidate)?;
-                artifacts::render(self.opts, &candidate, &source, &dir, registration.as_ref())
+                artifacts::render(
+                    self.opts,
+                    &candidate,
+                    &source,
+                    &dir,
+                    registration.as_ref(),
+                    focals.as_ref(),
+                )
             })();
             match checked {
                 Ok(images) => {

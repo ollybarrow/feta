@@ -1,5 +1,6 @@
 use super::{
-    agent::Task, artifacts, options::Options, prompts, registration::FrozenRegistration, save,
+    agent::Task, artifacts, focal::FrozenFocals, options::Options, prompts,
+    registration::FrozenRegistration, save,
 };
 use feta::operations::Fault;
 use serde_json::json;
@@ -12,6 +13,7 @@ pub(super) struct Base {
     pub model: PathBuf,
     pub views: Vec<PathBuf>,
     pub registration: Option<FrozenRegistration>,
+    pub focals: Option<FrozenFocals>,
 }
 
 pub(super) fn run(opts: &Options, source: &Path, rounds: &Path) -> Result<Base, Fault> {
@@ -42,11 +44,20 @@ pub(super) fn run(opts: &Options, source: &Path, rounds: &Path) -> Result<Base, 
                 fs::copy(native, &base)?;
             }
             let registration = FrozenRegistration::capture(source, &dir, &opts.references)?;
-            let views = artifacts::render(opts, &base, source, &dir, registration.as_ref())?;
+            let focals = FrozenFocals::capture(source, &dir)?;
+            let views = artifacts::render(
+                opts,
+                &base,
+                source,
+                &dir,
+                registration.as_ref(),
+                focals.as_ref(),
+            )?;
             Ok(Base {
                 model: base,
                 views,
                 registration,
+                focals,
             })
         })();
         match checked {
