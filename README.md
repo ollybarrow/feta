@@ -4,6 +4,8 @@
 
 Feta is a local 3D modeler for AI agents. Your agent interprets the prompt and authors a scene with named, editable parts. Feta generates the geometry, renders a PNG on the CPU, and exports a colored GLB. One Rust executable provides a CLI, a persistent JSON Lines session and an MCP stdio server.
 
+Try the [Il-76 cargo aircraft benchmark](benchmarks/il76/) to run a full agent team from the original brief and two images. From a clone with Rust, Python 3 and a signed-in Codex CLI, run `sh benchmarks/il76/run.sh`. It uses public specification search and verifies the resulting GLB against the editable source.
+
 ## Make your first model from a prompt
 
 Give a coding agent this brief:
