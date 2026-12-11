@@ -46,3 +46,27 @@ fn preserves_author_registration_and_attaches_each_new_matched_view() {
         }
     }
 }
+
+#[test]
+fn style_uses_its_own_snapshot_and_slot_before_generated_views() {
+    let r = super::run("style");
+    assert!(r.output.status.success(), "{}", r.error());
+    let inputs = r.dir().join("inputs");
+    let style = inputs.join("style.png").canonicalize().unwrap();
+    let reference = inputs.join("reference-1.png").canonicalize().unwrap();
+    assert_eq!(
+        fs::read(&style).unwrap(),
+        fs::read(r.tmp.path().join("exemplar.png")).unwrap()
+    );
+    assert_ne!(fs::read(&style).unwrap(), fs::read(&reference).unwrap());
+    for event in r.events.iter().filter(|e| e["role"] != "renderer") {
+        let images = event["images"].as_array().unwrap();
+        assert_eq!(event["references"], json!([reference]));
+        assert_eq!(event["style_reference"], json!(style));
+        assert_eq!(&images[..2], &[json!(reference), json!(style)]);
+        assert_eq!(
+            event["counts"],
+            json!({"geometry_references":1,"style_references":1,"rendered_views":images.len()-2})
+        );
+    }
+}

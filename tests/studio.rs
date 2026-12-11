@@ -69,13 +69,24 @@ fn run(mode: &str) -> Run {
     let mut writer = png::Encoder::new(image, 1, 1).write_header().unwrap();
     writer.write_image_data(&[255]).unwrap();
     writer.finish().unwrap();
-    let output = Command::new(env!("CARGO_BIN_EXE_feta"))
+    let mut command = Command::new(env!("CARGO_BIN_EXE_feta"));
+    command
         .args([
             "studio",
             "A pocket camera with a folding handle",
             "--reference",
         ])
-        .arg(&ref_img)
+        .arg(&ref_img);
+    if mode == "style" {
+        let style = dir.join("exemplar.png");
+        let mut writer = png::Encoder::new(fs::File::create(&style).unwrap(), 1, 1)
+            .write_header()
+            .unwrap();
+        writer.write_image_data(&[22]).unwrap();
+        writer.finish().unwrap();
+        command.arg("--style").arg(style);
+    }
+    let output = command
         .args(["-o", "out", "--blender"])
         .arg(tool(dir, "blender"))
         .env("FETA_CODEX", tool(dir, "codex"))

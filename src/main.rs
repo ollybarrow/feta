@@ -14,7 +14,7 @@ use std::{
 };
 
 const LIMIT: u64 = 8 << 20;
-const USAGE: &str = "feta studio BRIEF -o NEW_DIR [--reference IMAGE]... [--blender PATH] | team BRIEF -o NEW_DIR [-- WORKER ARG...] | assemble TEAM_DIR -o FILE.glb|FILE.png | build SCENE.json -o MODEL.glb | inspect SCENE.json | preview SCENE.json -o VIEW.png | schema | serve | mcp | version";
+const USAGE: &str = "feta studio BRIEF -o NEW_DIR [--reference IMAGE]... [--style IMAGE] [--blender PATH] | team BRIEF -o NEW_DIR [-- WORKER ARG...] | assemble TEAM_DIR -o FILE.glb|FILE.png | build SCENE.json -o MODEL.glb | inspect SCENE.json | preview SCENE.json -o VIEW.png | schema | serve | mcp | version";
 
 fn read_scene(path: &str) -> Result<Session, Fault> {
     let mut data = Vec::new();

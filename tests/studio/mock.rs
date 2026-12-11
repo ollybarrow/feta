@@ -70,7 +70,7 @@ fn codex(root: &Path, args: &[String], mode: &str) {
     let sandbox = arg(args, "--sandbox");
     log(
         root,
-        json!({"role":role,"images":images,"sandbox":sandbox,"issues":request["issues"]}),
+        json!({"role":role,"images":images,"sandbox":sandbox,"issues":request["issues"],"references":request["references"],"style_reference":request["style_reference"],"counts":request["attachment_counts"]}),
     );
     let answer = match role {
         "reviewer" => {
@@ -113,7 +113,7 @@ fn codex(root: &Path, args: &[String], mode: &str) {
             } else {
                 author(&dir, if role == "author" { 1 } else { 2 });
             }
-            if mode == "registration" {
+            if matches!(mode, "registration" | "style") {
                 super::registration::write(&dir, role);
             }
             json!({"done":true})
@@ -149,7 +149,7 @@ fn blender(root: &Path, args: &[String], mode: &str) {
     ] {
         fs::write(views.join(file), &image).unwrap();
     }
-    if mode == "registration" {
+    if matches!(mode, "registration" | "style") {
         super::registration::render(root, args, views, &image);
     }
     fs::write(

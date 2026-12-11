@@ -87,7 +87,7 @@ cargo build --release --locked
 target/release/feta studio "Build a glazed ceramic espresso machine in cream and forest green. Match the silhouette in the photo. Include the controls, group head, drip tray and maker's wordmark." --reference machine.png -o out/espresso
 ```
 
-Supply another `--reference IMAGE` for a second view or a style reference. Use `--blender PATH` if Blender is outside your executable search path. Choose a new output directory for each run.
+Supply another `--reference IMAGE` for a second view of the subject. Use `--style IMAGE` for a rendered example of the desired material treatment, graphic style and level of detail. The artists and reviewer receive it separately from the shape references. For example, a photo can define the shape while a scale model sets the standard for its finish. Use `--blender PATH` if Blender is outside your executable search path. Choose a new output directory for each run.
 
 Studio builds the editable Feta scene, then renders the exported GLB from the front, side and three-quarter view, with a separate detail close-up. A reviewer sees these renders and the references. If it finds a material visual problem, a modeling agent receives the images and feedback, edits the project and exports it again. Studio allows four review rounds.
 

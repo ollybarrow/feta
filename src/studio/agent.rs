@@ -1,4 +1,4 @@
-use super::options::Options;
+use super::{options::Options, prompts};
 use feta::operations::Fault;
 use serde_json::{json, Value};
 use std::{
@@ -51,18 +51,29 @@ impl Task<'_> {
         }
         let final_path = log.with_extension("response");
         cmd.arg("--output-last-message").arg(&final_path);
-        for image in opts.references.iter().chain(self.view_images) {
+        for image in opts
+            .references
+            .iter()
+            .chain(opts.style_reference.iter())
+            .chain(self.view_images)
+        {
             cmd.arg("--image").arg(image);
         }
         let task: Value = json!({"role":self.role,"brief":opts.brief,"feta":opts.feta,"blender":opts.blender,
-            "references":opts.references,"views":self.view_images,"previous_model":self.previous_model,"issues":self.issues});
+            "references":opts.references,"style_reference":opts.style_reference,
+            "attachment_counts":{"geometry_references":opts.references.len(),"style_references":usize::from(opts.style_reference.is_some()),"rendered_views":self.view_images.len()},
+            "views":self.view_images,"previous_model":self.previous_model,"issues":self.issues});
         let mut prompt = tempfile::tempfile()?;
-        writeln!(
-            prompt,
-            "{}\n{}",
-            self.instructions,
-            serde_json::to_string(&task)?
-        )?;
+        writeln!(prompt, "{}", self.instructions)?;
+        if opts.style_reference.is_some() {
+            let style = if reviewer {
+                prompts::STYLE_REVIEWER
+            } else {
+                prompts::STYLE_AUTHOR
+            };
+            writeln!(prompt, "{style}")?;
+        }
+        writeln!(prompt, "{}", serde_json::to_string(&task)?)?;
         prompt.rewind()?;
         let status = cmd
             .args(["--json", "-"])
