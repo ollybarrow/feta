@@ -78,6 +78,27 @@ A custom agent executable can replace Codex with `feta team "brief" -o NEW_DIR -
 - [Fit a model to a reference image](.agents/skills/feta-reference-fit/SKILL.md)
 - [Finish and verify the delivered GLB](.agents/skills/feta-glb-delivery/SKILL.md)
 
+## Build a finished model from one prompt
+
+`feta studio` gives a modeling agent, a surface artist and an independent visual reviewer the same brief and references. It requires a signed-in Codex CLI and Blender with its glTF importer and Cycles renderer (tested with Blender 5.3). The agents write editable source and run local modeling tools in the project workspace. Studio makes multiple agent calls per command.
+
+```sh
+cargo build --release --locked
+target/release/feta studio "Build a glazed ceramic espresso machine in cream and forest green. Match the silhouette in the photo. Include the controls, group head, drip tray and maker's wordmark." --reference machine.png -o out/espresso
+```
+
+Supply another `--reference IMAGE` for a second view of the subject. Use `--style IMAGE` for a rendered example of the desired material treatment, graphic style and level of detail. The artists and reviewer receive it separately from the shape references. For example, a photo can define the shape while a scale model sets the standard for its finish. Use `--blender PATH` if Blender is outside your executable search path. Choose a new output directory for each run.
+
+Studio builds the editable Feta scene, then renders the exported GLB from the front, side and three-quarter view, with a separate detail close-up. A reviewer sees these renders and the references. If it finds a material visual problem, a modeling agent receives the images and feedback, edits the project and exports it again. Studio allows four review rounds.
+
+The author can add up to four named assembly close-ups to `source/camera.json` with `focal_views`. For example, `{"focal_views":[{"label":"Group head","target":[0,0.2,0],"width":0.12,"toward_camera":[1,0.4,1]}]}` frames a 12 cm region. Targets and view directions use glTF coordinates, with `toward_camera` pointing from the target to the viewer. The optional `up` direction defaults to +Y. Studio freezes these views after the first successful draft. Each build saves the individual PNGs and sends a labeled `focal.png` sheet to the finishing, repair and review agents.
+
+For an orthographic reference, the author can identify a shared landmark, scale and viewing direction in `registration.json`. Studio freezes that camera at the first successful build and gives the reviewer a side-by-side comparison at the reference's original framing in every round. Perspective photographs and style references can use the ordinary inspection views.
+
+With `--style`, the reviewer compares construction and surface finish at the example's viewing scale. Blocking issues trigger another build. Optional polish notes stay in the review record and can accompany an accepted model.
+
+On acceptance, open `model.glb` and `preview.png` in the requested directory. The `source/` folder holds the editable project and its rebuild instructions. The original brief and reference copies are in `inputs/`, and `rounds/` contains the renders and review decisions. If review runs out, `status.json` records the remaining issues and the last rendered candidate for inspection.
+
 ## Made with Feta
 
 ![Feta preview of a giant tortoise carrying an observatory and astronomer](examples/tortoise-observatory.png)
