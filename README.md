@@ -91,6 +91,8 @@ Supply another `--reference IMAGE` for a second view or a style reference. Use `
 
 Studio builds the editable Feta scene, then renders the exported GLB from the front, side and three-quarter view, with a separate detail close-up. A reviewer sees these renders and the references. If it finds a material visual problem, a modeling agent receives the images and feedback, edits the project and exports it again. Studio allows four review rounds.
 
+For an orthographic reference, the author can identify a shared landmark, scale and viewing direction in `registration.json`. Studio freezes that camera at the first successful build and gives the reviewer a side-by-side comparison at the reference's original framing in every round. Perspective photographs and style references can use the ordinary inspection views.
+
 On acceptance, open `model.glb` and `preview.png` in the requested directory. The `source/` folder holds the editable project and its rebuild instructions. The original brief and reference copies are in `inputs/`, and `rounds/` contains the renders and review decisions. If review runs out, `status.json` records the remaining issues and the last rendered candidate for inspection.
 
 ## Made with Feta

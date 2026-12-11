@@ -1,6 +1,8 @@
 """Blender's bundled Python: render a finished, self-contained GLB for visual review."""
+import argparse
 import json
 import math
+import runpy
 import struct
 import sys
 from pathlib import Path
@@ -79,24 +81,24 @@ def studio_lighting(scene, center, size, side, up, front):
         light.rotation_euler = (-direction).to_track_quat("-Z", "Y").to_euler()
 
 
-def contact_sheet(directory):
-    width, height, band = 640, 384, 32
-    canvas = np.full((2 * (height + band), 2 * width, 4), .10, dtype=np.float32)
+def contact_sheet(panels, output, width, height):
+    band = 32
+    rows = (len(panels) + 1) // 2
+    canvas = np.full((rows * (height + band), 2 * width, 4), .10, dtype=np.float32)
     canvas[:, :, 3] = 1
     labels = []
-    for i, (file, label) in enumerate([("hero", "Three-quarter"), ("side", "Side"),
-                                        ("front", "Front"), ("detail", "Detail")]):
-        source = bpy.data.images.load(str(directory / (file + ".png")))
+    for i, (path, label) in enumerate(panels):
+        source = bpy.data.images.load(str(path))
         source.scale(width, height)
         rgba = np.empty(width * height * 4, dtype=np.float32)
         source.pixels.foreach_get(rgba)
-        x, y = i % 2 * width, (1 - i // 2) * (height + band)
+        x, y = i % 2 * width, (rows - 1 - i // 2) * (height + band)
         canvas[y:y+height, x:x+width] = rgba.reshape(height, width, 4)
         labels.append((x + 12, y + height + 8, label))
         bpy.data.images.remove(source)
     result = bpy.data.images.new("Contact sheet", canvas.shape[1], canvas.shape[0], float_buffer=True)
     result.pixels.foreach_set(canvas.flatten())
-    result.file_format, result.filepath_raw = "PNG", str(directory / "board.png")
+    result.file_format, result.filepath_raw = "PNG", str(output)
     result.save()
     buffer = imbuf.load(result.filepath_raw)
     with blf.bind_imbuf(0, buffer):
@@ -108,7 +110,7 @@ def contact_sheet(directory):
     imbuf.write(buffer, filepath=result.filepath_raw)
 
 
-def main(model, dest, camera_file=None):
+def main(model, dest, camera_file=None, registration=None):
     dest = Path(dest).resolve()
     dest.mkdir(parents=True, exist_ok=True)
     meta = glb_metadata(Path(model))
@@ -163,10 +165,21 @@ def main(model, dest, camera_file=None):
         bpy.ops.render.render(write_still=True)
         cameras[name] = {"width": width, "target_gltf": [focus.x, focus.z, -focus.y],
                          "toward_camera_gltf": [toward.x, toward.z, -toward.y]}
-    contact_sheet(dest)
+    panels = [(dest / (name + ".png"), label) for name, label in
+              [("hero", "Three-quarter"), ("side", "Side"), ("front", "Front"), ("detail", "Detail")]]
+    contact_sheet(panels, dest / "board.png", 640, 384)
+    if registration:
+        helper = runpy.run_path(str(Path(__file__).with_name("registration.py")))
+        cameras["registered"] = helper["render_registration"](
+            *registration, scene, dest, center, size, world, contact_sheet)
     stats = {"mesh_objects": meshes, "triangles": triangles, "materials": len(meta.get("materials", [])),
              "embedded_images": len(meta.get("images", [])), "cameras": cameras}
     (dest / "inspection.json").write_text(json.dumps(stats, indent=2) + "\n")
 
 
-main(*sys.argv[sys.argv.index("--") + 1:])
+parser = argparse.ArgumentParser()
+parser.add_argument("model")
+parser.add_argument("dest")
+parser.add_argument("camera_file", nargs="?")
+parser.add_argument("--registration", nargs=2, metavar=("CAMERA_JSON", "REFERENCE_IMAGE"))
+main(**vars(parser.parse_args(sys.argv[sys.argv.index("--") + 1:])))

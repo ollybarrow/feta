@@ -1,4 +1,6 @@
-use super::{agent::Task, artifacts, options::Options, prompts, save};
+use super::{
+    agent::Task, artifacts, options::Options, prompts, registration::FrozenRegistration, save,
+};
 use feta::operations::Fault;
 use serde_json::json;
 use std::{
@@ -6,11 +8,13 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub(super) fn run(
-    opts: &Options,
-    source: &Path,
-    rounds: &Path,
-) -> Result<(PathBuf, Vec<PathBuf>), Fault> {
+pub(super) struct Base {
+    pub model: PathBuf,
+    pub views: Vec<PathBuf>,
+    pub registration: Option<FrozenRegistration>,
+}
+
+pub(super) fn run(opts: &Options, source: &Path, rounds: &Path) -> Result<Base, Fault> {
     let mut issues = Vec::new();
     for attempt in 1..=2 {
         let dir = rounds.join(format!("base-{attempt}"));
@@ -37,8 +41,13 @@ pub(super) fn run(
             } else {
                 fs::copy(native, &base)?;
             }
-            let views = artifacts::render(opts, &base, source, &dir)?;
-            Ok((base, views))
+            let registration = FrozenRegistration::capture(source, &dir, &opts.references)?;
+            let views = artifacts::render(opts, &base, source, &dir, registration.as_ref())?;
+            Ok(Base {
+                model: base,
+                views,
+                registration,
+            })
         })();
         match checked {
             Ok(result) => return Ok(result),

@@ -113,6 +113,9 @@ fn codex(root: &Path, args: &[String], mode: &str) {
             } else {
                 author(&dir, if role == "author" { 1 } else { 2 });
             }
+            if mode == "registration" {
+                super::registration::write(&dir, role);
+            }
             json!({"done":true})
         }
         other => panic!("unknown role {other}"),
@@ -145,6 +148,9 @@ fn blender(root: &Path, args: &[String], mode: &str) {
         "detail.png",
     ] {
         fs::write(views.join(file), &image).unwrap();
+    }
+    if mode == "registration" {
+        super::registration::render(root, args, views, &image);
     }
     fs::write(
         views.join("inspection.json"),

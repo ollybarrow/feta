@@ -1,5 +1,7 @@
 #[path = "studio/mock.rs"]
 mod mock;
+#[path = "studio/registration.rs"]
+mod registration;
 use serde_json::Value;
 use std::{
     fs,

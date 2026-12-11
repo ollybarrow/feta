@@ -1,9 +1,9 @@
-use super::options::Options;
+use super::{options::Options, registration::FrozenRegistration};
 use feta::{glb, model::Scene, operations::Fault, session::Session};
 use serde_json::Value;
 use std::{
     fs::{self, File},
-    io::{Read, Write},
+    io::Read,
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
@@ -79,12 +79,17 @@ pub(super) fn render(
     model: &Path,
     source: &Path,
     round: &Path,
+    registration: Option<&FrozenRegistration>,
 ) -> Result<Vec<PathBuf>, Fault> {
     let views = round.join("views");
     fs::create_dir(&views)?;
-    let mut script = tempfile::Builder::new().suffix(".py").tempfile()?;
-    script.write_all(include_bytes!("render.py"))?;
-    script.flush()?;
+    let scripts = tempfile::tempdir()?;
+    let script = scripts.path().join("render.py");
+    fs::write(&script, include_bytes!("render.py"))?;
+    fs::write(
+        scripts.path().join("registration.py"),
+        include_bytes!("registration.py"),
+    )?;
     let log = File::create(round.join("render.log"))?;
     let mut cmd = Command::new(&opts.blender);
     cmd.current_dir(round)
@@ -96,7 +101,7 @@ pub(super) fn render(
             "1",
             "--python",
         ])
-        .arg(script.path())
+        .arg(script)
         .arg("--")
         .arg(model)
         .arg(&views);
@@ -104,6 +109,11 @@ pub(super) fn render(
     if cam.try_exists()? {
         let _ = regular(&cam)?;
         cmd.arg(cam);
+    }
+    if let Some(reg) = registration {
+        cmd.arg("--registration")
+            .arg(&reg.file)
+            .arg(&reg.reference_image);
     }
     let status = cmd
         .stdout(log.try_clone()?)
@@ -117,13 +127,17 @@ pub(super) fn render(
         )
         .into());
     }
-    for name in [
+    let mut required = vec![
         "hero.png",
         "side.png",
         "front.png",
         "detail.png",
         "board.png",
-    ] {
+    ];
+    if registration.is_some() {
+        required.push("registered.png");
+    }
+    for name in required {
         let mut signature = [0; 8];
         regular(&views.join(name))?.read_exact(&mut signature)?;
         if &signature != b"\x89PNG\r\n\x1a\n" {
@@ -131,9 +145,13 @@ pub(super) fn render(
         }
     }
     let _inspection: Value = serde_json::from_reader(regular(&views.join("inspection.json"))?)?;
-    Ok(vec![
+    let mut images = vec![
         views.join("board.png"),
         views.join("hero.png"),
         views.join("detail.png"),
-    ])
+    ];
+    if registration.is_some() {
+        images.push(views.join("registered.png"));
+    }
+    Ok(images)
 }

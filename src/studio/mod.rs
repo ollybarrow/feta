@@ -4,6 +4,7 @@ mod author;
 mod checkpoints;
 mod options;
 mod prompts;
+mod registration;
 mod review;
 
 use agent::Task;
@@ -39,7 +40,11 @@ impl Studio<'_> {
         fs::create_dir(source.join(".studio-inputs"))?;
         fs::create_dir(&rounds)?;
         self.status(json!({"status":"running","phase":"author"}))?;
-        let (mut previous, mut views) = author::run(self.opts, &source, &rounds)?;
+        let author::Base {
+            model: mut previous,
+            mut views,
+            registration,
+        } = author::run(self.opts, &source, &rounds)?;
         let mut issues = Vec::new();
         let mut visual_issues = Vec::new();
         let mut rejected_models: Vec<std::path::PathBuf> = Vec::new();
@@ -76,7 +81,7 @@ impl Studio<'_> {
                 }
                 artifacts::rebuild_notes(&source)?;
                 fs::rename(&input, &candidate)?;
-                artifacts::render(self.opts, &candidate, &source, &dir)
+                artifacts::render(self.opts, &candidate, &source, &dir, registration.as_ref())
             })();
             match checked {
                 Ok(images) => {
