@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Right-handed +Y-up coordinates in meters. Part names are unique. Box sizes are full lengths; ellipsoid radii and loft radii are half lengths.",
+  "properties": {
+    "name": {
+      "description": "Unique part or scene name; 1–128 UTF-8 bytes without surrounding whitespace or control characters.",
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+    },
+    "parts": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "description": "sRGB hex color.",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "type": "string"
+          },
+          "name": {
+            "description": "Unique part or scene name; 1–128 UTF-8 bytes without surrounding whitespace or control characters.",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "shape": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "center": {
+                    "items": {
+                      "maximum": 1000000000,
+                      "minimum": -1000000000,
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "size": {
+                    "items": {
+                      "exclusiveMinimum": 0,
+                      "maximum": 1000000000,
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "type": {
+                    "const": "box"
+                  }
+                },
+                "required": [
+                  "type",
+                  "size"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "center": {
+                    "items": {
+                      "maximum": 1000000000,
+                      "minimum": -1000000000,
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "radii": {
+                    "items": {
+                      "exclusiveMinimum": 0,
+                      "maximum": 1000000000,
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "segments": {
+                    "default": 16,
+                    "maximum": 256,
+                    "minimum": 3,
+                    "type": "integer"
+                  },
+                  "type": {
+                    "const": "ellipsoid"
+                  }
+                },
+                "required": [
+                  "type",
+                  "radii"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "rings": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "center": {
+                          "items": {
+                            "maximum": 1000000000,
+                            "minimum": -1000000000,
+                            "type": "number"
+                          },
+                          "maxItems": 3,
+                          "minItems": 3,
+                          "type": "array"
+                        },
+                        "radius": {
+                          "items": {
+                            "exclusiveMinimum": 0,
+                            "maximum": 1000000000,
+                            "type": "number"
+                          },
+                          "maxItems": 2,
+                          "minItems": 2,
+                          "type": "array"
+                        },
+                        "twist": {
+                          "description": "Rotation about the path tangent, in degrees.",
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "center",
+                        "radius"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 1024,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  "segments": {
+                    "default": 16,
+                    "maximum": 256,
+                    "minimum": 3,
+                    "type": "integer"
+                  },
+                  "type": {
+                    "const": "loft"
+                  }
+                },
+                "required": [
+                  "type",
+                  "rings"
+                ],
+                "type": "object"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "shape"
+        ],
+        "type": "object"
+      },
+      "maxItems": 512,
+      "type": "array"
+    },
+    "version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "version",
+    "name",
+    "parts"
+  ],
+  "title": "Feta scene",
+  "type": "object"
+}

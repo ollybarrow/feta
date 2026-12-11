@@ -1,0 +1,437 @@
+{
+  "version": 1,
+  "name": "Marigold Survey Sub",
+  "parts": [
+    {
+      "name": "Marigold pressure hull",
+      "color": "#F3AF42",
+      "shape": {
+        "type": "loft",
+        "segments": 20,
+        "rings": [
+          {"center": [-2.25, 0.08, 0], "radius": [0.13, 0.15]},
+          {"center": [-1.88, 0.08, 0], "radius": [0.37, 0.35]},
+          {"center": [-1.25, 0.08, 0], "radius": [0.64, 0.56]},
+          {"center": [-0.35, 0.08, 0], "radius": [0.81, 0.66]},
+          {"center": [0.64, 0.08, 0], "radius": [0.82, 0.65]},
+          {"center": [1.3, 0.08, 0], "radius": [0.72, 0.56]},
+          {"center": [1.83, 0.08, 0], "radius": [0.5, 0.42]},
+          {"center": [2.06, 0.08, 0], "radius": [0.17, 0.19]}
+        ]
+      }
+    },
+    {
+      "name": "Aft cream livery",
+      "color": "#FFF0BD",
+      "shape": {
+        "type": "loft",
+        "segments": 20,
+        "rings": [
+          {"center": [-1.61, 0.08, 0], "radius": [0.496, 0.452]},
+          {"center": [-1.44, 0.08, 0], "radius": [0.568, 0.51]}
+        ]
+      }
+    },
+    {
+      "name": "Aft vermilion pinstripe",
+      "color": "#CE593F",
+      "shape": {
+        "type": "loft",
+        "segments": 20,
+        "rings": [
+          {"center": [-1.71, 0.08, 0], "radius": [0.451, 0.414]},
+          {"center": [-1.65, 0.08, 0], "radius": [0.477, 0.437]}
+        ]
+      }
+    },
+    {
+      "name": "Tail fin",
+      "color": "#CE593F",
+      "shape": {
+        "type": "loft",
+        "segments": 8,
+        "rings": [
+          {"center": [-1.72, 0.23, 0], "radius": [0.43, 0.1]},
+          {"center": [-1.91, 0.6, 0], "radius": [0.27, 0.085]},
+          {"center": [-2.02, 0.91, 0], "radius": [0.16, 0.065]},
+          {"center": [-2.04, 0.95, 0], "radius": [0.11, 0.045]}
+        ]
+      }
+    },
+    {
+      "name": "port stern plane",
+      "color": "#CE593F",
+      "shape": {
+        "type": "loft",
+        "segments": 8,
+        "rings": [
+          {"center": [-1.66, 0.02, 0.26], "radius": [0.34, 0.09]},
+          {"center": [-1.77, 0.02, 0.69], "radius": [0.28, 0.074]},
+          {"center": [-1.91, 0.02, 1.01], "radius": [0.13, 0.045]}
+        ]
+      }
+    },
+    {
+      "name": "port landing runner",
+      "color": "#173B44",
+      "shape": {
+        "type": "loft",
+        "segments": 8,
+        "rings": [
+          {"center": [-1.38, -0.69, 0.48], "radius": [0.048, 0.06]},
+          {"center": [-1.22, -0.82, 0.48], "radius": [0.075, 0.078]},
+          {"center": [0.97, -0.82, 0.48], "radius": [0.075, 0.078]},
+          {"center": [1.25, -0.65, 0.48], "radius": [0.055, 0.06]}
+        ]
+      }
+    },
+    {
+      "name": "port rear runner strut",
+      "color": "#46747A",
+      "shape": {
+        "type": "box",
+        "center": [-0.83, -0.57, 0.48],
+        "size": [0.105, 0.46, 0.105]
+      }
+    },
+    {
+      "name": "port forward runner strut",
+      "color": "#46747A",
+      "shape": {
+        "type": "box",
+        "center": [0.82, -0.57, 0.48],
+        "size": [0.105, 0.46, 0.105]
+      }
+    },
+    {
+      "name": "port aft bronze rim",
+      "color": "#173B44",
+      "shape": {
+        "type": "ellipsoid",
+        "center": [-0.74, 0.1, 0.733],
+        "radii": [0.219, 0.22, 0.11],
+        "segments": 14
+      }
+    },
+    {
+      "name": "port aft porthole",
+      "color": "#65C6C4",
+      "shape": {
+        "type": "ellipsoid",
+        "center": [-0.74, 0.1, 0.798],
+        "radii": [0.167, 0.168, 0.074],
+        "segments": 14
+      }
+    },
+    {
+      "name": "port midship bronze rim",
+      "color": "#173B44",
+      "shape": {
+        "type": "ellipsoid",
+        "center": [-0.11, 0.1, 0.8],
+        "radii": [0.219, 0.22, 0.11],
+        "segments": 14
+      }
+    },
+    {
+      "name": "port midship porthole",
+      "color": "#65C6C4",
+      "shape": {
+        "type": "ellipsoid",
+        "center": [-0.11, 0.1, 0.865],
+        "radii": [0.167, 0.168, 0.074],
+        "segments": 14
+      }
+    },
+    {
+      "name": "port forward bronze rim",
+      "color": "#173B44",
+      "shape": {
+        "type": "ellipsoid",
+        "center": [0.52, 0.1, 0.81],
+        "radii": [0.219, 0.22, 0.11],
+        "segments": 14
+      }
+    },
+    {
+      "name": "port forward porthole",
+      "color": "#65C6C4",
+      "shape": {
+        "type": "ellipsoid",
+        "center": [0.52, 0.1, 0.875],
+        "radii": [0.167, 0.168, 0.074],
+        "segments": 14
+      }
+    },
+    {
+      "name": "starboard stern plane",
+      "color": "#CE593F",
+      "shape": {
+        "type": "loft",
+        "segments": 8,
+        "rings": [
+          {"center": [-1.66, 0.02, -0.26], "radius": [0.34, 0.09]},
+          {"center": [-1.77, 0.02, -0.69], "radius": [0.28, 0.074]},
+          {"center": [-1.91, 0.02, -1.01], "radius": [0.13, 0.045]}
+        ]
+      }
+    },
+    {
+      "name": "starboard landing runner",
+      "color": "#173B44",
+      "shape": {
+        "type": "loft",
+        "segments": 8,
+        "rings": [
+          {"center": [-1.38, -0.69, -0.48], "radius": [0.048, 0.06]},
+          {"center": [-1.22, -0.82, -0.48], "radius": [0.075, 0.078]},
+          {"center": [0.97, -0.82, -0.48], "radius": [0.075, 0.078]},
+          {"center": [1.25, -0.65, -0.48], "radius": [0.055, 0.06]}
+        ]
+      }
+    },
+    {
+      "name": "starboard rear runner strut",
+      "color": "#46747A",
+      "shape": {
+        "type": "box",
+        "center": [-0.83, -0.57, -0.48],
+        "size": [0.105, 0.46, 0.105]
+      }
+    },
+    {
+      "name": "starboard forward runner strut",
+      "color": "#46747A",
+      "shape": {
+        "type": "box",
+        "center": [0.82, -0.57, -0.48],
+        "size": [0.105, 0.46, 0.105]
+      }
+    },
+    {
+      "name": "starboard aft bronze rim",
+      "color": "#173B44",
+      "shape": {
+        "type": "ellipsoid",
+        "center": [-0.74, 0.1, -0.733],
+        "radii": [0.219, 0.22, 0.11],
+        "segments": 14
+      }
+    },
+    {
+      "name": "starboard aft porthole",
+      "color": "#65C6C4",
+      "shape": {
+        "type": "ellipsoid",
+        "center": [-0.74, 0.1, -0.798],
+        "radii": [0.167, 0.168, 0.074],
+        "segments": 14
+      }
+    },
+    {
+      "name": "starboard midship bronze rim",
+      "color": "#173B44",
+      "shape": {
+        "type": "ellipsoid",
+        "center": [-0.11, 0.1, -0.8],
+        "radii": [0.219, 0.22, 0.11],
+        "segments": 14
+      }
+    },
+    {
+      "name": "starboard midship porthole",
+      "color": "#65C6C4",
+      "shape": {
+        "type": "ellipsoid",
+        "center": [-0.11, 0.1, -0.865],
+        "radii": [0.167, 0.168, 0.074],
+        "segments": 14
+      }
+    },
+    {
+      "name": "starboard forward bronze rim",
+      "color": "#173B44",
+      "shape": {
+        "type": "ellipsoid",
+        "center": [0.52, 0.1, -0.81],
+        "radii": [0.219, 0.22, 0.11],
+        "segments": 14
+      }
+    },
+    {
+      "name": "starboard forward porthole",
+      "color": "#65C6C4",
+      "shape": {
+        "type": "ellipsoid",
+        "center": [0.52, 0.1, -0.875],
+        "radii": [0.167, 0.168, 0.074],
+        "segments": 14
+      }
+    },
+    {
+      "name": "Observation blister gasket",
+      "color": "#173B44",
+      "shape": {
+        "type": "ellipsoid",
+        "center": [0.61, 0.6, 0],
+        "radii": [0.79, 0.23, 0.606],
+        "segments": 18
+      }
+    },
+    {
+      "name": "Observation blister",
+      "color": "#327F90",
+      "shape": {
+        "type": "ellipsoid",
+        "center": [0.61, 0.63, 0],
+        "radii": [0.735, 0.45, 0.564],
+        "segments": 18
+      }
+    },
+    {
+      "name": "Blister brass arch",
+      "color": "#FFF0BD",
+      "shape": {
+        "type": "ellipsoid",
+        "center": [0.43, 0.63, 0],
+        "radii": [0.06, 0.454, 0.58],
+        "segments": 18
+      }
+    },
+    {
+      "name": "Navigation mast socket",
+      "color": "#D38237",
+      "shape": {
+        "type": "loft",
+        "segments": 12,
+        "rings": [
+          {"center": [-0.49, 0.62, 0], "radius": [0.215, 0.215]},
+          {"center": [-0.49, 0.79, 0], "radius": [0.18, 0.18]}
+        ]
+      }
+    },
+    {
+      "name": "Navigation mast",
+      "color": "#46747A",
+      "shape": {
+        "type": "loft",
+        "segments": 12,
+        "rings": [
+          {"center": [-0.49, 0.77, 0], "radius": [0.091, 0.091]},
+          {"center": [-0.49, 1.12, 0], "radius": [0.091, 0.091]},
+          {"center": [-0.47, 1.19, 0], "radius": [0.08, 0.08]}
+        ]
+      }
+    },
+    {
+      "name": "Periscope head",
+      "color": "#173B44",
+      "shape": {
+        "type": "loft",
+        "segments": 10,
+        "rings": [
+          {"center": [-0.54, 1.16, 0], "radius": [0.093, 0.11]},
+          {"center": [-0.48, 1.18, 0], "radius": [0.105, 0.12]},
+          {"center": [-0.24, 1.18, 0], "radius": [0.105, 0.12]}
+        ]
+      }
+    },
+    {
+      "name": "Periscope lens",
+      "color": "#65C6C4",
+      "shape": {
+        "type": "ellipsoid",
+        "center": [-0.234, 1.18, 0],
+        "radii": [0.026, 0.079, 0.079],
+        "segments": 10
+      }
+    },
+    {
+      "name": "Bow floodlight bezel",
+      "color": "#173B44",
+      "shape": {
+        "type": "loft",
+        "segments": 20,
+        "rings": [
+          {"center": [1.989, 0.08, 0], "radius": [0.27, 0.273]},
+          {"center": [2.095, 0.08, 0], "radius": [0.22, 0.225]}
+        ]
+      }
+    },
+    {
+      "name": "Bow floodlight",
+      "color": "#FFF0BD",
+      "shape": {
+        "type": "ellipsoid",
+        "center": [2.092, 0.08, 0],
+        "radii": [0.059, 0.185, 0.181],
+        "segments": 14
+      }
+    },
+    {
+      "name": "Propeller shaft housing",
+      "color": "#46747A",
+      "shape": {
+        "type": "loft",
+        "segments": 20,
+        "rings": [
+          {"center": [-2.47, 0.08, 0], "radius": [0.1, 0.1]},
+          {"center": [-2.32, 0.08, 0], "radius": [0.112, 0.112]},
+          {"center": [-2.19, 0.08, 0], "radius": [0.176, 0.176]}
+        ]
+      }
+    },
+    {
+      "name": "Propeller blade 1",
+      "color": "#D38237",
+      "shape": {
+        "type": "loft",
+        "segments": 8,
+        "rings": [
+          {"center": [-2.46, 0.1449, 0.0262], "radius": [0.043, 0.075]},
+          {"center": [-2.46, 0.3228, 0.1197], "radius": [0.043, 0.119]},
+          {"center": [-2.46, 0.4672, 0.2697], "radius": [0.043, 0.11]},
+          {"center": [-2.46, 0.5235, 0.3571], "radius": [0.043, 0.056]}
+        ]
+      }
+    },
+    {
+      "name": "Propeller blade 2",
+      "color": "#D38237",
+      "shape": {
+        "type": "loft",
+        "segments": 8,
+        "rings": [
+          {"center": [-2.46, 0.0248, 0.0431], "radius": [0.043, 0.075]},
+          {"center": [-2.46, -0.1451, 0.1505], "radius": [0.043, 0.119]},
+          {"center": [-2.46, -0.3471, 0.2005], "radius": [0.043, 0.11]},
+          {"center": [-2.46, -0.4511, 0.2055], "radius": [0.043, 0.056]}
+        ]
+      }
+    },
+    {
+      "name": "Propeller blade 3",
+      "color": "#D38237",
+      "shape": {
+        "type": "loft",
+        "segments": 8,
+        "rings": [
+          {"center": [-2.46, 0.0703, -0.0693], "radius": [0.043, 0.075]},
+          {"center": [-2.46, 0.0622, -0.2702], "radius": [0.043, 0.119]},
+          {"center": [-2.46, 0.12, -0.4701], "radius": [0.043, 0.11]},
+          {"center": [-2.46, 0.1675, -0.5627], "radius": [0.043, 0.056]}
+        ]
+      }
+    },
+    {
+      "name": "Propeller spinner",
+      "color": "#FFF0BD",
+      "shape": {
+        "type": "ellipsoid",
+        "center": [-2.49, 0.08, 0],
+        "radii": [0.14, 0.13, 0.13],
+        "segments": 12
+      }
+    }
+  ]
+}

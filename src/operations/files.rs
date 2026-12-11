@@ -1,0 +1,82 @@
+use super::Fault;
+use crate::{glb, preview, session::Session};
+use base64::{engine::general_purpose::STANDARD, Engine};
+use serde_json::{json, Value};
+use std::{io::Write, path::Path};
+use tempfile::NamedTempFile;
+
+fn extension(path: &str) -> Option<&str> {
+    Path::new(path).extension()?.to_str()
+}
+
+fn atomic_write(path: &str, bytes: &[u8]) -> Result<(), Fault> {
+    let parent = Path::new(path)
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let mut tmp = NamedTempFile::new_in(parent)?;
+    tmp.write_all(bytes)?;
+    tmp.persist(path).map_err(|e| e.error)?;
+    Ok(())
+}
+
+enum Format {
+    Glb,
+    Json,
+}
+
+impl Format {
+    fn parse(extension: &str) -> Option<Self> {
+        match extension {
+            "glb" => Some(Self::Glb),
+            "json" => Some(Self::Json),
+            _ => None,
+        }
+    }
+
+    fn encode(&self, s: &Session) -> Result<Vec<u8>, Fault> {
+        match self {
+            Self::Glb => Ok(glb::encode(&s.meshes())?),
+            Self::Json => {
+                let mut bytes = serde_json::to_vec_pretty(&s.scene())?;
+                bytes.push(b'\n');
+                Ok(bytes)
+            }
+        }
+    }
+}
+
+pub(super) fn inline(s: &Session, format: &str) -> Result<Value, Fault> {
+    let format = Format::parse(format).ok_or("export format must be glb or json")?;
+    let (filename, mime) = match format {
+        Format::Glb => ("model.glb", "model/gltf-binary"),
+        Format::Json => ("model.json", "application/json"),
+    };
+    let data = format.encode(s)?;
+    let mut artifact = json!({
+        "filename":filename, "mimeType":mime, "bytes":data.len(), "revision":s.revision
+    });
+    artifact["dataBase64"] = Value::String(STANDARD.encode(data));
+    Ok(artifact)
+}
+
+pub fn export(s: &Session, path: &str) -> Result<Value, Fault> {
+    let format = extension(path)
+        .and_then(Format::parse)
+        .ok_or("export path must end in .glb or .json")?;
+    let data = format.encode(s)?;
+    atomic_write(path, &data)?;
+    let mut out = s.summary();
+    out["path"] = json!(path);
+    out["bytes"] = json!(data.len());
+    Ok(out)
+}
+
+pub fn save_preview(s: &Session, path: &str) -> Result<Value, Fault> {
+    if extension(path) != Some("png") {
+        return Err("preview path must end in .png".into());
+    }
+    let image = preview::png(&s.meshes(), "iso", 384)?;
+    atomic_write(path, &image)?;
+    Ok(json!({"path":path,"bytes":image.len(),"size":384,"view":"iso"}))
+}

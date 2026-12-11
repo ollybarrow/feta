@@ -1,0 +1,45 @@
+pub(super) type V = [f64; 3];
+pub(super) fn add(a: V, b: V) -> V {
+    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+}
+pub(super) fn sub(a: V, b: V) -> V {
+    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+}
+pub(super) fn scale(a: V, factor: f64) -> V {
+    a.map(|x| x * factor)
+}
+pub(super) fn dot(a: V, b: V) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+pub(super) fn cross(a: V, b: V) -> V {
+    [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ]
+}
+pub(super) fn unit(a: V) -> Option<V> {
+    let length = a[0].hypot(a[1]).hypot(a[2]);
+    (length != 0.0 && length.is_finite()).then(|| a.map(|x| x / length))
+}
+pub(super) fn circle(n: usize) -> Vec<[f64; 2]> {
+    (0..n)
+        .map(|i| {
+            let (s, c) = (std::f64::consts::TAU * i as f64 / n as f64).sin_cos();
+            [c, s]
+        })
+        .collect()
+}
+pub(super) fn valid_coord(x: f64) -> bool {
+    x.abs() <= 1e9
+}
+pub(super) fn valid_length(x: f64) -> bool {
+    x > 0.0 && x <= 1e9
+}
+pub(super) fn check_segments(n: usize) -> Result<(), String> {
+    if (3..=256).contains(&n) {
+        Ok(())
+    } else {
+        Err("segments must be between 3 and 256".into())
+    }
+}

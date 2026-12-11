@@ -1,0 +1,145 @@
+# Feta Cheese 3D
+
+**Build in 3D at the speed of thought.**
+
+Feta is a local 3D modeler for AI agents. Your agent interprets the prompt and authors a scene with named, editable parts. Feta generates the geometry, renders a PNG on the CPU, and exports a colored GLB. One Rust executable provides a CLI, a persistent JSON Lines session and an MCP stdio server.
+
+## Make your first model from a prompt
+
+Give a coding agent this brief:
+
+> Use Feta to make a two-color desk lamp from scratch. Give it a teal base, a brass gooseneck and a flared teal shade. Check a preview, then give me the editable scene JSON, the PNG and the GLB.
+
+From a shell with Git and Rust 1.88 or later, clone the repo and build Feta:
+
+```sh
+git clone https://github.com/ollybarrow/feta.git
+cd feta
+cargo build --release --locked
+FETA="$PWD/target/release/feta"
+```
+
+To skip compilation, download and extract a release for your platform. On macOS and Linux, set `FETA` to the extracted program's absolute path, such as `FETA="$PWD/feta"` in the extraction directory. On Windows, the program is `feta.exe`. The shell examples below use POSIX syntax.
+
+[Linux x86-64](https://github.com/ollybarrow/feta/releases/latest/download/feta-linux-x86_64.tar.gz) · [macOS Apple Silicon](https://github.com/ollybarrow/feta/releases/latest/download/feta-macos-arm64.tar.gz) · [macOS Intel](https://github.com/ollybarrow/feta/releases/latest/download/feta-macos-x86_64.tar.gz) · [Windows x86-64](https://github.com/ollybarrow/feta/releases/latest/download/feta-windows-x86_64.zip) · [SHA-256 checksums](https://github.com/ollybarrow/feta/releases/latest/download/SHA256SUMS)
+
+Here is a complete scene an agent can write for that brief. Run this block to make the files yourself, or use the same workflow with an original design. Coordinates are in meters, with Y pointing up.
+
+```sh
+mkdir -p out/first-model
+cat > out/first-model/lamp.json <<'JSON'
+{
+  "version": 1, "name": "Gooseneck lamp", "parts": [
+    {"name":"base","color":"#146B6C","shape":{"type":"ellipsoid","center":[0,0.02,0],"radii":[0.11,0.02,0.085]}},
+    {"name":"switch","color":"#E4B76D","shape":{"type":"ellipsoid","center":[0.04,0.037,0.035],"radii":[0.012,0.006,0.012]}},
+    {"name":"neck","color":"#E4B76D","shape":{"type":"loft","rings":[
+      {"center":[-0.04,0.03,0],"radius":[0.009,0.009]},
+      {"center":[-0.04,0.26,0],"radius":[0.009,0.009]},
+      {"center":[-0.02,0.31,0],"radius":[0.009,0.009]},
+      {"center":[0.025,0.33,0],"radius":[0.009,0.009]},
+      {"center":[0.075,0.31,0],"radius":[0.009,0.009]},
+      {"center":[0.09,0.27,0],"radius":[0.009,0.009]}
+    ]}},
+    {"name":"shade","color":"#146B6C","shape":{"type":"loft","segments":32,"rings":[
+      {"center":[0.09,0.275,0],"radius":[0.018,0.018]},
+      {"center":[0.09,0.25,0],"radius":[0.027,0.027]},
+      {"center":[0.09,0.19,0],"radius":[0.065,0.065]}
+    ]}}
+  ]
+}
+JSON
+"$FETA" inspect out/first-model/lamp.json
+"$FETA" preview out/first-model/lamp.json -o out/first-model/lamp.png
+"$FETA" build out/first-model/lamp.json -o out/first-model/lamp.glb
+```
+
+Open `out/first-model/lamp.png` to see the shape. To widen the shade, increase the two radii on its last ring, then rerun the preview and build commands. Give the user `lamp.glb` for a 3D viewer, `lamp.json` for further edits, and `lamp.png` for a quick look.
+
+## Made with Feta
+
+![Feta preview of a giant tortoise carrying an observatory and astronomer](examples/tortoise-observatory.png)
+
+An agent built [The Sidereal Wayfarer](examples/tortoise-observatory.json) from an empty scene using the following prompt. It used native previews to refine the model. The result has 471 named parts and 72,296 triangles.
+
+> A giant tortoise carries a working astronomer’s observatory on its back. Give it a distinctive silhouette, a telescope aimed at the stars, and a way for the astronomer to climb aboard. Make the animal and the architecture feel like they belong together.
+
+The smaller [survey submarine](examples/submarine.json) has 38 editable parts. You can also see a [Blender render of its exported GLB](examples/submarine.jpg).
+
+## Model format
+
+Coordinates are right-handed, Y up, in meters. Each part has a stable name, an optional sRGB hex color and one shape. Box sizes are full lengths. Ellipsoid radii are measured along X, Y and Z. A loft sweeps elliptical rings along a 3D path and closes both ends. Its two radii follow the moving cross-section frame. The first width axis is projected from world X, falling back to world Z when parallel to the tangent. The frame travels along the path and each ring can add twist in degrees. Circular sampling defaults to 16 segments.
+
+```json
+{"version":1,"name":"Marker","parts":[
+  {"name":"body","color":"#007F89","shape":{"type":"loft","segments":12,"rings":[
+    {"center":[0,0,0],"radius":[0.3,0.3]},
+    {"center":[0,1,0],"radius":[0.3,0.3]},
+    {"center":[0.15,1.4,0],"radius":[0.08,0.08]}
+  ]}}
+]}
+```
+
+Models may contain 512 named parts and one million vertices in total. Lofts accept 2–1,024 rings with positive radii. Normals, closed ends, sRGB-to-linear conversion, indices and GLB materials are generated automatically. Parts are separate mesh nodes and can intersect. Fabrication tolerances, mesh booleans and rigging are outside the scope of v0.1.
+
+## Agent interfaces
+
+### MCP
+
+Launch `feta mcp` as a stdio server through your MCP host. Substitute the absolute path of the built or extracted executable.
+
+```json
+{"mcpServers":{"feta":{"command":"/absolute/path/to/feta","args":["mcp"]}}}
+```
+
+Each connection starts with an empty scene. Keep it open while you model. Call `schema` to discover the scene format. Use `put` for one named part or `load` for a complete scene object. `edit` applies a sparse JSON merge patch, `remove` deletes a part, and `inspect` returns measurements. `preview` returns an MCP image block for iso, front, side and top views at 64–768 pixels.
+
+**Return the file to the caller.** Call `export` with `{"format":"glb"}` in the same session. The tool returns an embedded MCP resource with MIME type `model/gltf-binary` and the complete file bytes encoded as base64. An MCP host can decode the blob and attach the file using its own download or artifact interface. Use `{"format":"json"}` to return the editable source too. The client and server can have separate filesystems.
+
+In a Node.js host with a connected MCP SDK `client` and a scene already loaded:
+
+```js
+import { writeFile } from "node:fs/promises";
+
+const result = await client.callTool({ name: "export", arguments: { format: "glb" } });
+if (result.isError) throw new Error(JSON.stringify(result.content));
+const file = result.content.find(item => item.type === "resource" && item.resource.mimeType === "model/gltf-binary");
+if (!file?.resource.blob) throw new Error("Missing GLB resource");
+await writeFile("lamp.glb", Buffer.from(file.resource.blob, "base64"));
+```
+
+**Write to a shared filesystem.** Call `export` with `{"path":"lamp.glb"}` to write on the server and receive the path and byte count. Relative paths resolve from the server's working directory. Supply exactly one of `format` and `path`.
+
+### JSON Lines
+
+Run `feta serve` for one persistent modeling session. Send one request per line. This sequence creates a part, revises it and returns the GLB bytes:
+
+```jsonl
+{"id":1,"op":"put","args":{"part":{"name":"dome","color":"#F3AF42","shape":{"type":"ellipsoid","radii":[1,0.5,1]}}}}
+{"id":2,"op":"edit","args":{"name":"dome","changes":{"shape":{"radii":[1,0.7,1]}},"ifRevision":1}}
+{"id":3,"op":"inspect","args":{"name":"dome"}}
+{"id":4,"op":"export","args":{"format":"glb","ifRevision":2}}
+```
+
+Check `ok` on each response. Decode `result.dataBase64` from the final response to recover the GLB in the caller. A rejected change preserves the most recent successful revision. An optional `ifRevision` rejects stale changes with a `revision_conflict` code. Edits rebuild only the affected part. A color-only edit reuses all geometry. GLB export serializes the cached meshes. Preview returns base64 PNG bytes in JSON Lines.
+
+## Verification
+
+Run `cargo test --all-targets --locked` for geometry, rendering, file encoding and agent protocol tests. Reproduce the latency measurements with the Rust benchmark client.
+
+```sh
+cargo build --release --locked
+cargo run --release --locked --example benchmark -- target/release/feta
+```
+
+The following measurements are from the Rust prototype on an Apple M5 Max, using the 38-part, 4,636-triangle submarine. That macOS arm64 Rust 1.100.1 build was 862,976 bytes and the earlier Go build was 3,053,234 bytes. Both columns use the same Rust benchmark client. Timings include the local round trip. Fresh processes used warm filesystem caches. Model inference time is outside these measurements.
+
+| Operation | Samples | Go median | Rust median | Rust p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Start a process, build the scene and write its GLB | 50 | 4.16 ms | 2.43 ms | 3.70 ms |
+| Resize one named part in a live session | 500 | 0.050 ms | 0.036 ms | 0.043 ms |
+| Write the entire GLB from cached meshes | 100 | 0.284 ms | 0.234 ms | 0.434 ms |
+| Render and return a 384 × 384 isometric PNG | 50 | 5.69 ms | 2.36 ms | 2.49 ms |
+
+Existing Formtwig scene JSON works with Feta. The GLB exporter keeps the original `Formtwig` generator identifier for compatibility with viewers that check it.
+
+[MIT license](LICENSE)
