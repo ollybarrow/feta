@@ -126,8 +126,11 @@ impl Check {
         }
         let values = match &self.target {
             Target::One(x) => std::slice::from_ref(x),
-            Target::Each(_) if matches!(self.metric, Metric::Span | Metric::CenterSpan) => {
-                return Err("span and center_span take one value")
+            Target::Each(_)
+                if self.parts == "*"
+                    || matches!(self.metric, Metric::Span | Metric::CenterSpan) =>
+            {
+                return Err("whole-object checks (*), span and center_span take one value")
             }
             Target::Each(v) if (1..=512).contains(&v.len()) && v.is_sorted() => v,
             _ => return Err("use a scalar or 1 to 512 ascending targets"),

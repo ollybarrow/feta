@@ -123,6 +123,8 @@ A plan has a nonempty `frame` and 1–128 checks within 64 KiB. Every check has 
 | `center_span` | Distance along the chosen axis between the two extreme bounding-box centers |
 | `min`, `max`, `size`, `center` | Lower bound, upper bound, full extent or midpoint for each selected part |
 
+With `*` alone, `min`, `max`, `size` and `center` measure the entire model as one bounding box and require a scalar. For example, `max` on Y measures the highest point on the object. Use a named group such as `wheel.*` to test individual supports.
+
 Per-part checks also accept a sorted list of targets with one entry per expected item. A scalar is tested on every item. Use a common prefix for supports with `min` on Y targeting zero. Studio frames their connections automatically and checks for coincident support bounds. Use a separate prefix for each row and check both axes within it. Sorting X and Z independently across a whole model loses which positions belong together.
 
 The Rust inspector reads indexed triangle positions in the active scene, including node transforms. It ignores unused vertices and degenerate triangles. Checks measure world-aligned bounds. A single mesh containing many repeated shapes still counts as one node. Model one visible primary mesh per measured item, with separate names for its trim. The visual review remains essential for shape, orientation, contact quality and attachments. A passing plan can still contain a mistaken estimate.

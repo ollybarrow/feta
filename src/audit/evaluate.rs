@@ -66,7 +66,8 @@ impl Plan {
 
 impl Check {
     fn floor_contact(&self) -> bool {
-        self.metric == Metric::Min
+        self.parts != "*"
+            && self.metric == Metric::Min
             && self.axis == Some(Axis::Y)
             && match &self.target {
                 Target::One(t) => t.abs() <= self.tolerance,
@@ -82,21 +83,26 @@ impl Check {
         match self.metric {
             Metric::Count => values.push(parts.len() as f64),
             _ if parts.is_empty() => (),
-            Metric::Span | Metric::CenterSpan => {
+            metric if self.parts == "*" || matches!(metric, Metric::Span | Metric::CenterSpan) => {
                 let mut lo = f64::INFINITY;
                 let mut hi = f64::NEG_INFINITY;
                 for p in parts {
                     let (a, b) = bounds(p);
                     let c = (a + b) * 0.5;
-                    let (a, b) = if self.metric == Metric::Span {
-                        (a, b)
-                    } else {
+                    let (a, b) = if metric == Metric::CenterSpan {
                         (c, c)
+                    } else {
+                        (a, b)
                     };
                     lo = lo.min(a);
                     hi = hi.max(b);
                 }
-                values.push(hi - lo);
+                values.push(match metric {
+                    Metric::Min => lo,
+                    Metric::Max => hi,
+                    Metric::Center => (lo + hi) * 0.5,
+                    _ => hi - lo,
+                });
             }
             _ => {
                 let mut ordered: Vec<_> = parts

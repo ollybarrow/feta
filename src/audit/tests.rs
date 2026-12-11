@@ -92,3 +92,32 @@ fn rejects_coincident_supports_even_if_both_axis_lists_match() {
     assert_eq!(stacked.issues.len(), 2);
     assert!(stacked.issues[0].contains("identical bounds"));
 }
+
+#[test]
+fn overall_extrema_measure_the_envelope_and_named_groups_still_test_each_member() {
+    let mut top = pad(2.);
+    top.min[1] = 4.;
+    top.max[1] = 6.;
+    let parts = [pad(-2.), top];
+    for (metric, target) in [
+        ("max", 6),
+        ("min", 0),
+        ("span", 6),
+        ("center", 3),
+        ("size", 6),
+    ] {
+        let group = plan(metric, json!(target)).replace("\"x\"", "\"y\"");
+        let full = Plan::parse(&group.replace("*pad*", "*"))
+            .unwrap()
+            .evaluate(&parts);
+        assert!(full.pass, "{metric}");
+        assert!(full.supports.is_empty());
+        if metric != "span" {
+            assert!(
+                !Plan::parse(&group).unwrap().evaluate(&parts).pass,
+                "{metric}"
+            );
+        }
+    }
+    assert!(Plan::parse(&plan("max", json!([1, 6])).replace("*pad*", "*")).is_err());
+}
