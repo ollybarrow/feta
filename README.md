@@ -145,6 +145,29 @@ Per-part checks also accept a sorted list of targets with one entry per expected
 
 The Rust inspector reads indexed triangle positions in the active scene, including node transforms. It ignores unused vertices and degenerate triangles. Checks measure world-aligned bounds. A single mesh containing many repeated shapes still counts as one node. Model one visible primary mesh per measured item, with separate names for its trim. The visual review remains essential for shape, orientation, contact quality and attachments. A passing plan can still contain a mistaken estimate.
 
+## Make a smaller GLB
+
+Use the current checkout's release build. These commands run locally in Rust without Blender, Node or an agent service. They write new files and print JSON with before and after counts.
+
+```sh
+FETA="$PWD/target/release/feta"
+mkdir -p out
+"$FETA" simplify examples/cart.json --chord-mm 1 -o out/light.json
+"$FETA" build out/light.json -o out/raw.glb
+"$FETA" optimize out/raw.glb -o out/clean.glb
+"$FETA" optimize out/raw.glb --meshopt -o out/packed.glb
+"$FETA" audit out/packed.glb examples/cart-measurements.json
+"$FETA" render out/packed.glb -o out/packed-views
+```
+
+- **Fewer triangles** — `simplify` resamples curves, section lofts and eligible rectangular mesh patches in an editable scene. It leaves arbitrary triangle soups alone. `--chord-mm` is a local sampling target in millimeters. Larger values trade detail for fewer triangles. Check silhouettes and joins because this setting cannot bound total surface deviation. Repeat `--keep NAME` to leave selected parts unchanged.
+- **Mesh cleanup** — `optimize` works on an existing static GLB. It welds identical vertex records within a primitive, discards unused vertices and zero-area triangles, merges identical material definitions and repacks the buffers. It preserves named parts, UV seams, hard normals and opposite faces. Blended layers retain order and multiplicity. Other primitives also get duplicate-face removal and vertex-cache optimization. This does not fill holes, repair disconnected parts or guarantee a watertight mesh.
+- **Smaller downloads** — Add `--meshopt` for a delivery copy with quantized attributes and compressed geometry. This mode discards unreferenced UV channels and keeps embedded image bytes. Use `--keep-positions NAME` for full-precision coordinates on a named mesh or node that would otherwise be quantized. Repeat the flag for additional parts. Viewers need `EXT_meshopt_compression` and usually `KHR_mesh_quantization`. Keep the standard GLB for other viewers. Small or texture-heavy models may see little benefit.
+
+Skip `simplify` and pass the original GLB directly to `optimize` when you want to retain the full surface detail. Use a core glTF 2.0 GLB with static triangles and embedded buffer-view images. Skins, animations, morph targets, sparse accessors and extension-bearing input are unsupported. Feta can render and audit its own packed output. Its reader handles the meshopt stream modes and strides Feta emits, including unfiltered vertex and triangle streams. It does not implement every third-party meshopt filter.
+
+The codec and vertex-cache optimizer use [meshopt-rs](https://github.com/yzsolt/meshopt-rs), a Rust port of [meshoptimizer](https://github.com/zeux/meshoptimizer). See the [license notices](THIRD_PARTY.md).
+
 ## Made with Feta
 
 ![Feta preview of a giant tortoise carrying an observatory and astronomer](examples/tortoise-observatory.png)

@@ -13,6 +13,7 @@ jpeg-decoder = { version = "0.3", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 tempfile = { version = "3", default-features = false }
+meshopt-rs = { version = "0.1.2", features = ["experimental"] }
 
 [profile.release]
 lto = "thin"

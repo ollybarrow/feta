@@ -1,5 +1,5 @@
 //! Headless orthographic inspection of the actual geometry and materials in a self-contained GLB.
-mod access;
+pub(crate) mod access;
 mod bounds;
 mod camera;
 mod geometry;

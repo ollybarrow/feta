@@ -52,6 +52,11 @@ pub fn encode(meshes: &[&Mesh]) -> Result<Vec<u8>, String> {
     let binary_size = payload.bytes.len() as u64;
     payload.doc.buffers[0].byte_length = binary_size as usize;
     let metadata = serde_json::to_vec(&payload.doc).map_err(|err| err.to_string())?;
+    container(&metadata, &payload.bytes)
+}
+
+pub(crate) fn container(metadata: &[u8], binary: &[u8]) -> Result<Vec<u8>, String> {
+    let binary_size = binary.len() as u64;
     let json_size = align4(metadata.len() as u64);
     let total = 28 + json_size + binary_size;
     if total > MAX_LENGTH || total > isize::MAX as u64 {
@@ -63,11 +68,11 @@ pub fn encode(meshes: &[&Mesh]) -> Result<Vec<u8>, String> {
     output.extend_from_slice(&(total as u32).to_le_bytes());
     output.extend_from_slice(&(json_size as u32).to_le_bytes());
     output.extend_from_slice(b"JSON");
-    output.extend_from_slice(&metadata);
+    output.extend_from_slice(metadata);
     output.resize(20 + json_size as usize, b' ');
     output.extend_from_slice(&(binary_size as u32).to_le_bytes());
     output.extend_from_slice(b"BIN\0");
-    output.extend_from_slice(&payload.bytes);
+    output.extend_from_slice(binary);
     Ok(output)
 }
 

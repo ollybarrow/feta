@@ -24,6 +24,24 @@ pub fn atomic_write(path: &str, bytes: &[u8]) -> Result<(), Fault> {
     Ok(())
 }
 
+/// Publish a new file only after its contents pass the caller's check.
+pub fn write_new(
+    path: &Path,
+    bytes: &[u8],
+    check: impl FnOnce(&Path) -> Result<(), String>,
+) -> Result<(), Fault> {
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let mut tmp = NamedTempFile::new_in(parent)?;
+    tmp.write_all(bytes)?;
+    check(tmp.path())?;
+    tmp.persist_noclobber(path)
+        .map_err(|e| format!("choose a new output file: {}", e.error))?;
+    Ok(())
+}
+
 enum Format {
     Glb,
     Json,

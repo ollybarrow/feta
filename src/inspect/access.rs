@@ -1,18 +1,18 @@
+mod meshopt;
+#[cfg(test)]
+mod tests;
+
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::Value;
-use std::path::Path;
+use std::{collections::HashMap, path::Path};
 
-pub(super) fn idx(v: &Value) -> Result<usize, String> {
+pub(crate) fn idx(v: &Value) -> Result<usize, String> {
     v.as_u64()
         .and_then(|n| n.try_into().ok())
         .ok_or("expected unsigned GLB index".into())
 }
 fn offset(v: &Value) -> Result<usize, String> {
-    if v.is_null() {
-        Ok(0)
-    } else {
-        idx(v)
-    }
+    v.get("byteOffset").map_or(Ok(0), idx)
 }
 pub(super) fn data_uri(uri: &str) -> Result<Vec<u8>, String> {
     let (type_, body) = uri.split_once(',').ok_or("invalid embedded URI")?;
@@ -21,59 +21,80 @@ pub(super) fn data_uri(uri: &str) -> Result<Vec<u8>, String> {
     }
     STANDARD.decode(body).map_err(|e| e.to_string())
 }
-pub(super) struct Document {
+pub(crate) struct Document {
     pub doc: Value,
     buffers: Vec<Vec<u8>>,
+    decoded: HashMap<usize, Vec<u8>>,
 }
 impl Document {
     pub fn open(path: &Path) -> Result<Self, String> {
         let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
-        let u = |i| {
+        let u = |bytes: &[u8], i| {
             bytes
-                .get(i..i + 4)
-                .map(|b| u32::from_le_bytes(b.try_into().unwrap()) as usize)
+                .get(i..)
+                .and_then(|s| s.first_chunk())
+                .map(|b| u32::from_le_bytes(*b) as usize)
                 .ok_or("truncated GLB")
         };
         if bytes.get(..4) != Some(b"glTF")
-            || u(4)? != 2
-            || u(8)? != bytes.len()
+            || u(&bytes, 4)? != 2
+            || u(&bytes, 8)? != bytes.len()
             || bytes.get(16..20) != Some(b"JSON")
         {
             return Err("expected a GLB 2.0 with JSON chunk".into());
         }
-        let end = 20 + u(12)?;
-        let doc: Value =
-            serde_json::from_slice(bytes.get(20..end).ok_or("invalid GLB JSON length")?)
-                .map_err(|e| e.to_string())?;
+        let (json, bin) = bytes[20..]
+            .split_at_checked(u(&bytes, 12)?)
+            .ok_or("invalid GLB JSON length")?;
+        let doc: Value = serde_json::from_slice(json).map_err(|e| e.to_string())?;
         let mut buffers = Vec::new();
+        let meshopt_required = doc["extensionsRequired"]
+            .as_array()
+            .is_some_and(|ext| ext.iter().any(|s| s == meshopt::EXT));
         for (i, b) in doc["buffers"]
             .as_array()
             .ok_or("missing buffers")?
             .iter()
             .enumerate()
         {
-            let data = if let Some(uri) = b["uri"].as_str() {
-                data_uri(uri)?
-            } else {
-                if i != 0 || bytes.get(end + 4..end + 8) != Some(b"BIN\0") {
-                    return Err("missing GLB BIN chunk".into());
-                }
-                bytes
-                    .get(end + 8..end + 8 + u(end)?)
+            let size = idx(&b["byteLength"])?;
+            let mut data = if let Some(uri) = b.get("uri") {
+                data_uri(uri.as_str().ok_or("invalid buffer URI")?)?
+            } else if i == 0 && bin.get(4..8) == Some(b"BIN\0") {
+                bin[8..]
+                    .get(..u(bin, 0)?)
                     .ok_or("invalid GLB BIN chunk length")?
                     .to_vec()
+            } else if i > 0 && meshopt_required {
+                // A URI-less fallback declares address space only.
+                buffers.push(Vec::new());
+                continue;
+            } else {
+                return Err("missing GLB BIN chunk".into());
             };
-            let size = idx(&b["byteLength"])?;
             if data.len() < size {
                 return Err("buffer is truncated".into());
             }
+            data.truncate(size);
             buffers.push(data);
         }
-        Ok(Self { doc, buffers })
+        drop(bytes);
+        let mut glb = Self {
+            doc,
+            buffers,
+            decoded: HashMap::new(),
+        };
+        glb.decode_views()?;
+        Ok(glb)
     }
     pub fn view(&self, i: usize) -> Result<&[u8], String> {
-        let v = &self.doc["bufferViews"][i];
-        let start = offset(&v["byteOffset"])?;
+        if let Some(bytes) = self.decoded.get(&i) {
+            return Ok(bytes);
+        }
+        self.raw(&self.doc["bufferViews"][i])
+    }
+    fn raw(&self, v: &Value) -> Result<&[u8], String> {
+        let start = offset(v)?;
         let n = idx(&v["byteLength"])?;
         self.buffers
             .get(idx(&v["buffer"])?)
@@ -88,7 +109,7 @@ impl Document {
         let i = idx(&a["bufferView"])?;
         let data = self
             .view(i)?
-            .get(offset(&a["byteOffset"])?..)
+            .get(offset(a)?..)
             .ok_or("invalid accessor offset")?;
         let kind = idx(&a["componentType"])?;
         let unit = match kind {
@@ -130,7 +151,7 @@ impl Document {
         })
     }
 }
-pub(super) struct Accessor<'a> {
+pub(crate) struct Accessor<'a> {
     data: &'a [u8],
     unit: usize,
     kind: usize,

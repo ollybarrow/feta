@@ -1,5 +1,5 @@
 mod files;
-pub use files::{atomic_write, export, read_scene, save_preview, MAX_SCENE_BYTES};
+pub use files::{atomic_write, export, read_scene, save_preview, write_new, MAX_SCENE_BYTES};
 
 use crate::{model, preview, protocol, session::Session};
 use base64::{engine::general_purpose::STANDARD, Engine};
