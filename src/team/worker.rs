@@ -4,7 +4,7 @@ use std::{
     fs::File,
     io::{self, Read, Seek, Write},
     process::{Command, Stdio},
-    sync::mpsc,
+    sync::{mpsc, Mutex},
     thread,
 };
 
@@ -50,12 +50,19 @@ fn error_detail(stderr: &[u8]) -> String {
 
 fn execute(mut command: Command, input: File, codex: bool) -> Result<Vec<u8>, String> {
     let program = command.get_program().to_string_lossy().into_owned();
-    let mut child = command
+    command
         .stdin(input)
         .stdout(if codex { Stdio::null() } else { Stdio::piped() })
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| format!("could not start worker {program}: {e}"))?;
+        .stderr(Stdio::piped());
+    // On macOS a concurrent spawn can inherit a peer's pipe before it is
+    // marked close-on-exec, delaying EOF. Only serialize the spawn itself.
+    static SPAWN: Mutex<()> = Mutex::new(());
+    let mut child = {
+        let _guard = SPAWN.lock().unwrap_or_else(|e| e.into_inner());
+        command
+            .spawn()
+            .map_err(|e| format!("could not start worker {program}: {e}"))?
+    };
     let stdout = child.stdout.take();
     let stderr = child
         .stderr
