@@ -13,6 +13,10 @@ Give the planner the subject, target dimensions, pose, visual references and del
 
 Assign one owner to each component. Put a joint or seam under one owner and give both neighbors the same mating coordinates. For reference-led work, a useful split is shell geometry, surface features, and independent matched-camera review. A marking or a glass opening can depend on the final shell. Publish the revised shell and the shared projection before generating dependent masks.
 
+## Keep assembly measurements independent
+
+Native Studio's surveyor defines the frame and measurable interfaces before modeling. Use the prefix in each check for actual primary geometry. Give each wheel, foot or other contact a separate mesh and its own space on the ground. Use a shared selector for the full set, then one nested prefix per row to preserve both coordinates. Keep trim outside those prefixes. Reported failures refer to the current exported GLB. Fix the source and its dependent attachments, regenerate the scene, and run `feta audit check.glb .studio-inputs/measurements.json`. Retain the original plan through repair and review.
+
 ## Run with agents
 
 For a reference-led model that needs surface finishing and independent inspection, use `feta studio "brief" --reference reference.png -o NEW_DIR`. The author uses Feta's native section lofts, lathes, radial patterns and custom meshes. The finisher adds surface details and PBR materials to the same editable scene. Studio compiles that scene and renders the actual GLB for the reviewer, and corrections stay inside the same invocation. Describe the intended finish in the brief, particularly when the reference shows only one part of the subject. If the user points to a finished example, pass its rendered image via `--style` to give every role the same visual target. See the [Studio walkthrough](../../../README.md#build-a-finished-model-from-one-prompt) for prerequisites and output paths.

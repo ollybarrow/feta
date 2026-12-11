@@ -19,6 +19,8 @@ Feta's current native exporter writes named meshes, vertex normals and one mater
 
 Open the exact exported GLB independently under neutral lighting with `feta render model.glb -o views --camera camera.json`. Use the scene's optional `material` and UVs to keep PBR finishes editable in Feta. Compare a reference-matched view for silhouette and landmark placement, then rotate off-axis to check depth, seams, interior clearance and reflections. Inspect both the full object and the intended close-up. If the project adds materials after Feta's preview stage, render the handoff image from the finished GLB.
 
+For a native Studio run, repeat `feta audit model.glb measurements.json` on the delivery file. Compare the report to the accepted round’s `audit.json`. Verify the underside and close-up support views when present. Keep the frozen plan, review and source together. If Studio stopped with unresolved measurements or visual issues, describe the last candidate as unapproved.
+
 Run a conforming glTF validator on the final binary when checking interoperability. Resolve errors and inspect warnings in context. The bundled Python helper reports mesh and material information, catches invalid container lengths, enumerates external buffer/image URIs and checks an optional offline viewer's embedded model against the file. It runs with the Python standard library. Paths below are relative to the skill directory. [Khronos glTF Validator](https://github.com/KhronosGroup/glTF-Validator)
 
 ```sh

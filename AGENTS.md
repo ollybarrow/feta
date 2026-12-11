@@ -7,6 +7,8 @@ Start with the [first-model walkthrough](README.md#make-your-first-model-from-a-
 
 Hand the user the GLB, editable scene and preview from the same revision. In a remote host, decode the returned artifact bytes and attach them through the host's file interface.
 
+For a finished multi-part model from a brief and images, use native `feta studio`. Review the surveyor’s evidence in `measurements.json`. The same plan applies to every round. Run `feta audit model.glb measurements.json` to repeat the measurement checks locally. Inspect the support sheet and visible connections as well as the full object.
+
 ## Reusable modeling skills
 
 For multi-component builds, use [feta-team-build](.agents/skills/feta-team-build/SKILL.md). For silhouette or likeness corrections against an image, use [feta-reference-fit](.agents/skills/feta-reference-fit/SKILL.md). For physically based materials, packaging and viewer verification, use [feta-glb-delivery](.agents/skills/feta-glb-delivery/SKILL.md).

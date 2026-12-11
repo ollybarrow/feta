@@ -67,3 +67,28 @@ fn rejects_malformed_and_vacuous_contracts() {
         assert!(Plan::parse(&text).is_err(), "{text}");
     }
 }
+
+#[test]
+fn rejects_coincident_supports_even_if_both_axis_lists_match() {
+    let checks = Plan::parse(&json!({"frame":"Y up","checks":[
+        {"label":"contact","parts":"foot.*","metric":"min","axis":"y","target":[0,0,0,0],"tolerance":0,"basis":"floor"},
+        {"label":"width","parts":"foot.*","metric":"center","axis":"x","target":[-2,-2,2,2],"tolerance":0,"basis":"frame"},
+        {"label":"depth","parts":"foot.*","metric":"center","axis":"z","target":[-3,-3,3,3],"tolerance":0,"basis":"frame"}
+    ]}).to_string()).unwrap();
+    let stand = |stations: [f32; 4]| {
+        std::array::from_fn::<_, 4, _>(|i| {
+            let mut item = pad(if i < 2 { -2. } else { 2. });
+            item.name = format!("foot.{i}");
+            item.min[2] = stations[i] - 0.5;
+            item.max[2] = stations[i] + 0.5;
+            item
+        })
+    };
+    let good = checks.evaluate(&stand([-3., 3., -3., 3.]));
+    assert!(good.pass);
+    assert_eq!(good.supports.len(), 4);
+    let stacked = checks.evaluate(&stand([-3., -3., 3., 3.]));
+    assert!(!stacked.pass);
+    assert_eq!(stacked.issues.len(), 2);
+    assert!(stacked.issues[0].contains("identical bounds"));
+}

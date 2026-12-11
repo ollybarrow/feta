@@ -7,7 +7,7 @@ use serde::Serialize;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 
-const MAX_PARTS: usize = 512;
+pub(crate) const MAX_PARTS: usize = 512;
 const MAX_VERTICES: usize = 1_000_000;
 
 #[derive(Clone, Serialize)]

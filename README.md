@@ -80,16 +80,20 @@ A custom agent executable can replace Codex with `feta team "brief" -o NEW_DIR -
 
 ## Build a finished model from one prompt
 
-`feta studio` gives a modeling agent, a surface artist and an independent visual reviewer the same brief and references. It requires a signed-in Codex CLI. The agents write an editable Feta scene, and Feta's Rust engine builds and inspects the exported GLB. Studio makes multiple agent calls per command.
+`feta studio` gives an independent surveyor, a modeling agent, a surface artist and a visual reviewer the same brief and references. It requires a signed-in Codex CLI. The agents write an editable Feta scene, and Feta's Rust engine builds and inspects the exported GLB. Studio makes multiple agent calls per command.
 
 ```sh
 cargo build --release --locked
 target/release/feta studio "Build a glazed ceramic espresso machine in cream and forest green. Match the silhouette in the photo. Include the controls, group head, drip tray and maker's wordmark." --reference machine.png -o out/espresso
 ```
 
-Supply another `--reference IMAGE` for a second view of the subject. Use `--style IMAGE` for a rendered example of the desired material treatment, graphic style and level of detail. The artists and reviewer receive it separately from the shape references. For example, a photo can define the shape while a scale model sets the standard for its finish. Choose a new output directory for each run. The optional `--blender PATH` selects an external inspection renderer. The model still builds with Feta.
+Supply another `--reference IMAGE` for a second view of the subject. Use `--style IMAGE` for a rendered example of the desired material treatment, graphic style and level of detail. The artists and reviewer receive it separately from the shape references. For example, a photo can define the shape while a scale model sets the standard for its finish. Choose a new output directory for each run. Use native Studio for dimensional checks and automatic support views. The optional `--blender PATH` retains the older visual-only review workflow and still builds geometry with Feta.
 
-Studio compiles the canonical `source/scene.json` for every round and saves a frozen copy alongside that round’s GLB. It renders the exported GLB from the front, side and three-quarter view, with a separate detail close-up. A reviewer sees these renders and the references. If it finds a material visual problem, a modeling agent receives the images and feedback, edits the project and exports it again. Studio allows four review rounds.
+Before a native build, the surveyor works in a separate read-only session without the draft or shell access. It proposes a common frame, part names, dimensions, tolerances and a basis for each decision. Studio checks the plan, retries once on invalid input, and freezes it in `measurements.json` outside the modeling workspace. The artists receive this plan. Source edits cannot relax the checks.
+
+Search is disabled by default. For a publicly documented product, `--research` enables web search for the surveyor alone. This instructs it to search public make and model specifications, cite sources and label estimates. Queries may leave the machine. Omit this option for private subjects. Check the plan’s sources and assumptions before relying on a dimension.
+
+Studio compiles the canonical `source/scene.json` for every round and saves a frozen copy alongside that round’s GLB. It renders the exported GLB from the front, side and three-quarter view, with a separate detail close-up. Feta measures each draft and finished candidate, saves `rounds/<round>/audit.json`, and adds an underside and attachment sheet in `views/supports.png` for ground-contact groups. The finisher receives draft failures. Later measurement failures go directly to a repair agent with the measured error, target, images and any open visual issues. A candidate must pass the frozen checks to reach visual review. A reviewer sees the current renders and references. If it finds a material visual problem, a modeling agent receives the images and feedback, edits the project and exports it again. Studio allows four candidate rounds after the draft, including failed builds and repairs.
 
 The author can add up to four named assembly close-ups to `source/camera.json` with `focal_views`. For example, `{"focal_views":[{"label":"Group head","target":[0,0.2,0],"width":0.12,"toward_camera":[1,0.4,1]}]}` frames a 12 cm region. Targets and view directions use glTF coordinates, with `toward_camera` pointing from the target to the viewer. The optional `up` direction defaults to +Y. Studio freezes these views after the first successful draft. Each build saves the individual PNGs and sends a labeled `focal.png` sheet to the finishing, repair and review agents.
 
@@ -98,6 +102,30 @@ For an orthographic reference, the author can identify a shared landmark, scale 
 With `--style`, the reviewer compares construction and surface finish at the example's viewing scale. Blocking issues trigger another build. Optional polish notes stay in the review record and can accompany an accepted model.
 
 On acceptance, open `model.glb` and `preview.png` in the requested directory. The `source/` folder holds the editable project and its rebuild instructions. The original brief and reference copies are in `inputs/`, and `rounds/` contains the renders and review decisions. If review runs out, `status.json` records the remaining issues and the last rendered candidate for inspection.
+
+### Measure an exported model offline
+
+Use `feta audit MODEL.glb PLAN.json` with Studio's saved plan or your own. Run this small example from the checkout.
+
+```sh
+target/release/feta build examples/cart.json -o cart.glb
+target/release/feta audit cart.glb examples/cart-measurements.json
+```
+
+Move both rear rollers from Z = −0.40 to −0.25 m in a copy of [the dolly](examples/cart.json) and rebuild. The count and floor checks still pass. The [plan](examples/cart-measurements.json) catches the wrong rear station and a 0.15 m shortfall in wheelbase. The command writes a JSON report to stdout and exits nonzero for a failed check or invalid input. Reading the report costs no agent calls.
+
+A plan has a nonempty `frame` and 1–128 checks within 64 KiB. Every check has a unique `label`, a case-sensitive `parts` selector, a `metric`, a numeric `target`, an absolute `tolerance` and a `basis` describing the evidence or assumption. Select an exact name, `prefix*`, `*suffix`, `*contains*` or `*` for all nodes. A missing selection fails. Except for counts, supply `axis` as `x`, `y` or `z` in world metres.
+
+| Metric | What Feta checks |
+| --- | --- |
+| `count` | Number of selected mesh nodes, with integer target and zero tolerance |
+| `span` | Full outside extent of the selected group |
+| `center_span` | Distance along the chosen axis between the two extreme bounding-box centers |
+| `min`, `max`, `size`, `center` | Lower bound, upper bound, full extent or midpoint for each selected part |
+
+Per-part checks also accept a sorted list of targets with one entry per expected item. A scalar is tested on every item. Use a common prefix for supports with `min` on Y targeting zero. Studio frames their connections automatically and checks for coincident support bounds. Use a separate prefix for each row and check both axes within it. Sorting X and Z independently across a whole model loses which positions belong together.
+
+The Rust inspector reads indexed triangle positions in the active scene, including node transforms. It ignores unused vertices and degenerate triangles. Checks measure world-aligned bounds. A single mesh containing many repeated shapes still counts as one node. Model one visible primary mesh per measured item, with separate names for its trim. The visual review remains essential for shape, orientation, contact quality and attachments. A passing plan can still contain a mistaken estimate.
 
 ## Made with Feta
 

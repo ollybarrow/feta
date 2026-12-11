@@ -1,7 +1,7 @@
 use super::{Axis, Check, Metric, Plan, Target};
 use crate::inspect::PartBounds;
 use serde::Serialize;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 #[derive(Serialize)]
 pub struct Report {
@@ -33,10 +33,7 @@ impl Plan {
         let mut results = vec![];
         for check in &self.checks {
             let selected: Vec<_> = parts.iter().filter(|p| check.matches(&p.name)).collect();
-            if check.metric == Metric::Min
-                && check.axis == Some(Axis::Y)
-                && matches!(check.target,Target::One(t) if t.abs() <= check.tolerance)
-            {
+            if check.floor_contact() {
                 supports.extend(selected.iter().map(|part| part.name.clone()));
             }
             let reading = check.measure(&selected);
@@ -44,6 +41,19 @@ impl Plan {
                 issues.push(reading.failure());
             }
             results.push(reading);
+        }
+        // Separate axis lists can have the correct distributions with a missing
+        // corner and two feet occupying exactly the same physical location.
+        let mut occupied = HashMap::new();
+        for part in parts.iter().filter(|p| supports.contains(&p.name)) {
+            let key =
+                [part.min, part.max].map(|v| v.map(|x| if x == 0. { 0 } else { x.to_bits() }));
+            if let Some(other) = occupied.insert(key, &part.name) {
+                issues.push(format!(
+                    "Ground supports {other:?} and {:?} have identical bounds. Separate repeated parts and check the complete footprint.",
+                    part.name
+                ));
+            }
         }
         Report {
             pass: issues.is_empty(),
@@ -55,6 +65,15 @@ impl Plan {
 }
 
 impl Check {
+    fn floor_contact(&self) -> bool {
+        self.metric == Metric::Min
+            && self.axis == Some(Axis::Y)
+            && match &self.target {
+                Target::One(t) => t.abs() <= self.tolerance,
+                Target::Each(values) => values.iter().all(|v| v.abs() <= self.tolerance),
+            }
+    }
+
     fn measure(&self, parts: &[&PartBounds]) -> Reading {
         let i = self.axis.unwrap_or(Axis::X) as usize;
         let bounds = |p: &PartBounds| (f64::from(p.min[i]), f64::from(p.max[i]));

@@ -29,7 +29,7 @@ fn count(root: &Path, role: &str) -> usize {
 
 fn author(dir: &Path, size: [usize; 3]) {
     let scene = json!({"version":1,"name":"Studio test","parts":[{"name":"body",
-        "shape":{"type":"box","center":[0,0,0],"size":size}}]});
+        "shape":{"type":"box","center":[0,0.5,0],"size":size}}]});
     fs::write(dir.join("scene.json"), serde_json::to_vec(&scene).unwrap()).unwrap();
     fs::write(
         dir.join("REBUILD.md"),
@@ -53,6 +53,7 @@ fn codex(root: &Path, args: &[String], mode: &str) {
         assert!(Path::new(img).is_file(), "{img}");
     }
     let sandbox = arg(args, "--sandbox");
+    super::measurements::check_permissions(mode, role, args, &request);
     log(
         root,
         json!({"role":role,"images":images,"sandbox":sandbox,"issues":request["issues"],"references":request["references"],"style_reference":request["style_reference"],"counts":request["attachment_counts"],"measurements":request["measurements"]}),

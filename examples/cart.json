@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "name": "Four roller dolly",
+  "parts": [
+    {"name":"deck","color":"#12696A","shape":{"type":"box","size":[0.56,0.055,1.02],"center":[0,0.18,0]}},
+    {"name":"axle.front","color":"#839397","shape":{"type":"box","size":[0.60,0.13,0.07],"center":[0,0.12,0.4]}},
+    {"name":"axle.back","color":"#839397","shape":{"type":"box","size":[0.60,0.13,0.07],"center":[0,0.12,-0.4]}},
+    {"name":"wheel.front.left","color":"#313640","shape":{"type":"ellipsoid","radii":[0.045,0.1,0.1],"center":[-0.32,0.1,0.4],"segments":32}},
+    {"name":"wheel.front.right","color":"#313640","shape":{"type":"ellipsoid","radii":[0.045,0.1,0.1],"center":[0.32,0.1,0.4],"segments":32}},
+    {"name":"wheel.back.left","color":"#313640","shape":{"type":"ellipsoid","radii":[0.045,0.1,0.1],"center":[-0.32,0.1,-0.4],"segments":32}},
+    {"name":"wheel.back.right","color":"#313640","shape":{"type":"ellipsoid","radii":[0.045,0.1,0.1],"center":[0.32,0.1,-0.4],"segments":32}}
+  ]
+}

@@ -54,3 +54,44 @@ fn native_cli_roundtrips_its_exports_from_a_clean_directory() {
     assert!(!failed.status.success());
     assert_eq!(bytes, fs::read(dir.join("ship.glb")).unwrap());
 }
+
+#[test]
+fn wheel_audit_fails_on_a_misplaced_axle_even_when_count_and_floor_contact_pass() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let mut cart: Value = serde_json::from_str(include_str!("../examples/cart.json")).unwrap();
+    fs::write(
+        dir.join("dimensions.json"),
+        include_str!("../examples/cart-measurements.json"),
+    )
+    .unwrap();
+    for correct in [true, false] {
+        if !correct {
+            for p in cart["parts"].as_array_mut().unwrap() {
+                if p["name"].as_str().unwrap().starts_with("wheel.back.") {
+                    p["shape"]["center"][2] = serde_json::json!(-0.25);
+                }
+            }
+        }
+        fs::write(dir.join("cart.json"), cart.to_string()).unwrap();
+        assert!(invoke(dir, &["build", "cart.json", "-o", "cart.glb"])
+            .status
+            .success());
+        let run = invoke(dir, &["audit", "cart.glb", "dimensions.json"]);
+        let report: Value = serde_json::from_slice(&run.stdout).unwrap();
+        assert_eq!(run.status.success(), correct);
+        assert_eq!(report["pass"], correct);
+        let failures: Vec<_> = report["results"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|r| r["pass"] == false)
+            .map(|r| r["label"].as_str().unwrap())
+            .collect();
+        if correct {
+            assert!(failures.is_empty());
+        } else {
+            assert_eq!(failures, ["Rear station", "Wheelbase"]);
+        }
+    }
+}

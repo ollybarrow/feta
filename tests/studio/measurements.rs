@@ -3,6 +3,12 @@ use serde_json::{json, Value};
 use std::{fs, path::Path};
 
 pub(super) fn plan(mode: &str, attempt: usize) -> Value {
+    if mode == "measure-contacts" {
+        return json!({"frame":"Y up", "checks":[
+          {"label":"Feet","parts":"body","metric":"min","axis":"y","target":[0],"tolerance":0.001,"basis":"floor"},
+          {"label":"Width","parts":"body","metric":"span","axis":"x","target":3,"tolerance":0.01,"basis":"brief"}
+        ]});
+    }
     if mode == "measure-invalid" || (mode == "measure-retry" && attempt == 1) {
         return json!({"frame": "metres +Y up", "checks": "invalid"});
     }
@@ -104,4 +110,37 @@ fn retry_invalid_survey_once_before_allowing_the_modeler_to_start() {
     assert_eq!(invalid.roles(), ["surveyor", "surveyor"]);
     assert!(!invalid.output.status.success());
     assert!(!invalid.dir().join("model.glb").exists());
+}
+
+#[test]
+fn support_sheet_reaches_the_artist_repair_and_reviewer_for_each_new_export() {
+    let run = super::run("measure-contacts");
+    assert!(run.output.status.success(), "{}", run.error());
+    for (role, round) in [("finisher", "base-1"), ("repair", "01"), ("reviewer", "02")] {
+        let event = run.events.iter().find(|e| e["role"] == role).unwrap();
+        let sheet = run
+            .dir()
+            .join("rounds")
+            .join(round)
+            .join("views/supports.png");
+        assert!(event["images"]
+            .as_array()
+            .unwrap()
+            .contains(&json!(sheet.canonicalize().unwrap())));
+        let decoder = png::Decoder::new(fs::File::open(sheet).unwrap())
+            .read_info()
+            .unwrap();
+        assert_eq!(decoder.info().width, 1600);
+    }
+}
+
+pub(super) fn check_permissions(mode: &str, role: &str, args: &[String], task: &Value) {
+    let enabled = mode == "measure" && role == "surveyor";
+    assert_eq!(task["research"], enabled);
+    let flag = if enabled {
+        r#"web_search="live""#
+    } else {
+        r#"web_search="disabled""#
+    };
+    assert!(args.iter().any(|a| a == flag));
 }

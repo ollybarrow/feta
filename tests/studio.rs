@@ -92,6 +92,9 @@ fn run(mode: &str) -> Run {
         writer.finish().unwrap();
         command.arg("--style").arg(style);
     }
+    if mode == "measure" {
+        command.arg("--research");
+    }
     command.args(["-o", "out"]);
     if mode != "native" && !mode.starts_with("measure") {
         command.arg("--blender").arg(tool(dir, "blender"));

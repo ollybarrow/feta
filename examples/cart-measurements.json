@@ -1,0 +1,13 @@
+{
+  "frame": "Metres, Y up, Z forward. Ground at Y=0, deck centred over the origin.",
+  "checks": [
+    {"label":"Rollers","parts":"wheel.*","metric":"count","target":4,"tolerance":0,"basis":"Four-wheel design"},
+    {"label":"Floor contact","parts":"wheel.*","metric":"min","axis":"y","target":0,"tolerance":0.001,"basis":"All four rollers carry the deck"},
+    {"label":"Roller diameter","parts":"wheel.*","metric":"size","axis":"y","target":0.20,"tolerance":0.002,"basis":"Nominal 200 mm rollers"},
+    {"label":"Front track","parts":"wheel.front.*","metric":"center","axis":"x","target":[-0.32,0.32],"tolerance":0.002,"basis":"Centered 640 mm track"},
+    {"label":"Rear track","parts":"wheel.back.*","metric":"center","axis":"x","target":[-0.32,0.32],"tolerance":0.002,"basis":"Same track as front"},
+    {"label":"Front station","parts":"wheel.front.*","metric":"center","axis":"z","target":0.40,"tolerance":0.002,"basis":"Forward axle"},
+    {"label":"Rear station","parts":"wheel.back.*","metric":"center","axis":"z","target":-0.40,"tolerance":0.002,"basis":"Rear axle"},
+    {"label":"Wheelbase","parts":"wheel.*","metric":"center_span","axis":"z","target":0.80,"tolerance":0.002,"basis":"800 mm between axle centers"}
+  ]
+}

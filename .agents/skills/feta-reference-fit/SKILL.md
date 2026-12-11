@@ -13,6 +13,10 @@ Work from the editable scene and an export of the previous revision. Use the use
 - Solve scale from two identified points with known separation. Check a third landmark. Keep the reference crop, camera roll, projection and scale fixed across revisions. A perspective photograph needs a camera fit before it supports image-space comparisons. Describe its dimensional accuracy in terms of the calibration evidence.
 - Mark the primary upper and lower contours at common stations, then mark corners, sill lines, seams or attachment points independently. Identify accessories that interrupt a contour. Keep their measurements separate. Give soft edges a pixel uncertainty appropriate to the image resolution.
 
+## Check the rest of the assembly
+
+A close-up supports local fitting. For other dimensions, distinguish observed proportions, public specifications and design assumptions in each check’s `basis`. When looking up a distance, verify its endpoints on the drawing. Outer edges, centerlines and the midpoint of a group can give different values. Use `center_span` for distances between extreme part centers and `span` for outside extents. For a standing subject, measure `min` along Y against the floor for every support. Inspect the underside sheet and check attachment points at an oblique angle. The [dolly example](../../../examples/cart-measurements.json) shows the check format.
+
 ## Build the shape and its surface features
 
 - In a side elevation, the halfway point between the upper and lower edges gives a starting center height. Half their separation gives a starting vertical radius. A front view constrains section widths. Where width is unseen, use another reference or retain an explicit assumption.

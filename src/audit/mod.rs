@@ -2,6 +2,7 @@
 mod evaluate;
 #[cfg(test)]
 mod tests;
+mod validation;
 
 pub use evaluate::Report;
 use serde::{Deserialize, Serialize};
@@ -9,8 +10,15 @@ use std::collections::HashSet;
 use std::path::Path;
 
 #[derive(Debug, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
+#[serde(try_from = "RawPlan")]
 pub struct Plan {
+    frame: String,
+    checks: Vec<Check>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawPlan {
     frame: String,
     checks: Vec<Check>,
 }
@@ -55,14 +63,12 @@ enum Target {
     Each(Vec<f64>),
 }
 
-impl Plan {
-    pub fn parse(text: &str) -> Result<Self, String> {
-        if text.len() > 65536 {
-            return Err("measurement plan exceeds 64 KiB".into());
-        }
-        let plan: Self = serde_json::from_str(text).map_err(|e| e.to_string())?;
-        if plan.frame.trim().is_empty() || !(1..=48).contains(&plan.checks.len()) {
-            return Err("provide a frame and 1 to 48 measurement checks".into());
+impl TryFrom<RawPlan> for Plan {
+    type Error = String;
+
+    fn try_from(plan: RawPlan) -> Result<Self, Self::Error> {
+        if plan.frame.trim().is_empty() || !(1..=128).contains(&plan.checks.len()) {
+            return Err("provide a frame and 1 to 128 measurement checks".into());
         }
         let mut labels = HashSet::new();
         for check in &plan.checks {
@@ -73,7 +79,19 @@ impl Plan {
                 .validate()
                 .map_err(|e| format!("check {:?}: {e}", check.label))?;
         }
-        Ok(plan)
+        Ok(Self {
+            frame: plan.frame,
+            checks: plan.checks,
+        })
+    }
+}
+
+impl Plan {
+    pub fn parse(text: &str) -> Result<Self, String> {
+        if text.len() > 65536 {
+            return Err("measurement plan exceeds 64 KiB".into());
+        }
+        serde_json::from_str(text).map_err(|e| e.to_string())
     }
 
     pub fn inspect(&self, model: &Path) -> Result<Report, String> {
