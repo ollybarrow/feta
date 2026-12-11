@@ -17,6 +17,20 @@ pub(super) struct Job {
     pub brief: String,
 }
 
+pub(crate) fn valid_id(id: &str) -> bool {
+    let b = id.as_bytes();
+    !b.is_empty()
+        && b.len() <= 32
+        && b[0].is_ascii_lowercase()
+        && b.iter()
+            .all(|v| v.is_ascii_lowercase() || v.is_ascii_digit() || *v == b'-')
+        && !matches!(id, "aux" | "con" | "nul" | "prn")
+        && !matches!(
+            b,
+            [b'c', b'o', b'm', b'1'..=b'9'] | [b'l', b'p', b't', b'1'..=b'9']
+        )
+}
+
 impl Plan {
     pub fn validate(&self) -> Result<(), Fault> {
         if !model::valid_name(&self.name) || self.frame.trim().is_empty() {
@@ -29,14 +43,7 @@ impl Plan {
         }
         let mut seen = HashSet::new();
         for job in &self.jobs {
-            let id = job.id.as_bytes();
-            if id.is_empty()
-                || id.len() > 32
-                || !id[0].is_ascii_lowercase()
-                || !id
-                    .iter()
-                    .all(|&b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
-            {
+            if !valid_id(&job.id) {
                 return Err(format!("invalid job ID {:?}; use a lowercase slug", job.id).into());
             }
             if !seen.insert(&job.id) || job.brief.trim().is_empty() {

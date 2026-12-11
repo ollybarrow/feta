@@ -5,6 +5,9 @@ use std::{
 };
 
 pub(super) struct Options {
+    pub started: std::time::Instant,
+    pub parallel: Option<usize>,
+    pub team: Option<super::design::Team>,
     pub brief: String,
     pub output: PathBuf,
     pub references: Vec<PathBuf>,
@@ -49,13 +52,14 @@ fn image(value: &str) -> Result<PathBuf, Fault> {
 }
 
 pub(super) fn parse(args: &[String]) -> Result<Options, Fault> {
-    let usage = "feta studio BRIEF -o NEW_DIR [--reference IMAGE]... [--style IMAGE] [--research | --blender EXECUTABLE]";
+    let usage = "feta studio BRIEF -o NEW_DIR [--parallel 2..4] [--reference IMAGE]... [--style IMAGE] [--research | --blender EXECUTABLE]";
     let (brief, flags) = args.split_first().ok_or(usage)?;
     if brief.trim().is_empty() || brief.starts_with("--") {
         return Err(usage.into());
     }
     let mut output = None;
     let mut research = false;
+    let mut parallel = None;
     let mut blender = None;
     let mut references = Vec::new();
     let mut style_reference = None;
@@ -68,7 +72,18 @@ pub(super) fn parse(args: &[String]) -> Result<Options, Fault> {
         let value = flags.next().ok_or(usage)?;
         match flag.as_str() {
             "-o" if output.is_none() => output = Some(PathBuf::from(value)),
-            "--blender" if blender.is_none() && !research => blender = Some(PathBuf::from(value)),
+            "--parallel" if parallel.is_none() && blender.is_none() => {
+                parallel = Some(
+                    value
+                        .parse::<usize>()
+                        .ok()
+                        .filter(|n| (2..=4).contains(n))
+                        .ok_or("--parallel requires 2, 3 or 4 native Studio modelers")?,
+                );
+            }
+            "--blender" if blender.is_none() && !research && parallel.is_none() => {
+                blender = Some(PathBuf::from(value))
+            }
             "--reference" => references.push(image(value)?),
             "--style" if style_reference.is_none() => style_reference = Some(image(value)?),
             _ => return Err(usage.into()),
@@ -80,6 +95,9 @@ pub(super) fn parse(args: &[String]) -> Result<Options, Fault> {
         env::var_os("FETA_CODEX").unwrap_or_else(|| "codex".into()),
     ))?;
     Ok(Options {
+        started: std::time::Instant::now(),
+        parallel,
+        team: None,
         brief: brief.clone(),
         measurements: None,
         research,

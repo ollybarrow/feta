@@ -30,27 +30,7 @@ pub(super) fn run(opts: &Options, source: &Path, rounds: &Path) -> Result<Base, 
             view_images: &[],
         }
         .execute(opts, source, &dir.join("agent.log"))?;
-        let checked = (|| -> Result<_, Fault> {
-            let base = artifacts::build(source, &dir)?;
-            let registration = FrozenRegistration::capture(source, &dir, &opts.references)?;
-            let focals = FrozenFocals::capture(source, &dir)?;
-            let mut views = artifacts::render(
-                opts,
-                &base,
-                source,
-                &dir,
-                registration.as_ref(),
-                focals.as_ref(),
-            )?;
-            let issues = super::survey::check(opts, &base, &dir, &mut views)?;
-            Ok(Base {
-                issues,
-                model: base,
-                views,
-                registration,
-                focals,
-            })
-        })();
+        let checked = capture(opts, source, &dir);
         match checked {
             Ok(result) => return Ok(result),
             Err(e) => {
@@ -64,4 +44,56 @@ pub(super) fn run(opts: &Options, source: &Path, rounds: &Path) -> Result<Base, 
         issues.join(", ")
     )
     .into())
+}
+
+pub(super) fn capture(opts: &Options, source: &Path, dir: &Path) -> Result<Base, Fault> {
+    let base = artifacts::build(source, dir)?;
+    let registration = FrozenRegistration::capture(source, dir, &opts.references)?;
+    let focals = FrozenFocals::capture(source, dir)?;
+    let mut views = artifacts::render(
+        opts,
+        &base,
+        source,
+        dir,
+        registration.as_ref(),
+        focals.as_ref(),
+    )?;
+    let issues = super::survey::check(opts, &base, dir, &mut views)?;
+    Ok(Base {
+        issues,
+        model: base,
+        views,
+        registration,
+        focals,
+    })
+}
+
+impl Base {
+    pub(super) fn revise(
+        &mut self,
+        opts: &Options,
+        source: &Path,
+        dir: &Path,
+        rejected: &[PathBuf],
+    ) -> Result<(), Fault> {
+        let candidate = artifacts::build(source, dir)?;
+        for earlier in rejected {
+            if super::checkpoints::identical(&candidate, earlier)? {
+                return Err("scene.json produced the same GLB as a rejected round; revise the editable geometry or materials and regenerate scene.json".into());
+            }
+        }
+        artifacts::rebuild_notes(source)?;
+        let mut images = artifacts::render(
+            opts,
+            &candidate,
+            source,
+            dir,
+            self.registration.as_ref(),
+            self.focals.as_ref(),
+        )?;
+        self.issues = super::survey::check(opts, &candidate, dir, &mut images)?;
+        self.model = candidate;
+        self.views = images;
+        Ok(())
+    }
 }

@@ -11,7 +11,8 @@ mod shade;
 mod support;
 
 pub use bounds::{part_bounds, PartBounds};
-use camera::Camera;
+pub use camera::validate_camera;
+use camera::{axes, Camera};
 use geometry::World;
 use image::{sheet, Image};
 use math::{numbers, vector, V};
@@ -119,21 +120,7 @@ pub fn render(
     fs::create_dir_all(dest).map_err(|e| e.to_string())?;
     let world = World::open(model)?;
     let config = camera.map(read).transpose()?.unwrap_or(Value::Null);
-    let front = config
-        .get("front")
-        .map(vector)
-        .transpose()?
-        .unwrap_or(V::FRONT)
-        .unit();
-    let up = config
-        .get("up")
-        .map(vector)
-        .transpose()?
-        .unwrap_or(V::UP)
-        .unit();
-    if front.dot(front) < 0.99 || up.dot(up) < 0.99 || front.dot(up).abs() > 0.01 {
-        return Err("camera front and up must be perpendicular unit directions".into());
-    }
+    let (front, up) = axes(&config)?;
     let side = up.cross(front).unit();
     let hero = (front * 0.7 + side * 0.92 + up * 0.42).unit();
     let lights = Lights::new(front, up, side);

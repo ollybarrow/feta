@@ -1,4 +1,8 @@
-use super::{geometry::World, math::V};
+use super::{
+    camera_width,
+    geometry::World,
+    math::{vector, V},
+};
 use serde_json::{json, Value};
 #[derive(Clone, Copy)]
 pub(super) struct Camera {
@@ -56,4 +60,43 @@ impl Camera {
     pub fn json(self) -> Value {
         json!({"width":self.width,"target_gltf":self.focus.array(),"toward_camera_gltf":self.toward.array()})
     }
+}
+
+pub(super) fn axes(config: &Value) -> Result<(V, V), String> {
+    let front = config
+        .get("front")
+        .map(vector)
+        .transpose()?
+        .unwrap_or(V::FRONT)
+        .unit();
+    let up = config
+        .get("up")
+        .map(vector)
+        .transpose()?
+        .unwrap_or(V::UP)
+        .unit();
+    if front.dot(front) < 0.99 || up.dot(up) < 0.99 || front.dot(up).abs() > 0.01 {
+        return Err("camera front and up must be perpendicular unit directions".into());
+    }
+    Ok((front, up))
+}
+
+/// Check an authored camera before other components have been assembled.
+pub fn validate_camera(path: &std::path::Path) -> Result<(), String> {
+    let camera = super::read(path)?;
+    axes(&camera)?;
+    let detail = &camera["detail"];
+    if let Some(target) = detail.get("target") {
+        vector(target)?;
+    }
+    if let Some(width) = detail.get("width") {
+        camera_width(width)?;
+    }
+    if !matches!(
+        detail["view"].as_str().unwrap_or("hero"),
+        "front" | "side" | "hero"
+    ) {
+        return Err("unknown detail view".into());
+    }
+    Ok(())
 }

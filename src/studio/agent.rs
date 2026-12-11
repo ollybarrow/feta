@@ -10,7 +10,7 @@ use std::{
 
 pub(super) struct Task<'a> {
     pub role: &'static str,
-    pub instructions: &'static str,
+    pub instructions: &'a str,
     pub previous_model: Option<&'a Path>,
     pub issues: &'a [String],
     pub view_images: &'a [PathBuf],
@@ -18,6 +18,16 @@ pub(super) struct Task<'a> {
 
 impl Task<'_> {
     pub fn execute(&self, opts: &Options, cwd: &Path, log: &Path) -> Result<String, Fault> {
+        self.invoke(opts, cwd, log, None)
+    }
+
+    pub(super) fn invoke(
+        &self,
+        opts: &Options,
+        cwd: &Path,
+        log: &Path,
+        job: Option<usize>,
+    ) -> Result<String, Fault> {
         let mut cmd = Command::new(&opts.codex);
         let reviewer = self.role == "reviewer";
         let surveyor = self.role == "surveyor";
@@ -65,10 +75,23 @@ impl Task<'_> {
         {
             cmd.arg("--image").arg(image);
         }
-        let task: Value = json!({"role":self.role,"measurements":opts.measurements,"research":research,"brief":opts.brief,"feta":opts.feta,"canonical_scene":"scene.json",
+        let mut task: Value = json!({"role":self.role,"measurements":opts.measurements,"research":research,"brief":opts.brief,"feta":opts.feta,"canonical_scene":"scene.json",
             "references":opts.references,"style_reference":opts.style_reference,
             "attachment_counts":{"geometry_references":opts.references.len(),"style_references":usize::from(opts.style_reference.is_some()),"rendered_views":self.view_images.len()},
             "views":self.view_images,"previous_model":self.previous_model,"issues":self.issues});
+        if let Some(n) = opts.parallel {
+            task["parallel"] = json!(n);
+        }
+        if let Some(team) = &opts.team {
+            if !reviewer {
+                task["team"] = json!(team);
+            }
+            if let Some(index) = job {
+                task["job"] = json!(team.jobs[index]);
+                task["budget"] = json!(team.budget(index));
+                task["camera_owner"] = json!(index == 0);
+            }
+        }
         let mut prompt = tempfile::tempfile()?;
         if surveyor {
             writeln!(prompt, "{}", self.instructions)?;
@@ -86,7 +109,10 @@ impl Task<'_> {
                 writeln!(prompt, "{}", prompts::STYLE_AUTHOR)?;
             }
         }
-        if opts.measurements.is_some() {
+        if opts.parallel.is_some() && self.role == "repair" {
+            writeln!(prompt, "{}", prompts::JOIN_REPAIR)?;
+        }
+        if opts.measurements.is_some() && job.is_none() {
             let guidance = if reviewer {
                 super::survey::REVIEW
             } else {
@@ -96,14 +122,23 @@ impl Task<'_> {
         }
         writeln!(prompt, "{}", serde_json::to_string(&task)?)?;
         prompt.rewind()?;
+        let start_ms = opts.started.elapsed().as_millis();
         let status = cmd
             .args(["--json", "-"])
             .env_remove("CODEX_THREAD_ID")
             .stdin(prompt)
             .stdout(Stdio::null())
             .stderr(File::create(log)?)
-            .status()
-            .map_err(|e| format!("could not launch Codex {}: {e}", self.role))?;
+            .status();
+        let end_ms = opts.started.elapsed().as_millis();
+        super::save(
+            &log.with_extension("timing.json"),
+            &json!({
+                "role":self.role,"start_ms":start_ms,"end_ms":end_ms,"elapsed_ms":end_ms-start_ms,
+                "success":status.as_ref().is_ok_and(|s| s.success())
+            }),
+        )?;
+        let status = status.map_err(|e| format!("could not launch Codex {}: {e}", self.role))?;
         if !status.success() {
             return Err(format!(
                 "Codex {} failed with {status}; see {}",

@@ -1,10 +1,13 @@
 mod agent;
 mod artifacts;
+mod assembly;
 mod author;
 mod blender;
 mod checkpoints;
+mod design;
 mod focal;
 mod options;
+mod parallel;
 mod prompts;
 mod registration;
 mod review;
@@ -48,84 +51,67 @@ impl Studio<'_> {
                 &serde_json::to_value(plan)?,
             )?;
         }
-        self.status(json!({"status":"running","phase":"author"}))?;
-        let author::Base {
-            model: mut previous,
-            mut views,
-            mut issues,
-            registration,
-            focals,
-        } = author::run(self.opts, &source, &rounds)?;
-        let mut pending = issues.clone();
+        let parallel = self.opts.team.is_some();
+        let mut current = if let Some(team) = &self.opts.team {
+            self.status(json!({"status":"running","phase":"components","jobs":team.jobs.len()}))?;
+            parallel::assemble(self.opts, team, self.root, &source)?;
+            let dir = rounds.join("01");
+            fs::create_dir(&dir)?;
+            artifacts::rebuild_notes(&source)?;
+            author::capture(self.opts, &source, &dir)?
+        } else {
+            self.status(json!({"status":"running","phase":"author"}))?;
+            author::run(self.opts, &source, &rounds)?
+        };
+        let mut pending = current.issues.clone();
         let mut visual_issues = Vec::new();
-        let mut rejected_models: Vec<std::path::PathBuf> = Vec::new();
+        let mut rejected_models = Vec::new();
         for number in 1..=REVIEW_ROUNDS {
             let dir = rounds.join(format!("{number:02}"));
-            fs::create_dir(&dir)?;
-            let (role, instructions) = if number == 1 {
-                ("finisher", prompts::FINISHER)
-            } else {
-                ("repair", prompts::REPAIR)
-            };
-            self.status(json!({"status":"running","phase":role,"round":number}))?;
-            let snapshot = checkpoints::stage(&source, &previous)?;
-            Task {
-                role,
-                instructions,
-                previous_model: Some(&snapshot),
-                issues: &issues,
-                view_images: &views,
-            }
-            .execute(self.opts, &source, &dir.join("agent.log"))?;
-            let checked = (|| -> Result<_, Fault> {
-                let candidate = artifacts::build(&source, &dir)?;
-                for earlier in &rejected_models {
-                    if checkpoints::identical(&candidate, earlier)? {
-                        return Err("scene.json produced the same GLB as a rejected round; revise the editable geometry or materials and regenerate scene.json".into());
-                    }
+            // In parallel mode the component artists finish their own work.
+            // The first joined candidate goes through the same gates as every repair.
+            if !parallel || number > 1 {
+                fs::create_dir(&dir)?;
+                let (role, instructions) = if number == 1 {
+                    ("finisher", prompts::FINISHER)
+                } else {
+                    ("repair", prompts::REPAIR)
+                };
+                self.status(json!({"status":"running","phase":role,"round":number}))?;
+                let snapshot = checkpoints::stage(&source, &current.model)?;
+                Task {
+                    role,
+                    instructions,
+                    previous_model: Some(&snapshot),
+                    issues: &current.issues,
+                    view_images: &current.views,
                 }
-                artifacts::rebuild_notes(&source)?;
-                let mut images = artifacts::render(
-                    self.opts,
-                    &candidate,
-                    &source,
-                    &dir,
-                    registration.as_ref(),
-                    focals.as_ref(),
-                )?;
-                let failures = survey::check(self.opts, &candidate, &dir, &mut images)?;
-                Ok((candidate, images, failures))
-            })();
-            match checked {
-                Ok((candidate, images, failures)) => {
-                    views = images;
-                    previous = candidate;
-                    if !failures.is_empty() {
-                        rejected_models.push(previous.clone());
-                        pending = visual_issues.clone();
-                        pending.extend(failures);
-                        issues = pending.clone();
-                        continue;
-                    }
-                }
-                Err(e) => {
-                    issues = pending.clone();
-                    issues.push(format!(
+                .execute(self.opts, &source, &dir.join("agent.log"))?;
+                if let Err(e) = current.revise(self.opts, &source, &dir, &rejected_models) {
+                    current.issues = pending.clone();
+                    current.issues.push(format!(
                         "The candidate could not be built and inspected: {}",
                         e.message
                     ));
-                    save(&dir.join("error.json"), &json!({"issues":issues}))?;
+                    save(&dir.join("error.json"), &json!({"issues":current.issues}))?;
                     continue;
                 }
             }
+            if !current.issues.is_empty() {
+                rejected_models.push(current.model.clone());
+                pending = visual_issues.clone();
+                pending.extend(current.issues);
+                current.issues = pending.clone();
+                continue;
+            }
             self.status(json!({"status":"running","phase":"review","round":number}))?;
-            let review = review::inspect(self.opts, &dir, &views, &visual_issues)?;
+            let review = review::inspect(self.opts, &dir, &current.views, &visual_issues)?;
             save(&dir.join("review.json"), &serde_json::to_value(&review)?)?;
             if review.accept {
                 let model = self.root.join("model.glb");
                 let preview = self.root.join("preview.png");
                 fs::copy(dir.join("views/hero.png"), &preview)?;
-                fs::copy(&previous, &model)?;
+                fs::copy(&current.model, &model)?;
                 let mut result = json!({"status":"accepted","round":number,"model":model,"preview":preview,
                     "views":dir.join("views"),"source":source,"project":self.root});
                 if self.opts.measurements.is_some() {
@@ -135,17 +121,21 @@ impl Studio<'_> {
                 if !review.notes.is_empty() {
                     result["notes"] = json!(review.notes);
                 }
+                result["elapsed_ms"] = json!(self.opts.started.elapsed().as_millis());
+                if let Some(count) = self.opts.parallel {
+                    result["parallel"] = json!(count);
+                }
                 self.status(result.clone())?;
                 return Ok(result);
             }
-            rejected_models.push(previous.clone());
+            rejected_models.push(current.model.clone());
             visual_issues = review.issues;
             pending = visual_issues.clone();
-            issues = pending.clone();
+            current.issues = pending.clone();
         }
         self.status(
-            json!({"status":"unapproved","rounds":REVIEW_ROUNDS,"issues":issues,
-            "latest_rendered_model":previous,"source":source}),
+            json!({"status":"unapproved","rounds":REVIEW_ROUNDS,"issues":current.issues,
+            "latest_rendered_model":current.model,"source":source}),
         )?;
         Err(format!(
             "model approval exhausted; project and review history: {}",
