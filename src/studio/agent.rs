@@ -59,7 +59,7 @@ impl Task<'_> {
         {
             cmd.arg("--image").arg(image);
         }
-        let task: Value = json!({"role":self.role,"brief":opts.brief,"feta":opts.feta,"blender":opts.blender,
+        let task: Value = json!({"role":self.role,"brief":opts.brief,"feta":opts.feta,"canonical_scene":"scene.json",
             "references":opts.references,"style_reference":opts.style_reference,
             "attachment_counts":{"geometry_references":opts.references.len(),"style_references":usize::from(opts.style_reference.is_some()),"rendered_views":self.view_images.len()},
             "views":self.view_images,"previous_model":self.previous_model,"issues":self.issues});
@@ -68,6 +68,9 @@ impl Task<'_> {
             writeln!(prompt, "{}", prompts::STYLE_REVIEWER)?;
         } else {
             writeln!(prompt, "{}", self.instructions)?;
+            if !reviewer {
+                writeln!(prompt, "{}", prompts::NATIVE_TOOLS)?;
+            }
             if opts.style_reference.is_some() {
                 writeln!(prompt, "{}", prompts::STYLE_AUTHOR)?;
             }

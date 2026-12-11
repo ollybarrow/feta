@@ -12,6 +12,7 @@ fn face(color: [f32; 4], depths: [f32; 3]) -> Mesh {
         ],
         normals: vec![[0., 0., 1.]; 3],
         indices: vec![0, 1, 2],
+        ..Default::default()
     }
 }
 

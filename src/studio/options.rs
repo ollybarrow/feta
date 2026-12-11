@@ -9,7 +9,7 @@ pub(super) struct Options {
     pub output: PathBuf,
     pub references: Vec<PathBuf>,
     pub style_reference: Option<PathBuf>,
-    pub blender: PathBuf,
+    pub blender: Option<PathBuf>,
     pub codex: PathBuf,
     pub feta: PathBuf,
 }
@@ -68,19 +68,7 @@ pub(super) fn parse(args: &[String]) -> Result<Options, Fault> {
         }
     }
     let output = output.ok_or(usage)?;
-    let blender = match blender {
-        Some(file) => executable(&file)?,
-        None => {
-            let found = executable(Path::new("blender"));
-            #[cfg(target_os = "macos")]
-            let found = found.or_else(|_| {
-                executable(Path::new(
-                    "/Applications/Blender.app/Contents/MacOS/Blender",
-                ))
-            });
-            found.map_err(|_| "Blender was not found; pass --blender PATH")?
-        }
-    };
+    let blender = blender.as_deref().map(executable).transpose()?;
     let codex = executable(&PathBuf::from(
         env::var_os("FETA_CODEX").unwrap_or_else(|| "codex".into()),
     ))?;

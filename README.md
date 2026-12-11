@@ -80,16 +80,16 @@ A custom agent executable can replace Codex with `feta team "brief" -o NEW_DIR -
 
 ## Build a finished model from one prompt
 
-`feta studio` gives a modeling agent, a surface artist and an independent visual reviewer the same brief and references. It requires a signed-in Codex CLI and Blender with its glTF importer and Cycles renderer (tested with Blender 5.3). The agents write editable source and run local modeling tools in the project workspace. Studio makes multiple agent calls per command.
+`feta studio` gives a modeling agent, a surface artist and an independent visual reviewer the same brief and references. It requires a signed-in Codex CLI. The agents write an editable Feta scene, and Feta's Rust engine builds and inspects the exported GLB. Studio makes multiple agent calls per command.
 
 ```sh
 cargo build --release --locked
 target/release/feta studio "Build a glazed ceramic espresso machine in cream and forest green. Match the silhouette in the photo. Include the controls, group head, drip tray and maker's wordmark." --reference machine.png -o out/espresso
 ```
 
-Supply another `--reference IMAGE` for a second view of the subject. Use `--style IMAGE` for a rendered example of the desired material treatment, graphic style and level of detail. The artists and reviewer receive it separately from the shape references. For example, a photo can define the shape while a scale model sets the standard for its finish. Use `--blender PATH` if Blender is outside your executable search path. Choose a new output directory for each run.
+Supply another `--reference IMAGE` for a second view of the subject. Use `--style IMAGE` for a rendered example of the desired material treatment, graphic style and level of detail. The artists and reviewer receive it separately from the shape references. For example, a photo can define the shape while a scale model sets the standard for its finish. Choose a new output directory for each run. The optional `--blender PATH` selects an external inspection renderer. The model still builds with Feta.
 
-Studio builds the editable Feta scene, then renders the exported GLB from the front, side and three-quarter view, with a separate detail close-up. A reviewer sees these renders and the references. If it finds a material visual problem, a modeling agent receives the images and feedback, edits the project and exports it again. Studio allows four review rounds.
+Studio compiles the canonical `source/scene.json` for every round and saves a frozen copy alongside that round’s GLB. It renders the exported GLB from the front, side and three-quarter view, with a separate detail close-up. A reviewer sees these renders and the references. If it finds a material visual problem, a modeling agent receives the images and feedback, edits the project and exports it again. Studio allows four review rounds.
 
 The author can add up to four named assembly close-ups to `source/camera.json` with `focal_views`. For example, `{"focal_views":[{"label":"Group head","target":[0,0.2,0],"width":0.12,"toward_camera":[1,0.4,1]}]}` frames a 12 cm region. Targets and view directions use glTF coordinates, with `toward_camera` pointing from the target to the viewer. The optional `up` direction defaults to +Y. Studio freezes these views after the first successful draft. Each build saves the individual PNGs and sends a labeled `focal.png` sheet to the finishing, repair and review agents.
 
@@ -124,6 +124,23 @@ Coordinates are right-handed, Y up, in meters. Each part has a stable name, an o
 ```
 
 Models may contain 512 named parts and one million vertices in total. Lofts accept 2–1,024 rings with positive radii. Normals, closed ends, sRGB-to-linear conversion, indices and GLB materials are generated automatically. Parts are separate mesh nodes and can intersect. Fabrication tolerances, mesh booleans and rigging are outside the scope of v0.1.
+
+### Detailed native parts
+
+- `section_loft` joins corresponding perimeter vertices at successive stations. Use real cross-sections for airfoils and asymmetric shells. `cap_start` and `cap_end` default to true.
+- `lathe` revolves `[axial_station, radius]` pairs around an arbitrary axis. Run the profile along the exterior in the axis direction, then back along the inside for a hollow shell. Use `closed:true` to close that profile.
+- `radial_pattern` repeats a child shape around an axis. Use `origin`, `axis` and `count` to place spokes, turbine blades or bolt rings.
+- `mesh` accepts indexed triangles and optional normals, linear RGBA vertex colors and UV coordinates. Feta calculates normals when the input omits them.
+- An optional part `material` controls `metallic`, `roughness`, `opacity` and `double_sided`. Base-color, normal and metallic-roughness textures are self-contained base64 PNGs. Textured meshes use UVs, and Feta exports tangents for normal maps. Use `alpha_mode:"mask"` with optional `alpha_cutoff` for cutout artwork or `alpha_mode:"blend"` for translucent artwork.
+
+For surface details, `feta project SCENE.json PLAN.json -o POINTS.json` projects planar `points` onto a named `part`. In the plan provide perpendicular world-space `right` and `up` directions, with their cross product pointing toward the visible side. The optional `origin` sets the projection origin and `offset` pushes hits toward the camera. The output preserves the input order and uses `null` for a ray that misses. Use the projected points in a native mesh to fit glazing, seams or livery to the built surface.
+
+```sh
+target/release/feta build examples/nacelle.json -o nacelle.glb
+target/release/feta render nacelle.glb -o nacelle-views
+```
+
+`feta render` reopens the exported GLB for material-aware views. Pass `--camera CAMERA.json` to declare front and up directions and a close-up. Use the lightweight `feta preview` to check basic form straight from the scene.
 
 ## Agent interfaces
 

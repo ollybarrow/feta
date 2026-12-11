@@ -1,15 +1,19 @@
 use super::Fault;
-use crate::{glb, preview, session::Session};
+use crate::{glb, model::Scene, preview, session::Session};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Value};
-use std::{io::Write, path::Path};
+use std::{
+    fs::File,
+    io::{Read, Write},
+    path::Path,
+};
 use tempfile::NamedTempFile;
 
 fn extension(path: &str) -> Option<&str> {
     Path::new(path).extension()?.to_str()
 }
 
-fn atomic_write(path: &str, bytes: &[u8]) -> Result<(), Fault> {
+pub fn atomic_write(path: &str, bytes: &[u8]) -> Result<(), Fault> {
     let parent = Path::new(path)
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
@@ -79,4 +83,20 @@ pub fn save_preview(s: &Session, path: &str) -> Result<Value, Fault> {
     let image = preview::png(&s.meshes(), "iso", 384)?;
     atomic_write(path, &image)?;
     Ok(json!({"path":path,"bytes":image.len(),"size":384,"view":"iso"}))
+}
+
+pub const MAX_SCENE_BYTES: u64 = 8 << 20;
+
+pub fn read_scene(path: &Path) -> Result<Session, Fault> {
+    let mut data = Vec::new();
+    File::open(path)?
+        .take(MAX_SCENE_BYTES + 1)
+        .read_to_end(&mut data)?;
+    if data.len() as u64 > MAX_SCENE_BYTES {
+        return Err("scene exceeds 8 MiB".into());
+    }
+    let scene: Scene = serde_json::from_slice(&data)?;
+    let mut session = Session::default();
+    session.load(scene)?;
+    Ok(session)
 }

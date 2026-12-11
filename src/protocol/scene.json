@@ -24,137 +24,115 @@
             "minLength": 1,
             "type": "string"
           },
+          "material": {
+            "description": "Optional glTF material. The part color is its sRGB base-color factor. Mesh vertex colors are linear RGBA multipliers.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "metallic": { "type": "number", "minimum": 0, "maximum": 1, "default": 0 },
+              "roughness": { "type": "number", "minimum": 0, "maximum": 1, "default": 1 },
+              "opacity": { "type": "number", "minimum": 0, "maximum": 1, "default": 1 },
+              "alpha_mode": { "enum": ["mask", "blend"] },
+              "alpha_cutoff": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.5, "description": "Requires alpha_mode mask." },
+              "double_sided": { "type": "boolean", "default": false },
+              "base_color_png": { "type": "string", "description": "Base64 PNG sampled in sRGB. Requires UV coordinates." },
+              "metallic_roughness_png": { "type": "string", "description": "Base64 linear PNG with roughness in green and metallic in blue. Requires UV coordinates." },
+              "normal_png": { "type": "string", "description": "Base64 tangent-space normal PNG. Requires UV coordinates." }
+            }
+          },
           "shape": {
+            "$anchor": "shape",
+            "$defs": {
+              "coordinate": {"$anchor": "coordinate", "type": "number", "minimum": -1000000000, "maximum": 1000000000},
+              "length": {"$anchor": "length", "type": "number", "exclusiveMinimum": 0, "maximum": 1000000000},
+              "xyz": {"$anchor": "xyz", "type": "array", "minItems": 3, "maxItems": 3, "items": {"$ref": "#coordinate"}},
+              "vector": {"$anchor": "vector", "type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+              "dimensions": {"$anchor": "dimensions", "type": "array", "minItems": 3, "maxItems": 3, "items": {"$ref": "#length"}},
+              "resolution": {"$anchor": "resolution", "type": "integer", "minimum": 3, "maximum": 256}
+            },
             "oneOf": [
               {
-                "additionalProperties": false,
+                "type": "object", "additionalProperties": false, "required": ["type", "size"],
                 "properties": {
-                  "center": {
-                    "items": {
-                      "maximum": 1000000000,
-                      "minimum": -1000000000,
-                      "type": "number"
-                    },
-                    "maxItems": 3,
-                    "minItems": 3,
-                    "type": "array"
-                  },
-                  "size": {
-                    "items": {
-                      "exclusiveMinimum": 0,
-                      "maximum": 1000000000,
-                      "type": "number"
-                    },
-                    "maxItems": 3,
-                    "minItems": 3,
-                    "type": "array"
-                  },
-                  "type": {
-                    "const": "box"
-                  }
-                },
-                "required": [
-                  "type",
-                  "size"
-                ],
-                "type": "object"
+                  "type": {"const": "box"},
+                  "center": {"$ref": "#xyz"},
+                  "size": {"$ref": "#dimensions"}
+                }
               },
               {
-                "additionalProperties": false,
+                "type": "object", "additionalProperties": false, "required": ["type", "radii"],
                 "properties": {
-                  "center": {
-                    "items": {
-                      "maximum": 1000000000,
-                      "minimum": -1000000000,
-                      "type": "number"
-                    },
-                    "maxItems": 3,
-                    "minItems": 3,
-                    "type": "array"
-                  },
-                  "radii": {
-                    "items": {
-                      "exclusiveMinimum": 0,
-                      "maximum": 1000000000,
-                      "type": "number"
-                    },
-                    "maxItems": 3,
-                    "minItems": 3,
-                    "type": "array"
-                  },
-                  "segments": {
-                    "default": 16,
-                    "maximum": 256,
-                    "minimum": 3,
-                    "type": "integer"
-                  },
-                  "type": {
-                    "const": "ellipsoid"
-                  }
-                },
-                "required": [
-                  "type",
-                  "radii"
-                ],
-                "type": "object"
+                  "type": {"const": "ellipsoid"},
+                  "center": {"$ref": "#xyz"},
+                  "radii": {"$ref": "#dimensions"},
+                  "segments": {"$ref": "#resolution", "default": 16}
+                }
               },
               {
-                "additionalProperties": false,
+                "type": "object", "additionalProperties": false, "required": ["type", "rings"],
                 "properties": {
+                  "type": {"const": "loft"},
+                  "segments": {"$ref": "#resolution", "default": 16},
                   "rings": {
+                    "type": "array", "minItems": 2, "maxItems": 1024,
                     "items": {
-                      "additionalProperties": false,
+                      "type": "object", "additionalProperties": false, "required": ["center", "radius"],
                       "properties": {
-                        "center": {
-                          "items": {
-                            "maximum": 1000000000,
-                            "minimum": -1000000000,
-                            "type": "number"
-                          },
-                          "maxItems": 3,
-                          "minItems": 3,
-                          "type": "array"
-                        },
-                        "radius": {
-                          "items": {
-                            "exclusiveMinimum": 0,
-                            "maximum": 1000000000,
-                            "type": "number"
-                          },
-                          "maxItems": 2,
-                          "minItems": 2,
-                          "type": "array"
-                        },
-                        "twist": {
-                          "description": "Rotation about the path tangent, in degrees.",
-                          "type": "number"
-                        }
-                      },
-                      "required": [
-                        "center",
-                        "radius"
-                      ],
-                      "type": "object"
-                    },
-                    "maxItems": 1024,
-                    "minItems": 2,
-                    "type": "array"
-                  },
-                  "segments": {
-                    "default": 16,
-                    "maximum": 256,
-                    "minimum": 3,
-                    "type": "integer"
-                  },
-                  "type": {
-                    "const": "loft"
+                        "center": {"$ref": "#xyz"},
+                        "radius": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#length"}},
+                        "twist": {"type": "number", "description": "Rotation about the path tangent, in degrees."}
+                      }
+                    }
                   }
-                },
-                "required": [
-                  "type",
-                  "rings"
-                ],
-                "type": "object"
+                }
+              },
+              {
+                "type": "object", "additionalProperties": false, "required": ["type", "positions", "indices"],
+                "description": "Counterclockwise triangle triples. Omit normals to smooth by face area. Duplicate vertices at hard edges and UV seams. Supply exactly one normal, UV pair or linear RGBA color per position for each included attribute.",
+                "properties": {
+                  "type": {"const": "mesh"},
+                  "positions": {"type": "array", "minItems": 3, "maxItems": 1000000, "items": {"$ref": "#xyz"}},
+                  "indices": {"type": "array", "minItems": 3, "maxItems": 6000000, "items": {"type": "integer", "minimum": 0, "maximum": 999999}},
+                  "normals": {"type": "array", "minItems": 3, "maxItems": 1000000, "items": {"$ref": "#vector"}},
+                  "texcoords": {"type": "array", "minItems": 3, "maxItems": 1000000, "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}}},
+                  "colors": {"type": "array", "minItems": 3, "maxItems": 1000000, "items": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number", "minimum": 0, "maximum": 1}}}
+                }
+              },
+              {
+                "type": "object", "additionalProperties": false, "required": ["type", "sections"],
+                "description": "Corresponding world-space perimeter points, equal count per section. Omit the repeated closing point. Order counterclockwise viewed from the end toward the start. Each cap accepts a simple planar polygon, including concave contours.",
+                "properties": {
+                  "type": {"const": "section_loft"},
+                  "sections": {"type": "array", "minItems": 2, "maxItems": 1024, "items": {"type": "array", "minItems": 3, "maxItems": 256, "items": {"$ref": "#xyz"}}},
+                  "cap_start": {"type": "boolean", "default": true},
+                  "cap_end": {"type": "boolean", "default": true}
+                }
+              },
+              {
+                "type": "object", "additionalProperties": false, "required": ["type", "axis", "profile"],
+                "description": "Revolve ordered [axial station, radius] pairs about a nonzero axis through origin. Traverse the outside along +axis and the inside back. Reverse axial direction for rolled lips and recesses. A closed profile joins last to first. Only open profile endpoints may reach radius zero. UVs follow angle and cumulative profile length.",
+                "properties": {
+                  "type": {"const": "lathe"},
+                  "origin": {"$ref": "#xyz", "default": [0, 0, 0]},
+                  "axis": {"$ref": "#vector"},
+                  "profile": {
+                    "type": "array", "minItems": 2, "maxItems": 1024,
+                    "items": {"type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [{"$ref": "#coordinate"}, {"type": "number", "minimum": 0, "maximum": 1000000000}]}
+                  },
+                  "segments": {"$ref": "#resolution", "default": 32},
+                  "closed": {"type": "boolean", "default": false}
+                }
+              },
+              {
+                "type": "object", "additionalProperties": false, "required": ["type", "axis", "count", "shape"],
+                "description": "Equal-angle copies around a nonzero axis through origin. Copies share one part material. A pattern supports up to eight nested patterns and expands to at most 1000000 vertices and 6000000 indices.",
+                "properties": {
+                  "type": {"const": "radial_pattern"},
+                  "origin": {"$ref": "#xyz", "default": [0, 0, 0]},
+                  "axis": {"$ref": "#vector"},
+                  "count": {"type": "integer", "minimum": 1, "maximum": 256},
+                  "shape": {"$ref": "#shape"}
+                }
               }
             ]
           }

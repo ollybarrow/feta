@@ -1,6 +1,7 @@
 mod agent;
 mod artifacts;
 mod author;
+mod blender;
 mod checkpoints;
 mod focal;
 mod options;
@@ -53,10 +54,6 @@ impl Studio<'_> {
         for number in 1..=REVIEW_ROUNDS {
             let dir = rounds.join(format!("{number:02}"));
             fs::create_dir(&dir)?;
-            let input = source.join("model.glb");
-            if input.try_exists()? {
-                fs::remove_file(&input)?;
-            }
             let (role, instructions) = if number == 1 {
                 ("finisher", prompts::FINISHER)
             } else {
@@ -72,28 +69,26 @@ impl Studio<'_> {
                 view_images: &views,
             }
             .execute(self.opts, &source, &dir.join("agent.log"))?;
-            let candidate = dir.join("model.glb");
             let checked = (|| -> Result<_, Fault> {
-                artifacts::native(&source, &dir.join("native.glb"))?;
-                artifacts::validate_model(&input)?;
+                let candidate = artifacts::build(&source, &dir)?;
                 for earlier in &rejected_models {
-                    if checkpoints::identical(&input, earlier)? {
-                        return Err("submitted GLB bytes are identical to a previously rejected model; rebuild it with the requested changes".into());
+                    if checkpoints::identical(&candidate, earlier)? {
+                        return Err("scene.json produced the same GLB as a rejected round; revise the editable geometry or materials and regenerate scene.json".into());
                     }
                 }
                 artifacts::rebuild_notes(&source)?;
-                fs::rename(&input, &candidate)?;
-                artifacts::render(
+                let images = artifacts::render(
                     self.opts,
                     &candidate,
                     &source,
                     &dir,
                     registration.as_ref(),
                     focals.as_ref(),
-                )
+                )?;
+                Ok((candidate, images))
             })();
             match checked {
-                Ok(images) => {
+                Ok((candidate, images)) => {
                     views = images;
                     previous = candidate;
                 }

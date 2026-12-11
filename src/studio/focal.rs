@@ -97,8 +97,8 @@ impl FrozenFocals {
             let invalid = || {
                 format!("focal view {:?} requires finite nonzero, nonparallel toward_camera and up vectors", view.label)
             };
-            view.toward_camera = direction(view.toward_camera).ok_or_else(&invalid)?;
-            view.up = direction(view.up).ok_or_else(&invalid)?;
+            view.toward_camera = direction(view.toward_camera).ok_or_else(invalid)?;
+            view.up = direction(view.up).ok_or_else(invalid)?;
             let dot: f32 = view
                 .up
                 .iter()

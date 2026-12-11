@@ -16,7 +16,10 @@ impl Session {
             return Err("part names are stable; use put for a new name".into());
         }
         let entry = &mut self.entries[i];
-        if let Some(color) = changes.get("color").filter(|_| changes.len() == 1) {
+        if let Some(color) = changes
+            .get("color")
+            .filter(|_| changes.len() == 1 && entry.source.material.is_none())
+        {
             let color = if color.is_null() {
                 None
             } else {

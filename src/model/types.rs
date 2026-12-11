@@ -1,4 +1,4 @@
-use super::wire;
+use super::{wire, Surface};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -22,6 +22,8 @@ pub struct Part {
         skip_serializing_if = "Option::is_none"
     )]
     pub color: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub material: Option<Surface>,
     pub shape: Shape,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -64,6 +66,12 @@ wire_record!(Ring);
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Shape {
+    Mesh(super::shapes::Indexed),
+    #[serde(rename = "section_loft")]
+    SectionLoft(super::shapes::Sections),
+    Lathe(super::shapes::Lathe),
+    #[serde(rename = "radial_pattern")]
+    RadialPattern(super::shapes::Pattern),
     Box {
         #[serde(default, deserialize_with = "wire::center")]
         center: [f64; 3],

@@ -3,7 +3,6 @@ use std::{
     fs,
     io::{Read, Write},
     path::{Path, PathBuf},
-    process::Command,
 };
 
 fn arg(args: &[String], name: &str) -> String {
@@ -28,19 +27,6 @@ fn count(root: &Path, role: &str) -> usize {
         .count()
 }
 
-fn run_native(args: &[&str], cwd: &Path) {
-    let output = Command::new(env!("CARGO_BIN_EXE_feta"))
-        .args(args)
-        .current_dir(cwd)
-        .output()
-        .unwrap();
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-}
-
 fn author(dir: &Path, size: usize) {
     let scene = json!({"version":1,"name":"Studio test","parts":[{"name":"body",
         "shape":{"type":"box","center":[0,0,0],"size":[size,1,1]}}]});
@@ -50,7 +36,6 @@ fn author(dir: &Path, size: usize) {
         "Run `feta build scene.json -o model.glb`.",
     )
     .unwrap();
-    run_native(&["build", "scene.json", "-o", "model.glb"], dir);
 }
 
 fn codex(root: &Path, args: &[String], mode: &str) {
@@ -119,6 +104,12 @@ fn codex(root: &Path, args: &[String], mode: &str) {
                 }
             } else {
                 author(&dir, if role == "author" { 1 } else { 2 });
+            }
+            if mode == "native" {
+                super::registration::write(&dir, role);
+                super::focal::write(&dir, "focal", role);
+                // Simulate an arbitrary agent export. Only canonical scene.json may reach review.
+                fs::write(dir.join("model.glb"), b"wrong author output").unwrap();
             }
             if mode.starts_with("focal") {
                 super::focal::write(&dir, mode, role);

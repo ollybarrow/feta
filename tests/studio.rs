@@ -1,3 +1,5 @@
+#[path = "studio/artifacts.rs"]
+mod artifacts;
 #[path = "studio/focal.rs"]
 mod focal;
 #[path = "studio/mock.rs"]
@@ -68,8 +70,8 @@ fn run(mode: &str) -> Run {
     make_tools(dir);
     let ref_img = dir.join("input.png");
     let image = std::io::BufWriter::new(fs::File::create(&ref_img).unwrap());
-    let mut writer = png::Encoder::new(image, 1, 1).write_header().unwrap();
-    writer.write_image_data(&[255]).unwrap();
+    let mut writer = png::Encoder::new(image, 32, 24).write_header().unwrap();
+    writer.write_image_data(&[255; 32 * 24]).unwrap();
     writer.finish().unwrap();
     let mut command = Command::new(env!("CARGO_BIN_EXE_feta"));
     command
@@ -88,9 +90,11 @@ fn run(mode: &str) -> Run {
         writer.finish().unwrap();
         command.arg("--style").arg(style);
     }
+    command.args(["-o", "out"]);
+    if mode != "native" {
+        command.arg("--blender").arg(tool(dir, "blender"));
+    }
     let output = command
-        .args(["-o", "out", "--blender"])
-        .arg(tool(dir, "blender"))
         .env("FETA_CODEX", tool(dir, "codex"))
         .env("FETA_TEST_HOME", dir)
         .env("FETA_TEST_MODE", mode)
@@ -171,22 +175,6 @@ fn rejected_last_round_has_editable_sources_and_no_accepted_export() {
     assert_eq!(r.status()["status"], "unapproved");
     assert!(r.dir().join("source/scene.json").is_file());
     assert!(!r.dir().join("model.glb").exists());
-}
-
-#[test]
-fn stale_outputs_cannot_satisfy_a_later_review() {
-    for mode in ["stale-model", "stale-view", "copy-rejected"] {
-        let r = run(mode);
-        assert!(!r.output.status.success(), "{mode}");
-        assert!(!r.dir().join("model.glb").exists());
-        assert_eq!(
-            r.roles().iter().filter(|&&s| s == "reviewer").count(),
-            1,
-            "{}: {}",
-            mode,
-            r.error()
-        );
-    }
 }
 
 #[test]

@@ -1,11 +1,21 @@
 //! Editable scenes and generation of closed, indexed triangle meshes.
+mod caps;
+mod indexed;
+mod lathe;
 mod loft;
 mod math;
+mod pattern;
 mod primitives;
+pub mod project;
+mod sections;
+mod shapes;
+pub(crate) mod surface;
 mod types;
 mod wire;
 
 use math::{cross, sub, V};
+pub use shapes::{Indexed, Lathe, Pattern, Sections};
+pub use surface::{AlphaMode, Surface};
 pub use types::{parse_color, valid_name, Part, Ring, Scene, Shape};
 
 #[derive(Clone, Debug, Default)]
@@ -15,6 +25,10 @@ pub struct Mesh {
     pub positions: Vec<[f32; 3]>,
     pub normals: Vec<[f32; 3]>,
     pub indices: Vec<u32>,
+    pub surface: Surface,
+    pub texcoords: Vec<[f32; 2]>,
+    pub colors: Vec<[f32; 4]>,
+    pub tangents: Vec<[f32; 4]>,
 }
 
 impl Mesh {
@@ -49,19 +63,12 @@ pub fn generate(part: &Part) -> Result<Mesh, String> {
     let mut mesh = Mesh {
         name: part.name.clone(),
         color: parse_color(part.color.as_deref())?,
+        surface: part.material.clone().unwrap_or_default(),
         ..Default::default()
     };
     let generate_shape = || format!("part {:?}", part.name);
-    match &part.shape {
-        Shape::Box { center, size } => primitives::make_box(&mut mesh, *center, *size),
-        Shape::Ellipsoid {
-            center,
-            radii,
-            segments,
-        } => primitives::ellipsoid(&mut mesh, *center, *radii, segments.unwrap_or(16)),
-        Shape::Loft { rings, segments } => loft::sweep(&mut mesh, rings, segments.unwrap_or(16)),
-    }
-    .map_err(|message| format!("{}: {message}", generate_shape()))?;
+    generate_shape_into(&mut mesh, &part.shape, 0)
+        .map_err(|message| format!("{}: {message}", generate_shape()))?;
     for (i, triangle) in mesh.indices.as_chunks::<3>().0.iter().enumerate() {
         if mesh.face_vector(triangle) == [0.0; 3] {
             return Err(format!(
@@ -70,8 +77,26 @@ pub fn generate(part: &Part) -> Result<Mesh, String> {
             ));
         }
     }
+    surface::finish(&mut mesh)?;
     Ok(mesh)
 }
 
+fn generate_shape_into(mesh: &mut Mesh, shape: &Shape, depth: usize) -> Result<(), String> {
+    match shape {
+        Shape::Mesh(spec) => indexed::build(mesh, spec),
+        Shape::SectionLoft(spec) => sections::build(mesh, spec),
+        Shape::Lathe(spec) => lathe::build(mesh, spec),
+        Shape::RadialPattern(spec) => pattern::build(mesh, spec, depth),
+        Shape::Box { center, size } => primitives::make_box(mesh, *center, *size),
+        Shape::Ellipsoid {
+            center,
+            radii,
+            segments,
+        } => primitives::ellipsoid(mesh, *center, *radii, segments.unwrap_or(16)),
+        Shape::Loft { rings, segments } => loft::sweep(mesh, rings, segments.unwrap_or(16)),
+    }
+}
+#[cfg(test)]
+mod geometry_tests;
 #[cfg(test)]
 mod tests;

@@ -9,6 +9,7 @@ fn triangle(name: &str) -> Mesh {
         positions: vec![[-1., 2., 3.], [2., -3., 0.], [4., 0., -1.]],
         normals: vec![[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]],
         indices: vec![1, 0, 2],
+        ..Default::default()
     }
 }
 
@@ -107,4 +108,49 @@ fn malformed_geometry_is_rejected() {
         mutate(&mut mesh);
         assert!(encode(&[&mesh]).is_err());
     }
+}
+
+#[test]
+fn portable_pbr_embeds_maps_and_preserves_vertex_attributes() {
+    use crate::model::generate;
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    let mut image = Vec::new();
+    {
+        let mut encoder = png::Encoder::new(&mut image, 1, 1);
+        encoder.set_color(png::ColorType::Rgb);
+        let mut writer = encoder.write_header().unwrap();
+        writer.write_image_data(&[128, 128, 255]).unwrap();
+    }
+    let png = STANDARD.encode(&image);
+    let part = serde_json::from_value(serde_json::json!({
+        "name":"Coated metal",
+        "material":{"metallic":0.6,"roughness":0.24,"double_sided":true,
+                    "normal_png":png,"metallic_roughness_png":png},
+        "shape":{"type":"mesh","positions":[[0,0,0],[1,0,0],[0,1,0]],"indices":[0,1,2],
+                 "texcoords":[[0,0],[1,0],[0,1]],"colors":[[1,1,1,1],[0.9,0.8,1,1],[1,1,1,1]]}
+    }))
+    .unwrap();
+    let mesh = generate(&part).unwrap();
+    let (doc, bytes) = {
+        let data = encode(&[&mesh]).unwrap();
+        let (doc, binary) = chunks(&data);
+        (doc, binary.to_vec())
+    };
+    let attrs = &doc["meshes"][0]["primitives"][0]["attributes"];
+    assert!(
+        attrs["TANGENT"].is_number()
+            && attrs["TEXCOORD_0"].is_number()
+            && attrs["COLOR_0"].is_number()
+    );
+    assert_eq!(doc["materials"][0]["normalTexture"]["index"], 0);
+    let pbr = &doc["materials"][0]["pbrMetallicRoughness"];
+    assert_eq!(pbr["metallicFactor"], 0.6);
+    assert_eq!(pbr["roughnessFactor"], 0.24);
+    assert_eq!(pbr["metallicRoughnessTexture"]["index"], 0);
+    assert_eq!(doc["materials"][0]["doubleSided"], true);
+    assert_eq!(doc["images"].as_array().unwrap().len(), 1);
+    let view = &doc["bufferViews"][doc["images"][0]["bufferView"].as_u64().unwrap() as usize];
+    assert!(doc["images"][0].get("uri").is_none() && view.get("target").is_none());
+    let start = view["byteOffset"].as_u64().unwrap() as usize;
+    assert_eq!(&bytes[start..start + image.len()], image);
 }

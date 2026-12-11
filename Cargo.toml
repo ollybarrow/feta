@@ -9,6 +9,7 @@ license = "MIT"
 [dependencies]
 base64 = "0.22"
 png = "0.17"
+jpeg-decoder = { version = "0.3", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 tempfile = { version = "3", default-features = false }
