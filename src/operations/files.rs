@@ -13,11 +13,32 @@ fn extension(path: &str) -> Option<&str> {
     Path::new(path).extension()?.to_str()
 }
 
-pub fn atomic_write(path: &str, bytes: &[u8]) -> Result<(), Fault> {
-    let parent = Path::new(path)
+// Never let a scene or GLB masquerade as an event or replace a stored part.
+// Resolve symlinked directories as well as relative output paths.
+fn output_directory(file: &Path) -> Result<&Path, Fault> {
+    let dir = file
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
+    let absolute = dir.canonicalize()?;
+    for ancestor in absolute.ancestors() {
+        let Some(name) = ancestor.file_name().and_then(|n| n.to_str()) else {
+            continue;
+        };
+        if !name.eq_ignore_ascii_case("events") && !name.eq_ignore_ascii_case("objects") {
+            continue;
+        }
+        if let Some(parent) = ancestor.parent() {
+            if parent.join("events/v1-1.json").is_file() && parent.join("objects").is_dir() {
+                return Err("choose an output outside the model history store".into());
+            }
+        }
+    }
+    Ok(dir)
+}
+
+pub fn atomic_write(path: &str, bytes: &[u8]) -> Result<(), Fault> {
+    let parent = output_directory(Path::new(path))?;
     let mut tmp = NamedTempFile::new_in(parent)?;
     tmp.write_all(bytes)?;
     tmp.persist(path).map_err(|e| e.error)?;
@@ -30,10 +51,7 @@ pub fn write_new(
     bytes: &[u8],
     check: impl FnOnce(&Path) -> Result<(), String>,
 ) -> Result<(), Fault> {
-    let parent = path
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or(Path::new("."));
+    let parent = output_directory(path)?;
     let mut tmp = NamedTempFile::new_in(parent)?;
     tmp.write_all(bytes)?;
     check(tmp.path())?;

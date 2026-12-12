@@ -1,4 +1,5 @@
 mod export;
+mod history;
 
 use super::*;
 use base64::{engine::general_purpose::STANDARD, Engine as _};
@@ -82,7 +83,7 @@ fn mcp_tool_lifecycle() {
         .collect();
     assert_eq!(
         names,
-        ["load", "put", "edit", "remove", "inspect", "preview", "export", "schema"]
+        ["load", "put", "edit", "remove", "inspect", "preview", "export", "history", "schema"]
     );
     for reply in &replies[2..] {
         let r = &reply["result"];

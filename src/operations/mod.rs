@@ -1,4 +1,5 @@
 mod files;
+mod history;
 pub use files::{
     atomic_write, export, export_standard, read_scene, save_preview, write_new, MAX_SCENE_BYTES,
 };
@@ -50,6 +51,17 @@ fn required<T: DeserializeOwned>(fields: &mut Map<String, Value>, key: &str) -> 
 pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
     let allowed: &[&str] = match op {
         "schema" => &[],
+        "history" => &[
+            "action",
+            "dir",
+            "branch",
+            "from",
+            "to",
+            "at",
+            "select",
+            "patch",
+            "ifRevision",
+        ],
         "load" => &["scene", "ifRevision"],
         "put" => &["part", "ifRevision"],
         "edit" => &["name", "changes", "ifRevision"],
@@ -89,6 +101,7 @@ pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
     }
     Ok(match op {
         "schema" => protocol::schema(),
+        "history" => history::run(s, fields)?,
         "load" => {
             s.load(required(&mut fields, "scene")?)?;
             s.summary()

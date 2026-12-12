@@ -6,6 +6,7 @@ use crate::{operations, session::Session};
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Read, Write};
 
+pub use json::parse as parse_unique;
 pub use tools::schema;
 pub const MAX_INPUT: usize = 8 << 20;
 

@@ -78,6 +78,7 @@ pub(super) fn descriptors() -> Vec<Value> {
             &[],
         ),
         export_tool(&revision),
+        history_tool(&revision),
         tool(
             "schema",
             "Get the complete editable scene schema.",
@@ -85,4 +86,23 @@ pub(super) fn descriptors() -> Vec<Value> {
             &[],
         ),
     ]
+}
+
+fn history_tool(revision: &Value) -> Value {
+    let reference = json!({"type":"string","description":"Branch name or decimal revision ID."});
+    tool("history",
+        "Version a model in a server-side project directory. init saves the current scene. branch creates branch from optional from. edit commits patch to branch. diff compares from and to. merge and restore take branch and from. show/log/checkout take at. Only checkout replaces the live scene. Call it before export. Use branches for current heads.",
+        json!({
+            "dir":{"type":"string","minLength":1},
+            "action":{"type":"string","enum":["init","branch","branches","edit","diff","merge","show","log","restore","checkout"]},
+            "branch":{"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_-]{0,63}$"},
+            "from":reference, "to":reference,"at":reference,
+            "select":{"type":"string","description":"Optional show or merge selector: exact name, prefix*, @group or role:ROLE."},
+            "patch":{"type":"object","required":["base","message","ops"],"additionalProperties":false,
+                "properties":{"base":{"type":"integer","minimum":1},"message":{"type":"string","minLength":1},
+                    "ops":{"type":"array","minItems":1,"items":{"type":"object"},
+                    "description":"Ordered ops. group(id,role,members,parent?,locked?), ungroup(id), transform(select,offset?,scale?,pivot?), paint(select,color), put(part), remove(select), rename(name). Each object has an op field."}}},
+            "ifRevision":revision
+        }),
+        &["action","dir"])
 }

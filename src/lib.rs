@@ -1,9 +1,12 @@
 pub mod audit;
 pub mod glb;
+pub mod history;
 pub mod inspect;
 pub mod model;
 pub mod operations;
 pub mod optimize;
 pub mod preview;
+pub mod project;
 pub mod protocol;
+pub mod semantic;
 pub mod session;
