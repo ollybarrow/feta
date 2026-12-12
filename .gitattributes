@@ -1,0 +1,7 @@
+# Keep shell scripts and reference hashes portable across checkout platforms.
+*.sh text eol=lf
+*.sha256 text eol=lf
+
+# These generated geometry files contain large, single-line vertex arrays.
+benchmarks/meridian-650/scene.json linguist-generated=true
+benchmarks/meridian-650/scrambler/edits/*.json linguist-generated=true

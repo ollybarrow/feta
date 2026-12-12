@@ -27,6 +27,10 @@ target/release/feta build benchmarks/meridian-650/scene.json -o motorcycle.glb
 
 Packed uses the full authored geometry, lossless texture repacking and quantized vertex attributes. The approved file differs slightly from Standard. An independent check found seven contact changes of at most 0.049 mm. The original scene includes a loose tachometer cable. Treat the asset as a visual model.
 
+## Turn the touring bike into a scrambler
+
+[Replay the nine recorded edits](scrambler/) to compare two branches, inspect the locked engine and export any of the ten revisions without an agent service.
+
 ## Try a new design from the same prompt
 
 This separate experiment uses a signed-in Codex CLI. Give Studio only the [brief](brief.txt) and a new output directory.

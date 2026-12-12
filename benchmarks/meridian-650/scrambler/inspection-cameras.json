@@ -1,0 +1,6 @@
+[
+  {"label": "Boxer fins and original signwriting", "target": [0.225, 0.681, 0.82], "width": 1.0, "toward_camera": [1, 0.2, 0.27], "up": [0, 1, 0]},
+  {"label": "Cockpit and steering head", "target": [0, 1.08, 1.11], "width": 0.96, "toward_camera": [0.12, 0.92, -0.79], "up": [0, 1, 0]},
+  {"label": "Exhaust and rear suspension", "target": [-0.12, 0.59, 0.02], "width": 1.05, "toward_camera": [-1, 0.39, -0.55], "up": [0, 1, 0]},
+  {"label": "Knobbies and fork gaiters", "target": [0, 0.45, 1.45], "width": 1.02, "toward_camera": [-1, 0.24, 0.5], "up": [0, 1, 0]}
+]
