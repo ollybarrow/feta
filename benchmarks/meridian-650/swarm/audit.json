@@ -1,0 +1,450 @@
+{
+  "issues": [],
+  "pass": true,
+  "results": [
+    {
+      "actual": [
+        2.153999984264374
+      ],
+      "axis": "z",
+      "label": "Overall length",
+      "matched": 507,
+      "metric": "span",
+      "names": [],
+      "parts": "*",
+      "pass": true,
+      "target": [
+        2.18
+      ],
+      "tolerance": 0.09
+    },
+    {
+      "actual": [
+        1.2607918977737427
+      ],
+      "axis": "y",
+      "label": "Overall height",
+      "matched": 507,
+      "metric": "span",
+      "names": [],
+      "parts": "*",
+      "pass": true,
+      "target": [
+        1.22
+      ],
+      "tolerance": 0.09
+    },
+    {
+      "actual": [
+        0.8413463234901428
+      ],
+      "axis": "x",
+      "label": "Overall width",
+      "matched": 507,
+      "metric": "span",
+      "names": [],
+      "parts": "*",
+      "pass": true,
+      "target": [
+        0.86
+      ],
+      "tolerance": 0.06
+    },
+    {
+      "actual": [
+        2.0
+      ],
+      "axis": null,
+      "label": "Tire count",
+      "matched": 2,
+      "metric": "count",
+      "names": [],
+      "parts": "tire.*",
+      "pass": true,
+      "target": [
+        2.0
+      ],
+      "tolerance": 0.0
+    },
+    {
+      "actual": [
+        0.0,
+        0.0
+      ],
+      "axis": "y",
+      "label": "Tire contact",
+      "matched": 2,
+      "metric": "min",
+      "names": [
+        "tire.front.carcass",
+        "tire.rear.carcass"
+      ],
+      "parts": "tire.*",
+      "pass": true,
+      "target": [
+        0.0,
+        0.0
+      ],
+      "tolerance": 0.003
+    },
+    {
+      "actual": [
+        1.4300000369548798
+      ],
+      "axis": "z",
+      "label": "Wheelbase",
+      "matched": 2,
+      "metric": "center_span",
+      "names": [],
+      "parts": "tire.*",
+      "pass": true,
+      "target": [
+        1.43
+      ],
+      "tolerance": 0.025
+    },
+    {
+      "actual": [
+        3.725290298461914e-9
+      ],
+      "axis": "x",
+      "label": "Wheel alignment",
+      "matched": 2,
+      "metric": "center_span",
+      "names": [],
+      "parts": "tire.*",
+      "pass": true,
+      "target": [
+        0.0
+      ],
+      "tolerance": 0.003
+    },
+    {
+      "actual": [
+        0.0
+      ],
+      "axis": "x",
+      "label": "Front lateral station",
+      "matched": 1,
+      "metric": "center",
+      "names": [
+        "tire.front.carcass"
+      ],
+      "parts": "tire.front.*",
+      "pass": true,
+      "target": [
+        0.0
+      ],
+      "tolerance": 0.002
+    },
+    {
+      "actual": [
+        -3.725290298461914e-9
+      ],
+      "axis": "x",
+      "label": "Rear lateral station",
+      "matched": 1,
+      "metric": "center",
+      "names": [
+        "tire.rear.carcass"
+      ],
+      "parts": "tire.rear.*",
+      "pass": true,
+      "target": [
+        0.0
+      ],
+      "tolerance": 0.002
+    },
+    {
+      "actual": [
+        1.4300000071525574
+      ],
+      "axis": "z",
+      "label": "Front axle station",
+      "matched": 1,
+      "metric": "center",
+      "names": [
+        "tire.front.carcass"
+      ],
+      "parts": "tire.front.*",
+      "pass": true,
+      "target": [
+        1.43
+      ],
+      "tolerance": 0.02
+    },
+    {
+      "actual": [
+        -2.9802322387695312e-8
+      ],
+      "axis": "z",
+      "label": "Rear axle station",
+      "matched": 1,
+      "metric": "center",
+      "names": [
+        "tire.rear.carcass"
+      ],
+      "parts": "tire.rear.*",
+      "pass": true,
+      "target": [
+        0.0
+      ],
+      "tolerance": 0.002
+    },
+    {
+      "actual": [
+        0.6599999666213989,
+        0.6800000071525574
+      ],
+      "axis": "y",
+      "label": "Tire diameters",
+      "matched": 2,
+      "metric": "size",
+      "names": [
+        "tire.rear.carcass",
+        "tire.front.carcass"
+      ],
+      "parts": "tire.*",
+      "pass": true,
+      "target": [
+        0.66,
+        0.68
+      ],
+      "tolerance": 0.012
+    },
+    {
+      "actual": [
+        0.08799999952316284
+      ],
+      "axis": "x",
+      "label": "Front section",
+      "matched": 1,
+      "metric": "size",
+      "names": [
+        "tire.front.carcass"
+      ],
+      "parts": "tire.front.*",
+      "pass": true,
+      "target": [
+        0.088
+      ],
+      "tolerance": 0.009
+    },
+    {
+      "actual": [
+        0.10399999469518661
+      ],
+      "axis": "x",
+      "label": "Rear section",
+      "matched": 1,
+      "metric": "size",
+      "names": [
+        "tire.rear.carcass"
+      ],
+      "parts": "tire.rear.*",
+      "pass": true,
+      "target": [
+        0.104
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "actual": [
+        36.0
+      ],
+      "axis": null,
+      "label": "Front spokes",
+      "matched": 36,
+      "metric": "count",
+      "names": [],
+      "parts": "spoke.front.*",
+      "pass": true,
+      "target": [
+        36.0
+      ],
+      "tolerance": 0.0
+    },
+    {
+      "actual": [
+        36.0
+      ],
+      "axis": null,
+      "label": "Rear spokes",
+      "matched": 36,
+      "metric": "count",
+      "names": [],
+      "parts": "spoke.rear.*",
+      "pass": true,
+      "target": [
+        36.0
+      ],
+      "tolerance": 0.0
+    },
+    {
+      "actual": [
+        -0.14499999582767487,
+        0.14499999955296516
+      ],
+      "axis": "x",
+      "label": "Stand feet",
+      "matched": 2,
+      "metric": "center",
+      "names": [
+        "standfoot.L",
+        "standfoot.R"
+      ],
+      "parts": "standfoot.*",
+      "pass": true,
+      "target": [
+        -0.145,
+        0.145
+      ],
+      "tolerance": 0.015
+    },
+    {
+      "actual": [
+        0.0,
+        0.0
+      ],
+      "axis": "y",
+      "label": "Stand contact",
+      "matched": 2,
+      "metric": "min",
+      "names": [
+        "standfoot.L",
+        "standfoot.R"
+      ],
+      "parts": "standfoot.*",
+      "pass": true,
+      "target": [
+        0.0,
+        0.0
+      ],
+      "tolerance": 0.002
+    },
+    {
+      "actual": [
+        0.49000002443790436,
+        0.49000002443790436
+      ],
+      "axis": "z",
+      "label": "Stand station",
+      "matched": 2,
+      "metric": "center",
+      "names": [
+        "standfoot.L",
+        "standfoot.R"
+      ],
+      "parts": "standfoot.*",
+      "pass": true,
+      "target": [
+        0.49,
+        0.49
+      ],
+      "tolerance": 0.025
+    },
+    {
+      "actual": [
+        -0.19099998474121094,
+        0.19100000709295273
+      ],
+      "axis": "x",
+      "label": "Opposed barrels",
+      "matched": 2,
+      "metric": "center",
+      "names": [
+        "barrel.left.iron",
+        "barrel.right.iron"
+      ],
+      "parts": "barrel.*",
+      "pass": true,
+      "target": [
+        -0.205,
+        0.205
+      ],
+      "tolerance": 0.018
+    },
+    {
+      "actual": [
+        0.4049990028142929,
+        0.4049990028142929
+      ],
+      "axis": "y",
+      "label": "Barrel height",
+      "matched": 2,
+      "metric": "center",
+      "names": [
+        "barrel.left.iron",
+        "barrel.right.iron"
+      ],
+      "parts": "barrel.*",
+      "pass": true,
+      "target": [
+        0.405,
+        0.405
+      ],
+      "tolerance": 0.02
+    },
+    {
+      "actual": [
+        0.7080000042915344
+      ],
+      "axis": "x",
+      "label": "Cylinder head spread",
+      "matched": 2,
+      "metric": "span",
+      "names": [],
+      "parts": "headbox.*",
+      "pass": true,
+      "target": [
+        0.72
+      ],
+      "tolerance": 0.035
+    },
+    {
+      "actual": [
+        0.7978000044822693
+      ],
+      "axis": "y",
+      "label": "Saddle height",
+      "matched": 1,
+      "metric": "max",
+      "names": [
+        "seat.main"
+      ],
+      "parts": "seat.main",
+      "pass": true,
+      "target": [
+        0.795
+      ],
+      "tolerance": 0.025
+    },
+    {
+      "actual": [
+        -0.27800001949071884,
+        0.27799998968839645
+      ],
+      "axis": "x",
+      "label": "Pannier placement",
+      "matched": 2,
+      "metric": "center",
+      "names": [
+        "bagbody.port",
+        "bagbody.starboard"
+      ],
+      "parts": "bagbody.*",
+      "pass": true,
+      "target": [
+        -0.278,
+        0.278
+      ],
+      "tolerance": 0.018
+    }
+  ],
+  "supports": [
+    "standfoot.L",
+    "standfoot.R",
+    "tire.front.carcass",
+    "tire.rear.carcass"
+  ]
+}

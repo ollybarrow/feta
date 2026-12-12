@@ -2,6 +2,8 @@
 
 Run these commands from the checkout after [building Feta](first-model.md#build-the-current-cli). Studio uses a signed-in Codex CLI. Briefs, reference images and renders are shared with the relevant agent sessions. Use a new output directory for each run.
 
+Use [generation modes](quality.md) to cap agent calls and elapsed time or compare competing designs. [Watch Studio](live.md) to see each assembly, inspect measurements and redirect a running team. Both features are optional.
+
 `feta studio` gives an independent surveyor, the artists and a visual reviewer the same brief and references. By default one agent builds a draft and another finishes it. The agents write an editable Feta scene, and Feta's Rust engine builds and inspects the exported GLB. Studio makes multiple agent calls per command.
 
 ```sh

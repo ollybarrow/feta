@@ -1,5 +1,7 @@
 //! One wgpu renderer shared by headless PNG output and the desktop orbit viewer.
 mod buffers;
+#[cfg(feature = "live")]
+pub(super) mod live;
 mod maps;
 mod orbit;
 mod pipeline;
@@ -100,6 +102,17 @@ pub(super) fn render(
         camera,
         exposure,
     );
+    download(device, &scene.queue, encoder, &out)
+}
+
+fn download(
+    device: &Device,
+    queue: &Queue,
+    mut encoder: wgpu::CommandEncoder,
+    out: &wgpu::Texture,
+) -> Result<Image, String> {
+    let (width, height) = (out.width(), out.height());
+    let (w, h) = (width as usize, height as usize);
     // GPU rows are padded to 256 bytes. Keep arbitrary widths, including thumbnails.
     let stride = (width * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
     let download = device.create_buffer(&wgpu::BufferDescriptor {
@@ -120,7 +133,7 @@ pub(super) fn render(
         },
         out.size(),
     );
-    scene.queue.submit([encoder.finish()]);
+    queue.submit([encoder.finish()]);
     let (tx, rx) = std::sync::mpsc::sync_channel(1);
     let slice = download.slice(..);
     slice.map_async(wgpu::MapMode::Read, move |result| {

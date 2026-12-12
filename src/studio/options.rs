@@ -4,7 +4,11 @@ use std::{
     path::{Path, PathBuf},
 };
 
+#[derive(Clone)]
 pub(super) struct Options {
+    pub control: super::control::Control,
+    pub rounds: usize,
+    pub quality: super::quality::Settings,
     pub started: std::time::Instant,
     pub parallel: Option<usize>,
     pub team: Option<super::design::Team>,
@@ -41,6 +45,14 @@ fn executable(name: &Path) -> Result<PathBuf, Fault> {
     Err(format!("could not find {} on PATH", name.display()).into())
 }
 
+fn positive(value: &str, flag: &str) -> Result<usize, Fault> {
+    value
+        .parse()
+        .ok()
+        .filter(|x| *x > 0)
+        .ok_or_else(|| format!("{flag} requires a positive integer").into())
+}
+
 fn image(value: &str) -> Result<PathBuf, Fault> {
     let path = Path::new(value)
         .canonicalize()
@@ -52,11 +64,12 @@ fn image(value: &str) -> Result<PathBuf, Fault> {
 }
 
 pub(super) fn parse(args: &[String]) -> Result<Options, Fault> {
-    let usage = "feta studio BRIEF -o NEW_DIR [--parallel 2..4] [--reference IMAGE]... [--style IMAGE] [--research | --blender EXECUTABLE]";
+    let usage = "feta studio BRIEF -o NEW_DIR [--mode sketch|studio|professional|masterpiece] [--parallel 2..4] [--reference IMAGE]... [--style IMAGE] [--research | --blender EXECUTABLE]";
     let (brief, flags) = args.split_first().ok_or(usage)?;
     if brief.trim().is_empty() || brief.starts_with("--") {
         return Err(usage.into());
     }
+    let mut quality = super::quality::Settings::default();
     let mut output = None;
     let mut research = false;
     let mut parallel = None;
@@ -71,6 +84,22 @@ pub(super) fn parse(args: &[String]) -> Result<Options, Fault> {
         }
         let value = flags.next().ok_or(usage)?;
         match flag.as_str() {
+            "--mode" if quality.mode.is_none() => {
+                if !matches!(
+                    value.as_str(),
+                    "sketch" | "studio" | "professional" | "masterpiece"
+                ) {
+                    return Err("--mode expects sketch, studio, professional or masterpiece".into());
+                }
+                quality.mode = Some(value.clone());
+            }
+            "--max-calls" if quality.calls.is_none() => {
+                quality.calls = Some(positive(value, flag)?)
+            }
+            "--max-seconds" if quality.seconds.is_none() => {
+                quality.seconds = Some(positive(value, flag)? as u64)
+            }
+            "--lanes" if quality.lanes.is_none() => quality.lanes = Some(positive(value, flag)?),
             "-o" if output.is_none() => output = Some(PathBuf::from(value)),
             "--parallel" if parallel.is_none() && blender.is_none() => {
                 parallel = Some(
@@ -95,6 +124,9 @@ pub(super) fn parse(args: &[String]) -> Result<Options, Fault> {
         env::var_os("FETA_CODEX").unwrap_or_else(|| "codex".into()),
     ))?;
     Ok(Options {
+        control: Default::default(),
+        quality,
+        rounds: 4,
         started: std::time::Instant::now(),
         parallel,
         team: None,

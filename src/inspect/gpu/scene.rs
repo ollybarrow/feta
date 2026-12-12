@@ -12,8 +12,7 @@ pub(super) struct Scene {
     format: TextureFormat,
     pipelines: Pipelines,
     mesh: Mesh,
-    camera: wgpu::Buffer,
-    frame: wgpu::BindGroup,
+    lighting: super::sky::Lighting,
     materials: Vec<wgpu::BindGroup>,
 }
 
@@ -43,15 +42,17 @@ impl Scene {
             &queue,
             &pipelines.opaque.get_bind_group_layout(1),
         )?;
-        let (camera, frame) = super::sky::setup(&device, &queue, world, sky, &mesh, &pipelines)?;
+        let lighting = super::sky::setup(&device, &queue, world, sky, &pipelines)?;
+        let mut encoder = device.create_command_encoder(&Default::default());
+        lighting.cast(&mut encoder, &mesh, &pipelines, &[]);
+        queue.submit([encoder.finish()]);
         Ok(Self {
             device,
             queue,
             format,
             pipelines,
             mesh,
-            camera,
-            frame,
+            lighting,
             materials,
         })
     }
@@ -97,6 +98,25 @@ impl Scene {
         c: Camera,
         exposure: f32,
     ) {
+        self.draw_posed(encoder, target, out, c, exposure, &[]);
+    }
+
+    #[cfg(feature = "live")]
+    pub fn update(&self, encoder: &mut wgpu::CommandEncoder, poses: &[[f32; 4]]) {
+        self.mesh.update(&self.queue, poses);
+        self.lighting
+            .cast(encoder, &self.mesh, &self.pipelines, poses);
+    }
+
+    pub fn draw_posed(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        target: &Target,
+        out: &TextureView,
+        c: Camera,
+        exposure: f32,
+        poses: &[[f32; 4]],
+    ) {
         let view = [
             row(c.focus, exposure.exp2()),
             row(c.right, 2. / c.width),
@@ -104,7 +124,7 @@ impl Scene {
             row(c.toward, 0.),
         ];
         self.queue
-            .write_buffer(&self.camera, 0, bytemuck::cast_slice(&view));
+            .write_buffer(&self.lighting.camera, 0, bytemuck::cast_slice(&view));
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                 view: &target.color,
@@ -118,25 +138,28 @@ impl Scene {
             ..Default::default()
         });
         pass.set_pipeline(&self.pipelines.floor);
-        pass.set_bind_group(0, &self.frame, &[]);
+        pass.set_bind_group(0, &self.lighting.frame, &[]);
         pass.draw(0..3, 0..1);
         self.mesh.bind(&mut pass);
         pass.set_pipeline(&self.pipelines.opaque);
         let mut panes = vec![];
-        for b in &self.mesh.batches {
+        for b in self.mesh.visible(poses) {
             if b.blend {
                 panes.push(b);
                 continue;
             }
             pass.set_bind_group(1, &self.materials[b.material], &[]);
-            pass.draw_indexed(b.indices.clone(), 0, 0..1);
+            pass.draw_indexed(b.indices.clone(), 0, b.instances());
         }
         if !panes.is_empty() {
-            panes.sort_by(|a, b| a.center.dot(c.toward).total_cmp(&b.center.dot(c.toward)));
+            panes.sort_by(|a, b| {
+                a.depth(c.toward, poses)
+                    .total_cmp(&b.depth(c.toward, poses))
+            });
             pass.set_pipeline(&self.pipelines.blend);
             for b in panes {
                 pass.set_bind_group(1, &self.materials[b.material], &[]);
-                pass.draw_indexed(b.indices.clone(), 0, 0..1);
+                pass.draw_indexed(b.indices.clone(), 0, b.instances());
             }
         }
     }

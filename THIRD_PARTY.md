@@ -62,4 +62,6 @@ the selected build when redistributing a binary.
 | [half](https://github.com/VoidStarKat/half-rs) | MIT or Apache-2.0 |
 | [pollster](https://github.com/zesterer/pollster) | Apache-2.0 or MIT |
 
+The optional `live` window adds [eframe and egui](https://github.com/emilk/egui) (MIT or Apache-2.0). The bundled [default fonts](https://github.com/emilk/egui/tree/0.32.3/crates/epaint_default_fonts/fonts) include Hack, Ubuntu Light, Noto Emoji and emoji-icon-font. Their license texts ship in the `epaint_default_fonts` crate.
+
 The studio renderers implement the [Khronos PBR Neutral tone mapper](https://github.com/KhronosGroup/ToneMapping).

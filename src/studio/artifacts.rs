@@ -70,9 +70,9 @@ pub(super) fn render(
     } else {
         None
     };
-    if let Some(blender) = &opts.blender {
+    if opts.blender.is_some() {
         super::blender::render(
-            blender,
+            opts,
             model,
             &views,
             round,

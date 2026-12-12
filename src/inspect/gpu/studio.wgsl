@@ -44,14 +44,15 @@ fn light_space(p: vec3f) -> vec3f {
     return vec3f(xy, depth(p, key()));
 }
 
-@vertex fn depth_vertex(@location(0) p: vec3f) -> @builtin(position) vec4f {
-    return vec4f(light_space(p),1.0);
+@vertex fn depth_vertex(@location(0) p: vec3f, @location(5) pose: vec4f) -> @builtin(position) vec4f {
+    return vec4f(light_space(p * pose.w + pose.xyz),1.0);
 }
 
 @vertex fn vertex(
-    @location(0) p: vec3f, @location(1) n: vec3f, @location(2) uv: vec4f,
-    @location(3) color: vec4f, @location(4) tangent: vec4f
+    @location(0) position: vec3f, @location(1) n: vec3f, @location(2) uv: vec4f,
+    @location(3) color: vec4f, @location(4) tangent: vec4f, @location(5) pose: vec4f
 ) -> Varyings {
+    let p = position * pose.w + pose.xyz;
     let v = p - cam.focus.xyz;
     let x = dot(v,cam.right.xyz) * cam.right.w;
     let y = dot(v,cam.up.xyz) * cam.up.w;

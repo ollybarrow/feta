@@ -1,0 +1,26 @@
+{
+  "interfaces": "Metres, +Y up, +Z forward, +X rider right. Axles rear [0,0.33,0], front [0,0.34,1.43]. Running owns both axles, drums, swingarm, shocks, fork and steering stem. Core owns frame sockets at swing pivot [0,0.355,0.47] and shock tops [±0.126,0.675,0.16], X pins Ø0.018 and Ø0.012 respectively supplied by running. Core steering tube from [0,0.765,1.12] to [0,0.925,1.04], bore Ø0.026, stem Ø0.025. Core owns all frame tabs and stand joints. Power owns engine bolts through core tabs at [±0.105,0.32,0.54] and [±0.105,0.35,0.91], X Ø0.012, and exhaust hangers to [±0.165,0.29,0.18]. Running owns right shaft drive to power output [0.105,0.355,0.47], Z Ø0.036. Core tank spans Z0.53–1.01, seat Z−0.12–0.51. Touring owns bag racks to [±0.13,0.665,−0.095] and shock tops, rear fender and lamp mounts. Running owns front fender. Touring owns cockpit clamps on running upper yoke at [±0.055,0.952,1.025], Y Ø0.01 bolts, headlamp ears on fork tubes Ø0.036 at [±0.095,0.81,1.105], cables to front drum left and power carburetors [±0.21,0.445,0.53]. Keep ≥0.015 tire-to-fender and ≥0.025 bag-to-exhaust gaps. Each owner supplies its trim and lettering. Shared finishes green #103D30, gold #D6AC55, leather #692B29, enamel #191D1C, rubber #242526, alloy #A5A6A1, chrome #DCE1E3. Budget 450 meshes, 850k vertices, 7 MiB before finishing.",
+  "jobs": [
+    {
+      "brief": "Own core.* tubular chassis, steering tube, frame tabs, stand and separate standfoot.* pads, green tank with both inscriptions and striping, seat.main and seat.* upholstery, footrests and battery enclosure. Register full scene and cameras to survey frame. Reserve open space for boxer and suspension.",
+      "id": "core",
+      "weight": 9
+    },
+    {
+      "brief": "Own tire.front.* and tire.rear.* primary rubber, spoke.front.* and spoke.rear.* individual wires, run.* rims, tread details, drum hubs, axles, fork, yokes, front fender, swingarm, shaft and paired sprung shocks. Front diameter 0.68, rear 0.66. Keep tread integral to tire envelope.",
+      "id": "running",
+      "weight": 10
+    },
+    {
+      "brief": "Own power.* crankcase, transmission, induction, ignition, engine fasteners, rider shift control and complete paired chrome exhausts with hangers. Use barrel.* for two primary finned barrels and headbox.* for two outer head assemblies. Center engine near Z0.74 with slight longitudinal cylinder stagger.",
+      "id": "power",
+      "weight": 9
+    },
+    {
+      "brief": "Own bagbody.* primary leather shells and tour.* racks, buckles, rear fender, tail light, handlebar, controls, mirrors, headlamp, instruments and all routed control cables. Place bags around rear axle station above silencers. Keep gauge markings with dials and all accessory brackets with hosts.",
+      "id": "touring",
+      "weight": 9
+    }
+  ],
+  "name": "Meridian 650"
+}

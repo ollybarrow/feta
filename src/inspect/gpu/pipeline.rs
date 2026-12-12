@@ -87,11 +87,19 @@ impl Pipelines {
             let shadow = entry == "depth_vertex";
             let floor = entry == "floor_vertex";
             let attributes = wgpu::vertex_attr_array![0=>Float32x3,1=>Float32x3,2=>Float32x4,3=>Float32x4,4=>Float32x4];
-            let buffers = [wgpu::VertexBufferLayout {
-                array_stride: STRIDE,
-                step_mode: wgpu::VertexStepMode::Vertex,
-                attributes: &attributes,
-            }];
+            let instance = wgpu::vertex_attr_array![5=>Float32x4];
+            let buffers = [
+                wgpu::VertexBufferLayout {
+                    array_stride: STRIDE,
+                    step_mode: wgpu::VertexStepMode::Vertex,
+                    attributes: &attributes,
+                },
+                wgpu::VertexBufferLayout {
+                    array_stride: 16,
+                    step_mode: wgpu::VertexStepMode::Instance,
+                    attributes: &instance,
+                },
+            ];
 
             let targets = [Some(wgpu::ColorTargetState {
                 format,

@@ -1,3 +1,4 @@
+mod live;
 mod lod;
 mod mechanical_cli;
 mod motion_cli;
@@ -20,7 +21,7 @@ use std::{
     path::Path,
 };
 
-const USAGE: &str = "feta reverse MODEL.glb|MODEL.obj|MODEL.stl [--split] [--tolerance-mm N] -o NEW_DIR | feta understand MODEL.glb|SOURCE.json [--split] [--analysis-only] -o NEW_DIR | feta motion (parameters, joints, tests and animation help) | feta history (model versioning help) | feta studio BRIEF -o NEW_DIR [--parallel 2..4] [--reference IMAGE]... [--style IMAGE] [--research | --blender PATH] | lod SCENE.json --triangles N --bytes N [--levels 1..4] [--bake-size N] [--audit PLAN.json] -o DIR | optimize MODEL.glb [--meshopt [--keep-positions NAME]...] -o NEW.glb | simplify SCENE.json --chord-mm NUMBER [--keep NAME]... -o NEW.json | audit MODEL.glb PLAN.json | render MODEL.glb -o DIR [--camera FILE] | render MODEL.glb --studio [--photoreal --4k | --gpu | --interactive] [-o IMAGE.png] (render --help for options) | project SCENE.json PLAN.json -o RESULT.json | team BRIEF -o NEW_DIR [-- WORKER ARG...] | assemble TEAM_DIR -o FILE.glb|FILE.png | build SCENE.json [--standard] -o MODEL.glb | inspect SCENE.json | preview SCENE.json -o VIEW.png | schema | serve | mcp | version";
+const USAGE: &str = "feta reverse MODEL.glb|MODEL.obj|MODEL.stl [--split] [--tolerance-mm N] -o NEW_DIR | feta understand MODEL.glb|SOURCE.json [--split] [--analysis-only] -o NEW_DIR | feta motion (parameters, joints, tests and animation help) | feta history (model versioning help) | feta live PROJECT [--swarm [--movie NEW.mp4] | --json | pause | resume | cancel | redirect TEXT] | feta studio BRIEF -o NEW_DIR [--live [--swarm]] [--mode sketch|studio|professional|masterpiece] [--parallel 2..4] [--reference IMAGE]... [--style IMAGE] [--research | --blender PATH] | lod SCENE.json --triangles N --bytes N [--levels 1..4] [--bake-size N] [--audit PLAN.json] -o DIR | optimize MODEL.glb [--meshopt [--keep-positions NAME]...] -o NEW.glb | simplify SCENE.json --chord-mm NUMBER [--keep NAME]... -o NEW.json | audit MODEL.glb PLAN.json | render MODEL.glb -o DIR [--camera FILE] | render MODEL.glb --studio [--photoreal --4k | --gpu | --interactive] [-o IMAGE.png] (render --help for options) | project SCENE.json PLAN.json -o RESULT.json | team BRIEF -o NEW_DIR [-- WORKER ARG...] | assemble TEAM_DIR -o FILE.glb|FILE.png | build SCENE.json [--standard] -o MODEL.glb | inspect SCENE.json | preview SCENE.json -o VIEW.png | schema | serve | mcp | version";
 
 fn run(args: &[String]) -> Result<(), Fault> {
     let result: Value = match args {
@@ -60,7 +61,17 @@ fn run(args: &[String]) -> Result<(), Fault> {
         [cmd, options @ ..] if cmd == "lod" => lod::run(options)?,
         [cmd, options @ ..] if cmd == "optimize" => feta::optimize::run(options)?,
         [cmd, options @ ..] if cmd == "simplify" => simplify::run(options)?,
-        [cmd, options @ ..] if cmd == "studio" => studio::run(options)?,
+        [cmd, options @ ..] if cmd == "live" => live::run(options)?,
+        [cmd, flag] if cmd == "studio" && ["--help", "-h"].contains(&flag.as_str()) => {
+            writeln!(
+                io::stdout().lock(),
+                "{}\n\n{}",
+                studio::quality::help(),
+                live::HELP
+            )?;
+            return Ok(());
+        }
+        [cmd, options @ ..] if cmd == "studio" => live::start(options)?,
         [cmd, brief, flag, output] if cmd == "team" && flag == "-o" => {
             team::run(brief, output, &[])?
         }

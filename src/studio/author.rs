@@ -17,23 +17,50 @@ pub(super) struct Base {
     pub focals: Option<FrozenFocals>,
 }
 
-pub(super) fn run(opts: &Options, source: &Path, rounds: &Path) -> Result<Base, Fault> {
+pub(super) fn run(opts: &Options, source: &Path, rounds: &Path) -> Result<(Base, usize), Fault> {
     let mut issues = Vec::new();
-    for attempt in 1..=2 {
+    let mut failures = 0;
+    for attempt in 1.. {
+        if failures == 2 {
+            break;
+        }
+        let revision = opts.control.revision()?;
         let dir = rounds.join(format!("base-{attempt}"));
         fs::create_dir(&dir)?;
-        Task {
+        let result = Task {
+            revision,
             role: "author",
             instructions: prompts::AUTHOR,
             previous_model: None,
             issues: &issues,
             view_images: &[],
         }
-        .execute(opts, source, &dir.join("agent.log"))?;
-        let checked = capture(opts, source, &dir);
+        .execute(opts, source, &dir.join("agent.log"));
+        match result {
+            Err(error) if error.code == "redirect" => continue,
+            other => other?,
+        };
+        let sketch = opts.quality.mode.as_deref() == Some("sketch");
+        let target = if sketch {
+            rounds.join("01")
+        } else {
+            dir.clone()
+        };
+        let checked = (|| {
+            if sketch {
+                fs::create_dir(&target)?;
+                artifacts::rebuild_notes(source)?;
+            }
+            capture(opts, source, &target)
+        })();
         match checked {
-            Ok(result) => return Ok(result),
+            Ok(result) => return Ok((result, revision)),
+            Err(e) if super::control::interrupted(&e) => return Err(e),
             Err(e) => {
+                if sketch {
+                    fs::rename(&target, dir.join("failed"))?;
+                }
+                failures += 1;
                 save(&dir.join("error.json"), &json!({"error":e.message}))?;
                 issues = vec![e.message];
             }

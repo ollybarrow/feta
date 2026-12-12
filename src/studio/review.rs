@@ -30,6 +30,7 @@ pub(super) fn inspect(
     dir: &Path,
     views: &[PathBuf],
     previous_issues: &[String],
+    revision: usize,
 ) -> Result<Verdict, Fault> {
     let mut issues = previous_issues.to_vec();
     for attempt in 1..=2 {
@@ -41,6 +42,7 @@ pub(super) fn inspect(
         };
         let response = Task {
             role: "reviewer",
+            revision,
             instructions: prompts::REVIEWER,
             previous_model: None,
             issues: &issues,
@@ -49,6 +51,7 @@ pub(super) fn inspect(
         .execute(opts, seat.path(), &dir.join(name));
         match response.and_then(|text| verdict(&text)) {
             Ok(verdict) => return Ok(verdict),
+            Err(error) if super::control::interrupted(&error) => return Err(error),
             Err(error) if attempt == 1 => {
                 issues.push(format!("No valid verdict was recorded: {}. Review these same images and return a single object with boolean accept and array issues.", error.message));
             }

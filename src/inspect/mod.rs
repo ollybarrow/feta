@@ -6,6 +6,8 @@ mod camera;
 mod colliders;
 #[cfg(feature = "gpu")]
 mod gpu;
+#[cfg(feature = "live")]
+pub use gpu::live::{LiveMesh, LivePart, LiveProjection, LiveTarget, Orbit};
 pub mod photo;
 pub(crate) use colliders::colliders;
 mod geometry;

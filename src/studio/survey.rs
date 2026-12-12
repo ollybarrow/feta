@@ -29,10 +29,20 @@ pub(super) fn prepare(opts: &mut Options, root: &Path) -> Result<(), Fault> {
     if opts.blender.is_some() {
         return Ok(());
     }
-    save(
-        &root.join("status.json"),
-        &serde_json::json!({"status":"running","phase":"surveyor"}),
-    )?;
+    loop {
+        let revision = opts.control.revision()?;
+        let mut status =
+            serde_json::json!({"status":"running","phase":"surveyor","revision":revision});
+        super::quality::annotate(opts, &mut status);
+        save(&root.join("status.json"), &status)?;
+        match attempt_plan(opts, root, revision) {
+            Err(e) if e.code == "redirect" => continue,
+            result => return result,
+        }
+    }
+}
+
+fn attempt_plan(opts: &mut Options, root: &Path, revision: usize) -> Result<(), Fault> {
     let fields = match opts.parallel {
         Some(count) => design::instructions(count),
         None => format!("{EXAMPLE} Use only these fields."),
@@ -45,15 +55,21 @@ pub(super) fn prepare(opts: &mut Options, root: &Path) -> Result<(), Fault> {
     let instructions = format!("{SURVEY} {fields} {checks}");
     let mut issues = vec![];
     for name in ["surveyor.log", "surveyor-retry.log"] {
+        let log = if revision == 0 {
+            root.join(name)
+        } else {
+            root.join(format!("revision-{revision}-{name}"))
+        };
         let seat = tempfile::Builder::new().prefix("feta-survey-").tempdir()?;
         let answer = Task {
             role: "surveyor",
+            revision,
             instructions: &instructions,
             previous_model: None,
             issues: &issues,
             view_images: &[],
         }
-        .execute(opts, seat.path(), &root.join(name));
+        .execute(opts, seat.path(), &log);
         match answer.and_then(|s| -> Result<_, Fault> {
             let (plan, team) = if let Some(count) = opts.parallel {
                 let (plan, team) = design::parse(&s, count)?;
@@ -65,6 +81,7 @@ pub(super) fn prepare(opts: &mut Options, root: &Path) -> Result<(), Fault> {
             Ok((plan, team))
         }) {
             Ok((plan, team)) => {
+                opts.control.freeze(revision)?;
                 save(
                     &root.join("measurements.json"),
                     &serde_json::to_value(&plan)?,
@@ -76,14 +93,13 @@ pub(super) fn prepare(opts: &mut Options, root: &Path) -> Result<(), Fault> {
                 opts.measurements = Some(plan);
                 return Ok(());
             }
+            Err(e) if super::control::interrupted(&e) => return Err(e),
             Err(e) => {
                 issues.push(format!(
                     "Invalid survey: {}. Return a complete corrected plan as JSON only.",
                     e.message
                 ));
-                if let Ok(prior) =
-                    std::fs::read_to_string(root.join(name).with_extension("response"))
-                {
+                if let Ok(prior) = std::fs::read_to_string(log.with_extension("response")) {
                     if !prior.is_empty() && prior.len() <= 65536 {
                         issues.push(format!("Previous plan, for correction only: {prior}"));
                     }

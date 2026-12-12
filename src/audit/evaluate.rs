@@ -27,7 +27,8 @@ pub struct Reading {
 }
 
 impl Plan {
-    pub(super) fn evaluate(&self, parts: &[PartBounds]) -> Report {
+    /// Measure already computed part bounds, e.g. an in-progress assembly.
+    pub fn evaluate(&self, parts: &[PartBounds]) -> Report {
         let mut supports = BTreeSet::new();
         let mut issues = vec![];
         let mut results = vec![];

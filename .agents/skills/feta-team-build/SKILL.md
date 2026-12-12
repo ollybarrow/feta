@@ -7,6 +7,8 @@ description: Split a complex Feta 3D model into independently owned components, 
 
 Use the team workflow when components can be authored independently. A small single-piece edit can go straight through `feta build`. For an existing team project, revise its component sources and use `feta assemble`.
 
+For a visual replay of a saved model, use [Swarm](../../../docs/live.md#watch-a-swarm-replay) with the desktop build. Run `feta live PROJECT --swarm` or add `--movie NEW.mp4` with FFmpeg available. Label the motion as a reconstruction. Several cursors can represent one modeler.
+
 ## Agree on the assembly
 
 Give the planner the subject, target dimensions, pose, visual references and delivery format. Define metres, +Y up, a common origin, the direction of each remaining axis, and which face is the front. Specify contact points numerically. A shade and lamp arm, for example, need the same socket position, joint radius and axis. Share a small named color palette.
@@ -18,6 +20,8 @@ Assign one owner to each component. Put a joint or seam under one owner and give
 Native Studio's surveyor defines the frame and measurable interfaces before modeling. Use the prefix in each check for actual primary geometry. Give each wheel, foot or other contact a separate mesh and its own space on the ground. Use a shared selector for the full set, then one nested prefix per row to preserve both coordinates. Keep trim outside those prefixes. Reported failures refer to the current exported GLB. Fix the source and its dependent attachments, regenerate the scene, and run `feta audit check.glb .studio-inputs/measurements.json`. Retain the original plan through repair and review.
 
 ## Run with agents
+
+For a limited run, choose `--mode sketch` or `--mode studio` and set `--max-calls` and `--max-seconds` to the requested budget. For competing designs, see [generation modes](../../../docs/quality.md). Follow [the timeline](../../../docs/live.md) with `feta live PROJECT --json`. Check the root `status.json` for acceptance and the selected design before handing off the root GLB.
 
 Keep the native Packed GLB as the full-detail delivery. Use the same editable scene with `feta build scene.json --standard -o standard.glb` for viewers without meshopt support. Studio with an explicit `--blender` renderer uses Standard for both review and delivery.
 

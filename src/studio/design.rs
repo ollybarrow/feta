@@ -28,7 +28,7 @@ struct Survey {
     measurements: Plan,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Team {
     pub(super) name: String,
@@ -36,7 +36,7 @@ pub(super) struct Team {
     pub(super) jobs: Vec<Job>,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Job {
     pub(super) id: String,

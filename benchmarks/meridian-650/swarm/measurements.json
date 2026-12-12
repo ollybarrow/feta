@@ -1,0 +1,238 @@
+{
+  "checks": [
+    {
+      "axis": "z",
+      "basis": "Estimate for a period 650 tourer",
+      "label": "Overall length",
+      "metric": "span",
+      "parts": "*",
+      "target": 2.18,
+      "tolerance": 0.09
+    },
+    {
+      "axis": "y",
+      "basis": "Estimate including mirrors",
+      "label": "Overall height",
+      "metric": "span",
+      "parts": "*",
+      "target": 1.22,
+      "tolerance": 0.09
+    },
+    {
+      "axis": "x",
+      "basis": "Design choice including mirrors",
+      "label": "Overall width",
+      "metric": "span",
+      "parts": "*",
+      "target": 0.86,
+      "tolerance": 0.06
+    },
+    {
+      "basis": "Motorcycle configuration",
+      "label": "Tire count",
+      "metric": "count",
+      "parts": "tire.*",
+      "target": 2.0,
+      "tolerance": 0.0
+    },
+    {
+      "axis": "y",
+      "basis": "Specified parked pose with unloaded rear tire touching",
+      "label": "Tire contact",
+      "metric": "min",
+      "parts": "tire.*",
+      "target": 0.0,
+      "tolerance": 0.003
+    },
+    {
+      "axis": "z",
+      "basis": "Period touring motorcycle estimate",
+      "label": "Wheelbase",
+      "metric": "center_span",
+      "parts": "tire.*",
+      "target": 1.43,
+      "tolerance": 0.025
+    },
+    {
+      "axis": "x",
+      "basis": "Single-track straight steering",
+      "label": "Wheel alignment",
+      "metric": "center_span",
+      "parts": "tire.*",
+      "target": 0.0,
+      "tolerance": 0.003
+    },
+    {
+      "axis": "x",
+      "basis": "One centered front tire",
+      "label": "Front lateral station",
+      "metric": "center",
+      "parts": "tire.front.*",
+      "target": [
+        0.0
+      ],
+      "tolerance": 0.002
+    },
+    {
+      "axis": "x",
+      "basis": "One centered rear tire",
+      "label": "Rear lateral station",
+      "metric": "center",
+      "parts": "tire.rear.*",
+      "target": [
+        0.0
+      ],
+      "tolerance": 0.002
+    },
+    {
+      "axis": "z",
+      "basis": "Chosen wheelbase from rear datum",
+      "label": "Front axle station",
+      "metric": "center",
+      "parts": "tire.front.*",
+      "target": [
+        1.43
+      ],
+      "tolerance": 0.02
+    },
+    {
+      "axis": "z",
+      "basis": "Frame datum",
+      "label": "Rear axle station",
+      "metric": "center",
+      "parts": "tire.rear.*",
+      "target": [
+        0.0
+      ],
+      "tolerance": 0.002
+    },
+    {
+      "axis": "y",
+      "basis": "Estimate for period high-profile tires",
+      "label": "Tire diameters",
+      "metric": "size",
+      "parts": "tire.*",
+      "target": [
+        0.66,
+        0.68
+      ],
+      "tolerance": 0.012
+    },
+    {
+      "axis": "x",
+      "basis": "Estimated narrow steering tire",
+      "label": "Front section",
+      "metric": "size",
+      "parts": "tire.front.*",
+      "target": 0.088,
+      "tolerance": 0.009
+    },
+    {
+      "axis": "x",
+      "basis": "Estimated wider driven tire",
+      "label": "Rear section",
+      "metric": "size",
+      "parts": "tire.rear.*",
+      "target": 0.104,
+      "tolerance": 0.01
+    },
+    {
+      "basis": "Brief, one physical wire per mesh",
+      "label": "Front spokes",
+      "metric": "count",
+      "parts": "spoke.front.*",
+      "target": 36.0,
+      "tolerance": 0.0
+    },
+    {
+      "basis": "Brief, one physical wire per mesh",
+      "label": "Rear spokes",
+      "metric": "count",
+      "parts": "spoke.rear.*",
+      "target": 36.0,
+      "tolerance": 0.0
+    },
+    {
+      "axis": "x",
+      "basis": "Design choice for stable bilateral stance",
+      "label": "Stand feet",
+      "metric": "center",
+      "parts": "standfoot.*",
+      "target": [
+        -0.145,
+        0.145
+      ],
+      "tolerance": 0.015
+    },
+    {
+      "axis": "y",
+      "basis": "Deployed load-bearing center stand",
+      "label": "Stand contact",
+      "metric": "min",
+      "parts": "standfoot.*",
+      "target": 0.0,
+      "tolerance": 0.002
+    },
+    {
+      "axis": "z",
+      "basis": "Design choice beneath powertrain",
+      "label": "Stand station",
+      "metric": "center",
+      "parts": "standfoot.*",
+      "target": 0.49,
+      "tolerance": 0.025
+    },
+    {
+      "axis": "x",
+      "basis": "Boxer twin requires opposed lateral cylinders",
+      "label": "Opposed barrels",
+      "metric": "center",
+      "parts": "barrel.*",
+      "target": [
+        -0.205,
+        0.205
+      ],
+      "tolerance": 0.018
+    },
+    {
+      "axis": "y",
+      "basis": "Chosen horizontal crank and cylinder layout",
+      "label": "Barrel height",
+      "metric": "center",
+      "parts": "barrel.*",
+      "target": 0.405,
+      "tolerance": 0.02
+    },
+    {
+      "axis": "x",
+      "basis": "Estimated exposed boxer width across heads",
+      "label": "Cylinder head spread",
+      "metric": "span",
+      "parts": "headbox.*",
+      "target": 0.72,
+      "tolerance": 0.035
+    },
+    {
+      "axis": "y",
+      "basis": "Period upright touring ergonomics estimate",
+      "label": "Saddle height",
+      "metric": "max",
+      "parts": "seat.main",
+      "target": 0.795,
+      "tolerance": 0.025
+    },
+    {
+      "axis": "x",
+      "basis": "Paired bags outboard of rear suspension",
+      "label": "Pannier placement",
+      "metric": "center",
+      "parts": "bagbody.*",
+      "target": [
+        -0.278,
+        0.278
+      ],
+      "tolerance": 0.018
+    }
+  ],
+  "frame": "Metres, +Y up, +Z forward, +X rider's right. Origin is the floor projection of the rear axle midpoint. Upright, steering straight, center stand deployed, both tires just touching Y=0 with rear suspension unloaded."
+}

@@ -6,14 +6,41 @@ use super::{
 };
 use wgpu::{BindGroupEntry, BindingResource, StoreOp};
 
+pub(super) struct Lighting {
+    pub camera: wgpu::Buffer,
+    pub frame: wgpu::BindGroup,
+    shadow: wgpu::TextureView,
+    key_view: wgpu::BindGroup,
+}
+
+impl Lighting {
+    pub fn cast(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        mesh: &Mesh,
+        pipelines: &Pipelines,
+        poses: &[[f32; 4]],
+    ) {
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            depth_stencil_attachment: Some(depth(&self.shadow, StoreOp::Store)),
+            ..Default::default()
+        });
+        pass.set_pipeline(&pipelines.shadow);
+        pass.set_bind_group(0, &self.key_view, &[]);
+        mesh.bind(&mut pass);
+        for b in mesh.visible(poses).filter(|b| !b.blend) {
+            pass.draw_indexed(b.indices.clone(), 0, b.instances());
+        }
+    }
+}
+
 pub(super) fn setup(
     device: &Device,
     queue: &Queue,
     world: &World,
     sky: &Environment,
-    mesh: &Mesh,
     pipelines: &Pipelines,
-) -> Result<(wgpu::Buffer, wgpu::BindGroup), String> {
+) -> Result<Lighting, String> {
     let camera = device.create_buffer(&wgpu::BufferDescriptor {
         label: None,
         size: 20 * 16,
@@ -62,20 +89,6 @@ pub(super) fn setup(
         layout: &pipelines.shadow.get_bind_group_layout(0),
         entries: std::slice::from_ref(&entry),
     });
-    let mut encoder = device.create_command_encoder(&Default::default());
-    {
-        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-            depth_stencil_attachment: Some(depth(&shadow, StoreOp::Store)),
-            ..Default::default()
-        });
-        pass.set_pipeline(&pipelines.shadow);
-        pass.set_bind_group(0, &key_view, &[]);
-        mesh.bind(&mut pass);
-        for b in mesh.batches.iter().filter(|b| !b.blend) {
-            pass.draw_indexed(b.indices.clone(), 0, 0..1);
-        }
-    }
-    queue.submit([encoder.finish()]);
     let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
         compare: Some(wgpu::CompareFunction::LessEqual),
         min_filter: wgpu::FilterMode::Linear,
@@ -105,7 +118,12 @@ pub(super) fn setup(
             },
         ],
     });
-    Ok((camera, frame))
+    Ok(Lighting {
+        camera,
+        frame,
+        shadow,
+        key_view,
+    })
 }
 
 // Upload the same filtered radiance pyramid as the CPU renderer. On larger

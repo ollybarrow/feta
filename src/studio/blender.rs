@@ -7,7 +7,7 @@ use std::{
 };
 
 pub(super) fn render(
-    blender: &Path,
+    opts: &super::Options,
     model: &Path,
     views: &Path,
     round: &Path,
@@ -24,7 +24,7 @@ pub(super) fn render(
     )?;
     fs::write(scripts.path().join("focal.py"), include_bytes!("focal.py"))?;
     let log = File::create(round.join("render.log"))?;
-    let mut cmd = Command::new(blender);
+    let mut cmd = Command::new(opts.blender.as_deref().ok_or("missing Blender path")?);
     cmd.current_dir(round)
         .args([
             "--background",
@@ -49,11 +49,10 @@ pub(super) fn render(
     if let Some(focals) = focals {
         cmd.arg("--focal").arg(&focals.file);
     }
-    let status = cmd
-        .stdout(log.try_clone()?)
+    cmd.stdout(log.try_clone()?)
         .stderr(log)
-        .stdin(Stdio::null())
-        .status()?;
+        .stdin(Stdio::null());
+    let status = opts.control.render(&mut cmd)?;
     if !status.success() {
         return Err(format!(
             "Blender render failed ({status}); see {}",

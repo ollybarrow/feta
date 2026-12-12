@@ -2,26 +2,41 @@
 <p align="center"><strong>Build in 3D at the speed of thought.</strong></p>
 
 <p align="center">
-  <a href="benchmarks/meridian-650/heritage/"><img src="docs/images/gallery/heritage.gif" width="720" alt="The green Meridian 650 scrambler separates into its wheels, engine, exhausts, tank and controls, then comes back together."></a>
+  <a href="#replay-the-motorcycle"><img src="docs/images/gallery/swarm.gif" width="736" alt="Swarm Replay shows four modelers’ contributions to the Meridian 650. Colored cursors place the frame, wheels, boxer engine, fuel tank and leather luggage."></a>
 </p>
 
 <p align="center">
-  <strong>509 named parts · 539,742 triangles · 37 geometry checks</strong><br>
-  <a href="#render-the-bike-in-4k">Render it in 4K</a> ·
-  <a href="#inside-feta">Explore the gallery</a> ·
+  <strong>4 modelers · 507 named parts · 24 geometry checks passed</strong><br>
+  <a href="#replay-the-motorcycle">Replay this build</a> ·
   <a href="#give-a-team-a-brief">Give a team a brief</a> ·
+  <a href="#inside-feta">Gallery</a> ·
+  <a href="#render-the-bike-in-4k">4K render</a> ·
   <a href="AGENTS.md">Agent guide</a>
 </p>
 
-Feta is an open-source **3D modeler for AI agents**, written in Rust. An agent can build a motorcycle, lock the boxer engine, raise the suspension on a new branch and check that both tyres still touch the ground. Every part stays editable, right down to the spokes.
+Feta is an open-source **3D modeler for AI agents**, written in Rust. Give a team [one motorcycle brief](benchmarks/meridian-650/brief.txt) and each agent builds a different assembly. Feta joins the parts, checks the fit and sends the renders for review. Every part stays editable, right down to the spokes.
 
-## Render the bike in 4K
+## Replay the motorcycle
 
-With Git and Rust 1.88 or newer, run this from a fresh checkout. The whole example runs on the CPU without Blender or an AI account.
+With Git, Rust 1.88 or newer and a [desktop GPU](docs/gpu.md), open the project above. The replay runs locally without Blender or an AI account.
 
 ```sh
 git clone https://github.com/ollybarrow/feta.git
 cd feta
+cargo run --release --locked --features live --bin feta -- live benchmarks/meridian-650/swarm --swarm
+```
+
+Drag to orbit, press **Space** to pause and scrub the timeline to see where a part fits. [Swarm Replay](docs/live.md#watch-a-swarm-replay) animates the saved geometry. Each color identifies a modeler. The team built the [actual parts](benchmarks/meridian-650/swarm/) in parallel. Feta choreographs the pointers for the ten-second replay.
+
+## Render the bike in 4K
+
+<p align="center">
+  <a href="benchmarks/meridian-650/heritage/"><img src="docs/images/gallery/heritage.gif" width="720" alt="The Heritage scrambler separates into wheels, engine, exhausts, tank and controls, then comes back together."></a>
+</p>
+
+The Heritage scrambler is a separate build with **509 named parts and 37 geometry checks**. Run this example from the checkout with Rust 1.88 or newer. It uses the CPU and requires no AI account.
+
+```sh
 cargo run --release --locked --example heritage
 ```
 
@@ -64,6 +79,32 @@ target/release/feta studio \
 ```
 
 An accepted run leaves `model.glb`, `preview.png` and `source/scene.json` in `out/nautilus/`. For a single agent, start with the [desk lamp walkthrough](docs/first-model.md) or connect through [MCP](docs/agent-interfaces.md#mcp) or [JSON Lines](docs/agent-interfaces.md#json-lines).
+
+## Watch the team work
+
+[![The Studio timeline shows the modelers’ contributions, a rejected assembly and its repair.](docs/images/gallery/live.gif)](docs/live.md)
+
+Open the [live view](docs/live.md) to see each assembly arrive. Pick a measurement to find the parts it checks. Pause, change the brief and compare the repair with the previous model from the same angle.
+
+```sh
+cargo build --release --locked --features live
+target/release/feta live out/nautilus
+```
+
+Choose **[Swarm](docs/live.md#watch-a-swarm-replay)** to watch the model come together in 3D. Animated cursors follow parts from each modeler. Scrub back to see how the pieces fit, or save a 10-second MP4 with FFmpeg installed.
+
+```sh
+target/release/feta live out/nautilus --swarm --movie out/nautilus.mp4
+```
+
+Replaying a project uses no agent calls. For a new build, add `--live` to Studio. Choose a [generation mode](docs/quality.md) to set a budget. **Sketch** makes one draft. **Studio** adds repair rounds. **Professional** compares independent designs. **Masterpiece** keeps refining the winner while the comparisons show progress and budget remains.
+
+```sh
+target/release/feta studio "A red enamel mushroom lamp with ivory spots and a brass pull chain" \
+  --mode masterpiece --lanes 2 --max-calls 13 --max-seconds 650 --live -o out/lamp
+```
+
+For a [headless machine](docs/live.md#work-without-a-display), the default build can inspect a timeline with `feta live out/nautilus --json` and export any checkpoint to GLB.
 
 ## Take the bike further
 
