@@ -7,9 +7,19 @@ fn part_args() -> Value {
 #[test]
 fn returns_the_export_bytes_in_both_transports() {
     let dir = tempfile::tempdir().unwrap();
-    for (format, mime) in [("glb", "model/gltf-binary"), ("json", "application/json")] {
-        let path = dir.path().join(format!("reference.{format}"));
-        let args = json!({"format":format, "ifRevision":1});
+    for (format, mime, filename, standard) in [
+        ("glb", "model/gltf-binary", "model.glb", None),
+        ("glb", "model/gltf-binary", "model.glb", Some(false)),
+        ("glb", "model/gltf-binary", "model-standard.glb", Some(true)),
+        ("json", "application/json", "model.json", None),
+    ] {
+        let path = dir.path().join(filename);
+        let mut args = json!({"format":format, "ifRevision":1});
+        let mut disk = json!({"path":path,"ifRevision":1});
+        if let Some(flag) = standard {
+            args["standard"] = json!(flag);
+            disk["standard"] = json!(flag);
+        }
         let replies = exchange(
             true,
             &[
@@ -17,12 +27,27 @@ fn returns_the_export_bytes_in_both_transports() {
                 ready(),
                 call(1, "put", part_args()),
                 call(2, "export", args.clone()),
-                call(3, "export", json!({"path":path, "ifRevision":1})),
+                call(3, "export", disk.clone()),
             ],
         );
         let expected = std::fs::read(&path).unwrap();
         let returned = &replies[2]["result"];
-        let filename = format!("model.{format}");
+        if format == "glb" {
+            let size = u32::from_le_bytes(expected[12..16].try_into().unwrap()) as usize;
+            let doc: Value = serde_json::from_slice(&expected[20..20 + size]).unwrap();
+            if standard == Some(true) {
+                assert!(doc.get("extensionsRequired").is_none());
+            } else {
+                assert!(doc["extensionsRequired"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|name| name == "EXT_meshopt_compression"));
+            }
+        } else {
+            let scene: Value = serde_json::from_slice(&expected).unwrap();
+            assert_eq!(scene["parts"][0]["name"], "lamp dome");
+        }
         let metadata =
             json!({"bytes":expected.len(),"filename":filename,"mimeType":mime,"revision":1});
         assert_eq!(returned["structuredContent"], metadata);
@@ -41,11 +66,14 @@ fn returns_the_export_bytes_in_both_transports() {
             json!(path)
         );
 
+        std::fs::remove_file(&path).unwrap();
         let lines = [
             json!({"op":"put","args":part_args()}),
+            json!({"op":"export","args":disk}),
             json!({"op":"export","args":args}),
         ];
         let mut result = exchange(false, &lines).pop().unwrap()["result"].take();
+        assert_eq!(std::fs::read(&path).unwrap(), expected);
         let data = result
             .as_object_mut()
             .unwrap()
@@ -60,21 +88,32 @@ fn returns_the_export_bytes_in_both_transports() {
 fn rejects_invalid_export_modes_and_stale_revisions() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("conflict.glb");
+    let source = dir.path().join("existing.json");
+    std::fs::write(&source, b"preserved").unwrap();
     let invalid = [
         json!({}),
         json!({"format":"stl"}),
         json!({"format":42}),
         json!({"format":null}),
         json!({"path":path,"format":"glb"}),
+        json!({"path":source,"standard":true}),
+        json!({"format":"json","standard":false}),
+        json!({"format":"glb","standard":null}),
+        json!({"format":"glb","standard":"true"}),
     ];
+    let stale = 2 + invalid.len();
     let mut requests = vec![hello(), ready(), call(1, "put", part_args())];
     for (i, args) in invalid.into_iter().enumerate() {
         requests.push(call(i as u32 + 2, "export", args));
     }
-    requests.push(call(9, "export", json!({"format":"glb","ifRevision":0})));
-    requests.push(call(10, "inspect", json!({})));
+    requests.push(call(
+        stale as u32,
+        "export",
+        json!({"format":"glb","ifRevision":0}),
+    ));
+    requests.push(call(stale as u32 + 1, "inspect", json!({})));
     let replies = exchange(true, &requests);
-    for reply in &replies[2..7] {
+    for reply in &replies[2..stale] {
         assert_eq!(reply["result"]["isError"], true);
         assert_eq!(
             reply["result"]["structuredContent"]["error"]["code"],
@@ -82,9 +121,49 @@ fn rejects_invalid_export_modes_and_stale_revisions() {
         );
     }
     assert_eq!(
-        replies[7]["result"]["structuredContent"]["error"]["code"],
+        replies[stale]["result"]["structuredContent"]["error"]["code"],
         "revision_conflict"
     );
-    assert_eq!(replies[8]["result"]["structuredContent"]["revision"], 1);
+    assert_eq!(
+        replies[stale + 1]["result"]["structuredContent"]["revision"],
+        1
+    );
     assert!(!path.exists());
+    assert_eq!(std::fs::read(source).unwrap(), b"preserved");
+}
+
+#[test]
+fn schema_describes_the_standard_glb_option() {
+    let replies = exchange(true, &[hello(), ready(), method(1, "tools/list")]);
+    let tools = replies[1]["result"]["tools"].as_array().unwrap();
+    let export = tools.iter().find(|tool| tool["name"] == "export").unwrap();
+    let schema = &export["inputSchema"];
+    assert_eq!(schema["properties"]["standard"]["type"], "boolean");
+    assert_eq!(schema["if"]["required"], json!(["standard"]));
+    assert_eq!(schema["then"]["properties"]["format"]["const"], "glb");
+    assert_eq!(schema["then"]["properties"]["path"]["pattern"], r"\.glb$");
+}
+
+#[test]
+fn disk_summary_counts_packed_geometry_without_mutating_source() {
+    let dir = tempfile::tempdir().unwrap();
+    let part = json!({"name":"plane","shape":{"type":"mesh",
+        "positions":[[0,0,0],[1,0,0],[0,1,0],[0,0,0]],"indices":[0,1,2,3,1,2]}});
+    let path = |file: &str| dir.path().join(file);
+    let results = exchange(
+        false,
+        &[
+            json!({"op":"put","args":{"part":part}}),
+            json!({"op":"export","args":{"path":path("packed.glb")}}),
+            json!({"op":"export","args":{"path":path("standard.glb"),"standard":true}}),
+            json!({"op":"export","args":{"path":path("editable.json")}}),
+            json!({"op":"inspect"}),
+        ],
+    );
+    for (reply, (triangles, vertices)) in results[1..].iter().zip([(1, 3), (2, 4), (2, 4), (2, 4)])
+    {
+        assert_eq!(reply["result"]["revision"], 1);
+        assert_eq!(reply["result"]["triangles"], triangles);
+        assert_eq!(reply["result"]["vertices"], vertices);
+    }
 }

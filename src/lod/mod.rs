@@ -8,7 +8,6 @@ mod retopo;
 mod rings;
 mod search;
 mod stations;
-mod textures;
 
 pub use cli::run;
 use feta::model::{Mesh, Scene, Shape};

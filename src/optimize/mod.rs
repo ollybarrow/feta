@@ -185,8 +185,8 @@ fn optimize(
 }
 
 /// Compress a freshly tessellated level without a temporary source GLB.
-pub fn pack_level(meshes: &[&crate::model::Mesh]) -> Result<(Vec<u8>, usize, usize), Fault> {
-    let input = Document::from_bytes(crate::glb::encode(meshes)?)?;
+pub(crate) fn pack_glb(raw: Vec<u8>) -> Result<(Vec<u8>, usize, usize), Fault> {
+    let input = Document::from_bytes(raw)?;
     let (bytes, _, after) = optimize(&input, true, &HashSet::new(), true)?;
     Ok((bytes, after.triangles, after.vertices))
 }

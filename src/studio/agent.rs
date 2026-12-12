@@ -104,6 +104,9 @@ impl Task<'_> {
             writeln!(prompt, "{}", self.instructions)?;
             if !reviewer {
                 writeln!(prompt, "{}", prompts::NATIVE_TOOLS)?;
+                if opts.blender.is_some() {
+                    writeln!(prompt, "For this external renderer, use `feta build scene.json --standard -o check.glb` for scratch builds and include --standard in REBUILD.md so it recreates the delivered file.")?;
+                }
             }
             if opts.style_reference.is_some() {
                 writeln!(prompt, "{}", prompts::STYLE_AUTHOR)?;

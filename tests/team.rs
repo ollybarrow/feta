@@ -30,6 +30,11 @@ fn main() {
 }
 "#;
 
+fn success(out: Output) {
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{stderr}");
+}
+
 fn worker(dir: &Path) -> PathBuf {
     let exe = dir.join(format!("relay{}", std::env::consts::EXE_SUFFIX));
     if !exe.exists() {
@@ -41,11 +46,7 @@ fn worker(dir: &Path) -> PathBuf {
             .arg(&exe)
             .output()
             .unwrap();
-        assert!(
-            result.status.success(),
-            "{}",
-            String::from_utf8_lossy(&result.stderr)
-        );
+        success(result);
     }
     exe
 }
@@ -138,12 +139,7 @@ fn read_json(path: PathBuf) -> Value {
 #[test]
 fn parallel_workers_publish_one_editable_model_in_plan_order() {
     let tmp = tempfile::tempdir().unwrap();
-    let output = build_with_workers(tmp.path(), false);
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
+    success(build_with_workers(tmp.path(), false));
     let dir = tmp.path().join("deliverable");
     let plan = read_json(dir.join("plan.json"));
     let scene = read_json(dir.join("scene.json"));
@@ -158,19 +154,22 @@ fn parallel_workers_publish_one_editable_model_in_plan_order() {
             serde_json::from_value(read_json(dir.join(format!("jobs/{id}.json")))).unwrap();
         assert_eq!(job.parts.len(), 1);
     }
-    let rebuild = Command::new(env!("CARGO_BIN_EXE_feta"))
-        .current_dir(&dir)
-        .args(["build", "scene.json", "-o", "rebuilt.glb"])
-        .output()
-        .unwrap();
-    assert!(
-        rebuild.status.success(),
-        "{}",
-        String::from_utf8_lossy(&rebuild.stderr)
-    );
     let glb = fs::read(dir.join("model.glb")).unwrap();
     assert!(glb.starts_with(b"glTF"));
-    assert_eq!(glb, fs::read(dir.join("rebuilt.glb")).unwrap());
+    let n = u32::from_le_bytes(glb[12..16].try_into().unwrap()) as usize;
+    let doc: Value = serde_json::from_slice(&glb[20..20 + n]).unwrap();
+    let required = doc["extensionsRequired"].as_array().unwrap();
+    assert!(required.iter().any(|e| e == "EXT_meshopt_compression"));
+    for (cmd, source) in [("build", "scene.json"), ("assemble", ".")] {
+        let file = format!("{cmd}.glb");
+        let rebuilt = Command::new(env!("CARGO_BIN_EXE_feta"))
+            .current_dir(&dir)
+            .args([cmd, source, "-o", &file])
+            .output()
+            .unwrap();
+        success(rebuilt);
+        assert_eq!(glb, fs::read(dir.join(file)).unwrap());
+    }
     let mut image = png::Decoder::new(fs::File::open(dir.join("preview.png")).unwrap())
         .read_info()
         .unwrap();

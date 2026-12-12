@@ -43,22 +43,26 @@ pub fn write_new(
 }
 
 enum Format {
-    Glb,
+    Packed,
+    Standard,
     Json,
 }
 
 impl Format {
-    fn parse(extension: &str) -> Option<Self> {
-        match extension {
-            "glb" => Some(Self::Glb),
-            "json" => Some(Self::Json),
-            _ => None,
+    fn parse(extension: &str, standard: Option<bool>) -> Result<Self, Fault> {
+        match (extension, standard) {
+            ("glb", Some(true)) => Ok(Self::Standard),
+            ("glb", _) => Ok(Self::Packed),
+            ("json", None) => Ok(Self::Json),
+            ("json", _) => Err("standard is only valid for GLB exports".into()),
+            _ => Err("export format must be glb or json".into()),
         }
     }
 
     fn encode(&self, s: &Session) -> Result<Vec<u8>, Fault> {
         match self {
-            Self::Glb => Ok(glb::encode(&s.meshes())?),
+            Self::Standard => Ok(glb::standard(&s.meshes())?),
+            Self::Packed => Ok(glb::packed(&s.meshes())?),
             Self::Json => {
                 let mut bytes = serde_json::to_vec_pretty(&s.scene())?;
                 bytes.push(b'\n');
@@ -68,10 +72,12 @@ impl Format {
     }
 }
 
-pub(super) fn inline(s: &Session, format: &str) -> Result<Value, Fault> {
-    let format = Format::parse(format).ok_or("export format must be glb or json")?;
+pub(super) fn inline(s: &Session, format: &str, standard: Option<bool>) -> Result<Value, Fault> {
+    let format = Format::parse(format, standard)?;
+    // Keep both GLBs addressable as distinct resources on the same revision.
     let (filename, mime) = match format {
-        Format::Glb => ("model.glb", "model/gltf-binary"),
+        Format::Standard => ("model-standard.glb", "model/gltf-binary"),
+        Format::Packed => ("model.glb", "model/gltf-binary"),
         Format::Json => ("model.json", "application/json"),
     };
     let data = format.encode(s)?;
@@ -82,13 +88,30 @@ pub(super) fn inline(s: &Session, format: &str) -> Result<Value, Fault> {
     Ok(artifact)
 }
 
+/// Export the full-detail Packed GLB or editable JSON according to the extension.
 pub fn export(s: &Session, path: &str) -> Result<Value, Fault> {
-    let format = extension(path)
-        .and_then(Format::parse)
-        .ok_or("export path must end in .glb or .json")?;
-    let data = format.encode(s)?;
-    atomic_write(path, &data)?;
+    save(s, path, None)
+}
+
+/// Export an uncompressed GLB for viewers without meshopt support.
+pub fn export_standard(s: &Session, path: &str) -> Result<Value, Fault> {
+    save(s, path, Some(true))
+}
+
+pub(super) fn save(s: &Session, path: &str, standard: Option<bool>) -> Result<Value, Fault> {
+    let ext = extension(path).ok_or("export path must end in .glb or .json")?;
+    let format = Format::parse(ext, standard)?;
     let mut out = s.summary();
+    let data = match format {
+        Format::Packed => {
+            let (data, triangles, vertices) = glb::packed_with_counts(&s.meshes())?;
+            out["triangles"] = json!(triangles);
+            out["vertices"] = json!(vertices);
+            data
+        }
+        _ => format.encode(s)?,
+    };
+    atomic_write(path, &data)?;
     out["path"] = json!(path);
     out["bytes"] = json!(data.len());
     Ok(out)

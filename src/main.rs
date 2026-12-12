@@ -14,7 +14,7 @@ use std::{
     path::Path,
 };
 
-const USAGE: &str = "feta studio BRIEF -o NEW_DIR [--parallel 2..4] [--reference IMAGE]... [--style IMAGE] [--research | --blender PATH] | lod SCENE.json --triangles N --bytes N [--levels 1..4] [--bake-size N] [--audit PLAN.json] -o DIR | optimize MODEL.glb [--meshopt [--keep-positions NAME]...] -o NEW.glb | simplify SCENE.json --chord-mm NUMBER [--keep NAME]... -o NEW.json | audit MODEL.glb PLAN.json | render MODEL.glb -o DIR [--camera FILE] | project SCENE.json PLAN.json -o RESULT.json | team BRIEF -o NEW_DIR [-- WORKER ARG...] | assemble TEAM_DIR -o FILE.glb|FILE.png | build SCENE.json -o MODEL.glb | inspect SCENE.json | preview SCENE.json -o VIEW.png | schema | serve | mcp | version";
+const USAGE: &str = "feta studio BRIEF -o NEW_DIR [--parallel 2..4] [--reference IMAGE]... [--style IMAGE] [--research | --blender PATH] | lod SCENE.json --triangles N --bytes N [--levels 1..4] [--bake-size N] [--audit PLAN.json] -o DIR | optimize MODEL.glb [--meshopt [--keep-positions NAME]...] -o NEW.glb | simplify SCENE.json --chord-mm NUMBER [--keep NAME]... -o NEW.json | audit MODEL.glb PLAN.json | render MODEL.glb -o DIR [--camera FILE] | project SCENE.json PLAN.json -o RESULT.json | team BRIEF -o NEW_DIR [-- WORKER ARG...] | assemble TEAM_DIR -o FILE.glb|FILE.png | build SCENE.json [--standard] -o MODEL.glb | inspect SCENE.json | preview SCENE.json -o VIEW.png | schema | serve | mcp | version";
 
 fn run(args: &[String]) -> Result<(), Fault> {
     let result: Value = match args {
@@ -57,6 +57,11 @@ fn run(args: &[String]) -> Result<(), Fault> {
         }
         [cmd, path] if cmd == "inspect" => {
             operations::read_scene(Path::new(path))?.inspect(None)?
+        }
+        [cmd, path, mode, flag, output]
+            if cmd == "build" && mode == "--standard" && flag == "-o" =>
+        {
+            operations::export_standard(&operations::read_scene(Path::new(path))?, output)?
         }
         [cmd, path, flag, output] if flag == "-o" && cmd == "build" => {
             operations::export(&operations::read_scene(Path::new(path))?, output)?

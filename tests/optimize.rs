@@ -109,7 +109,7 @@ fn check_faces(doc: &Value, bin: &[u8]) {
 fn cleans_static_triangles_and_roundtrips_both_encodings() {
     let temp = tempfile::tempdir().unwrap();
     let dir = temp.path();
-    let source = glb::encode(&[&dirty_mesh()]).unwrap();
+    let source = glb::standard(&[&dirty_mesh()]).unwrap();
     fs::write(dir.join("in.glb"), &source).unwrap();
     for packed in [false, true] {
         let out = if packed { "packed.glb" } else { "clean.glb" };
@@ -155,7 +155,7 @@ fn refuses_overwrites_unsupported_attributes_and_empty_results() {
     let temp = tempfile::tempdir().unwrap();
     let dir = temp.path();
     let mut mesh = dirty_mesh();
-    let source = glb::encode(&[&mesh]).unwrap();
+    let source = glb::standard(&[&mesh]).unwrap();
     fs::write(dir.join("keep.glb"), b"existing").unwrap();
     let reject = |input: &[u8], output: &str| {
         fs::write(dir.join("in.glb"), input).unwrap();
@@ -175,7 +175,7 @@ fn refuses_overwrites_unsupported_attributes_and_empty_results() {
     custom[i..i + 10].copy_from_slice(b"_CUSTOM_UV");
     reject(&custom, "new.glb");
     mesh.indices = vec![0, 6, 1];
-    reject(&glb::encode(&[&mesh]).unwrap(), "new.glb");
+    reject(&glb::standard(&[&mesh]).unwrap(), "new.glb");
 }
 
 #[test]
@@ -186,7 +186,7 @@ fn packed_parts_share_materials_without_collapsing_thin_faces() {
     thin.name = "trim".into();
     thin.positions[2][1] = 2.000001;
     thin.indices = vec![0, 1, 2];
-    let bytes = glb::encode(&[&dirty_mesh(), &thin]).unwrap();
+    let bytes = glb::standard(&[&dirty_mesh(), &thin]).unwrap();
     fs::write(dir.join("in.glb"), bytes).unwrap();
     let report = report(dir, "out.glb", true);
     assert_eq!(report["materials_before"], 2);

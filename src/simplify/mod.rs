@@ -93,7 +93,7 @@ pub fn run(args: &[String]) -> Result<Value, Fault> {
     }
     let mut output = Session::default();
     output.load(scene)?;
-    feta::glb::encode(&output.meshes())?;
+    feta::glb::standard(&output.meshes())?;
     operations::write_new(opts.output, &bytes, |_| Ok(()))?;
     let info = output.summary();
     Ok(json!({

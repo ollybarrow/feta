@@ -59,7 +59,7 @@ fn keep_positions_is_selective_and_refuses_typos() {
         ..Default::default()
     };
     let mut source = tempfile::NamedTempFile::new().unwrap();
-    let input = crate::glb::encode(&[&mesh("decal"), &mesh("panel")]).unwrap();
+    let input = crate::glb::standard(&[&mesh("decal"), &mesh("panel")]).unwrap();
     source.write_all(&input).unwrap();
     let doc = Document::open(source.path()).unwrap();
     assert!(optimize(&doc, true, &HashSet::from(["missing"]), false).is_err());

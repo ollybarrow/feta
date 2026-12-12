@@ -159,10 +159,9 @@ fn one_command_revises_and_reviews_the_rebuilt_glb_before_publishing() {
     }
     let dir = r.dir();
     assert_eq!(r.status()["status"], "accepted");
-    assert_eq!(
-        fs::read(dir.join("rounds/02/model.glb")).unwrap(),
-        fs::read(dir.join("model.glb")).unwrap()
-    );
+    let model = fs::read(dir.join("model.glb")).unwrap();
+    assert!(!artifacts::is_packed(&model), "explicit external renderer");
+    assert_eq!(fs::read(dir.join("rounds/02/model.glb")).unwrap(), model);
     assert!(dir.join("preview.png").is_file());
     assert!(dir.join("source/scene.json").is_file());
 }

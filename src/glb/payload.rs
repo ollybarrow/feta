@@ -1,5 +1,5 @@
 use super::{align4, document::*, MAX_LENGTH, TOO_LARGE};
-use crate::model::{surface, Mesh};
+use crate::model::{surface, Mesh, Surface};
 use std::collections::HashMap;
 
 pub(super) struct Payload<'a> {
@@ -129,8 +129,8 @@ impl<'a> Payload<'a> {
         Ok(Some(TextureRef { index }))
     }
 
-    pub fn material(&mut self, mesh: &'a Mesh) -> Result<usize, String> {
-        let [base, packed, normal] = mesh.surface.textures();
+    pub fn material(&mut self, mesh: &Mesh, material: &'a Surface) -> Result<usize, String> {
+        let [base, packed, normal] = material.textures();
         let base_color_texture = self.texture(base)?;
         let metallic_roughness_texture = self.texture(packed)?;
         let normal_texture = self.texture(normal)?;
@@ -139,18 +139,17 @@ impl<'a> Payload<'a> {
         self.doc.materials.push(Material {
             pbr_metallic_roughness: Pbr {
                 base_color_factor: mesh.color,
-                metallic_factor: mesh.surface.metallic,
-                roughness_factor: mesh.surface.roughness,
+                metallic_factor: material.metallic,
+                roughness_factor: material.roughness,
                 base_color_texture,
                 metallic_roughness_texture,
             },
-            alpha_mode: mesh
-                .surface
+            alpha_mode: material
                 .alpha_mode
                 .map(|mode| mode.gltf())
                 .or_else(|| (mesh.color[3] < 1.0 || vertex_alpha).then_some("BLEND")),
-            alpha_cutoff: mesh.surface.alpha_cutoff,
-            double_sided: mesh.surface.double_sided,
+            alpha_cutoff: material.alpha_cutoff,
+            double_sided: material.double_sided,
             normal_texture,
         });
         Ok(index)

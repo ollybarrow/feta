@@ -32,16 +32,16 @@ fn small_or_normal_assets_are_exact_and_shared_images_count_once() {
     for (w, h, normal) in [(64, 64, false), (129, 77, true)] {
         let original = fixture(w, h, 31);
         let text = STANDARD.encode(original.lossless().unwrap());
-        let mut meshes = vec![Mesh::default(); 2];
-        meshes[0].surface.base_color_png = Some(text.clone());
+        let mut surfaces = vec![Surface::default(); 2];
+        surfaces[0].base_color_png = Some(text.clone());
         if normal {
-            meshes[1].surface.normal_png = Some(text);
+            surfaces[1].normal_png = Some(text);
         } else {
-            meshes[1].surface.metallic_roughness_png = Some(text);
+            surfaces[1].metallic_roughness_png = Some(text);
         }
-        let size = compress(&mut meshes, 1).unwrap();
-        let t = meshes[0].surface.base_color_png.as_ref().unwrap();
-        let other = &meshes[1].surface;
+        let size = compress(&mut surfaces, 1).unwrap();
+        let t = surfaces[0].base_color_png.as_ref().unwrap();
+        let other = &surfaces[1];
         assert_eq!(
             other
                 .normal_png
@@ -59,14 +59,14 @@ fn small_or_normal_assets_are_exact_and_shared_images_count_once() {
 #[test]
 fn soft_budget_bounds_error_and_keeps_alpha_exact() {
     let original = fixture(127, 93, 77);
-    let mut meshes = [Mesh::default()];
-    meshes[0].surface.base_color_png = Some(STANDARD.encode(original.lossless().unwrap()));
-    let mut exact = meshes.clone();
+    let mut surfaces = [Surface::default()];
+    surfaces[0].base_color_png = Some(STANDARD.encode(original.lossless().unwrap()));
+    let mut exact = surfaces.clone();
     let size = compress(&mut exact, usize::MAX).unwrap();
-    let reduced = compress(&mut meshes, 1).unwrap();
+    let reduced = compress(&mut surfaces, 1).unwrap();
     assert!(reduced < size);
     let png = STANDARD
-        .decode(meshes[0].surface.base_color_png.as_ref().unwrap())
+        .decode(surfaces[0].base_color_png.as_ref().unwrap())
         .unwrap();
     let restored = Image::read(&png).unwrap().unwrap();
     assert_eq!(
@@ -80,12 +80,11 @@ fn soft_budget_bounds_error_and_keeps_alpha_exact() {
 
 #[test]
 fn errors_do_not_mutate_maps() {
-    let mut meshes = [Mesh::default()];
-    meshes[0].surface.base_color_png =
-        Some(STANDARD.encode(fixture(128, 80, 7).lossless().unwrap()));
-    meshes[0].surface.normal_png = Some(String::from("broken"));
-    let old = meshes[0].surface.clone();
-    assert!(compress(&mut meshes, 1).is_err());
-    assert_eq!(meshes[0].surface, old);
+    let mut surfaces = [Surface::default()];
+    surfaces[0].base_color_png = Some(STANDARD.encode(fixture(128, 80, 7).lossless().unwrap()));
+    surfaces[0].normal_png = Some(String::from("broken"));
+    let old = surfaces[0].clone();
+    assert!(compress(&mut surfaces, 1).is_err());
+    assert_eq!(surfaces[0], old);
     assert_eq!(compress(&mut [], 100).unwrap(), 0);
 }

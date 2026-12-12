@@ -1,5 +1,13 @@
 use std::{fs, process::Command};
 
+pub(super) fn is_packed(bytes: &[u8]) -> bool {
+    let n = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
+    let doc: serde_json::Value = serde_json::from_slice(&bytes[20..20 + n]).unwrap();
+    doc["extensionsRequired"]
+        .as_array()
+        .is_some_and(|r| r.iter().any(|e| e == "EXT_meshopt_compression"))
+}
+
 #[test]
 fn default_studio_compiles_and_renders_the_editable_scene_each_round() {
     let run = super::run("native");
@@ -24,10 +32,9 @@ fn default_studio_compiles_and_renders_the_editable_scene_each_round() {
             "{}",
             String::from_utf8_lossy(&output.stderr)
         );
-        assert_eq!(
-            fs::read(&rebuild).unwrap(),
-            fs::read(dir.join("model.glb")).unwrap()
-        );
+        let model = fs::read(dir.join("model.glb")).unwrap();
+        assert!(is_packed(&model), "expected Packed in native round {round}");
+        assert_eq!(fs::read(&rebuild).unwrap(), model);
         let image = fs::File::open(dir.join("views/hero.png")).unwrap();
         let decoded = png::Decoder::new(image).read_info().unwrap();
         assert!(decoded.info().width >= 384);

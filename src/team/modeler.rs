@@ -50,6 +50,8 @@ fn validate(job: &Job, response: &Value) -> Result<(Vec<u8>, Session), Fault> {
         .map_err(|e| format!("worker {} returned an invalid scene: {e}", job.id))?;
     let bytes = source_bytes(&scene)?.ok_or("component scene exceeds 8 MiB")?;
     let session = Assembly::prepare(&job.id, scene)?;
+    // Keep invalid geometry or artwork within this job's retry loop.
+    feta::glb::packed(&session.meshes()).map_err(|e| format!("worker {}: {e}", job.id))?;
     Ok((bytes, session))
 }
 
@@ -111,4 +113,22 @@ pub(super) fn run(
         correct(&mut task, error, previous);
     }
     unreachable!()
+}
+
+#[test]
+fn packing_failures_are_returned_to_the_responsible_worker() {
+    let job = Job {
+        id: "trim".into(),
+        brief: "Label".into(),
+    };
+    let scene = json!({"version":1,"name":"Label","parts":[{
+        "name":"mark","material":{"base_color_png":"YWJj"},
+        "shape":{"type":"mesh","positions":[[0,0,0],[1,0,0],[0,1,0]],
+        "texcoords":[[0,0],[1,0],[0,1]],"indices":[0,1,2]}
+    }]});
+    let Err(error) = validate(&job, &scene) else {
+        panic!("accepted invalid texture");
+    };
+    assert!(error.message.contains("trim"));
+    assert!(error.message.contains("invalid embedded PNG"));
 }

@@ -3,8 +3,8 @@ mod palette;
 #[cfg(test)]
 mod tests;
 
+use crate::model::Surface;
 use base64::{engine::general_purpose::STANDARD, Engine};
-use feta::model::Mesh;
 use png::{BitDepth, ColorType, Compression, Decoder, Encoder, FilterType, Transformations};
 use std::collections::{BTreeMap, HashSet};
 
@@ -22,7 +22,7 @@ impl Image {
         let mut reader = decoder.read_info().map_err(|e| e.to_string())?;
         let info = reader.info();
         if info.width > 2048 || info.height > 2048 || info.animation_control.is_some() {
-            return Err("Unsupported LOD texture size or animation".into());
+            return Err("unsupported texture size or animation".into());
         }
         if info.bit_depth == BitDepth::Sixteen {
             return Ok(None);
@@ -65,7 +65,11 @@ impl Asset {
             return Ok(());
         }
         // Every trial reads the source to prevent cumulative color drift.
-        let bytes = STANDARD.decode(src).map_err(|e| e.to_string())?;
+        let bytes = if step == 1 {
+            crate::model::surface::decode_png(src)?
+        } else {
+            STANDARD.decode(src).map_err(|e| e.to_string())?
+        };
         if step == 1 {
             self.current = bytes.clone();
         }
@@ -90,10 +94,9 @@ impl Asset {
 
 /// Return the byte sum of unique PNGs, using the same deduplication as the
 /// GLB writer. A soft budget never forces a change to texture dimensions.
-pub(super) fn compress(meshes: &mut [Mesh], budget: usize) -> Result<usize, String> {
+pub(super) fn compress(surfaces: &mut [Surface], budget: usize) -> Result<usize, String> {
     let mut assets = BTreeMap::new();
-    for mesh in meshes.iter() {
-        let s = &mesh.surface;
+    for s in surfaces.iter() {
         for (slot, img) in [&s.base_color_png, &s.metallic_roughness_png, &s.normal_png]
             .into_iter()
             .enumerate()
@@ -123,8 +126,7 @@ pub(super) fn compress(meshes: &mut [Mesh], budget: usize) -> Result<usize, Stri
             break;
         }
     }
-    for mesh in meshes {
-        let s = &mut mesh.surface;
+    for s in surfaces {
         for src in [
             &mut s.base_color_png,
             &mut s.metallic_roughness_png,

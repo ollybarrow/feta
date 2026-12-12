@@ -4,6 +4,8 @@
 
 Feta is a local 3D modeler for AI agents. Your agent interprets the prompt and authors a scene with named, editable parts. Feta generates the geometry, renders a PNG on the CPU, and exports a colored GLB. One Rust executable provides a CLI, a persistent JSON Lines session and an MCP stdio server.
 
+**Packed is the default GLB export.** A normal build keeps the authored detail and compresses the file. Try the [Meridian 650 motorcycle](benchmarks/meridian-650/). From a clean checkout, run `sh benchmarks/meridian-650/run.sh` to reproduce the reviewed 581,366-triangle GLB and verify the result without a model service.
+
 Try the [Il-76 cargo aircraft benchmark](benchmarks/il76/) to run a full agent team from the original brief and two images. From a clone with Rust, Python 3 and a signed-in Codex CLI, run `sh benchmarks/il76/run.sh`. It uses public specification search and verifies the resulting GLB against the editable source.
 
 ## Make your first model from a prompt
@@ -21,7 +23,7 @@ cargo build --release --locked
 FETA="$PWD/target/release/feta"
 ```
 
-To skip compilation, download and extract a release for your platform. On macOS and Linux, set `FETA` to the extracted program's absolute path, such as `FETA="$PWD/feta"` in the extraction directory. On Windows, the program is `feta.exe`. The shell examples below use POSIX syntax.
+Build this checkout for Packed exports and the current Studio commands. Older releases, including v0.1.0, predate them. To use a published version, download and extract the appropriate archive. On macOS and Linux, set `FETA` to the extracted program's absolute path, such as `FETA="$PWD/feta"` in the extraction directory. On Windows, the program is `feta.exe`. The shell examples below use POSIX syntax.
 
 [Linux x86-64](https://github.com/ollybarrow/feta/releases/latest/download/feta-linux-x86_64.tar.gz) · [macOS Apple Silicon](https://github.com/ollybarrow/feta/releases/latest/download/feta-macos-arm64.tar.gz) · [macOS Intel](https://github.com/ollybarrow/feta/releases/latest/download/feta-macos-x86_64.tar.gz) · [Windows x86-64](https://github.com/ollybarrow/feta/releases/latest/download/feta-windows-x86_64.zip) · [SHA-256 checksums](https://github.com/ollybarrow/feta/releases/latest/download/SHA256SUMS)
 
@@ -145,6 +147,18 @@ Per-part checks also accept a sorted list of targets with one entry per expected
 
 The Rust inspector reads indexed triangle positions in the active scene, including node transforms. It ignores unused vertices and degenerate triangles. Checks measure world-aligned bounds. A single mesh containing many repeated shapes still counts as one node. Model one visible primary mesh per measured item, with separate names for its trim. The visual review remains essential for shape, orientation, contact quality and attachments. A passing plan can still contain a mistaken estimate.
 
+## Choose an export format
+
+| Use | Command |
+| --- | --- |
+| Packed, the native default | `feta build scene.json -o model.glb` |
+| Standard, for core glTF 2.0 viewers | `feta build scene.json --standard -o standard.glb` |
+| Editable source | `feta build scene.json -o copy.json` |
+
+Packed keeps the original surface sampling and all named nodes. It repacks PNGs without reducing pixel precision, reuses identical streams, combines equivalent material definitions, removes unused UVs and cleans redundant geometry. Quantized attributes can change the surface slightly. The GLB requires `EXT_meshopt_compression` and typically `KHR_mesh_quantization`. Inspect the delivered file using `feta render` and `feta audit`. Use Standard for the original float attributes, viewers lacking those extensions and tools that need uncompressed input.
+
+Native Studio, team assembly, MCP and JSON Lines use the same Packed path. Studio's explicit `--blender` mode writes Standard so the external renderer can inspect the actual deliverable. In Rust, `feta::glb::encode` and `feta::glb::packed` use Packed. Choose `feta::glb::standard` for the core encoder. GLB file summaries count the written geometry after cleanup. Inspecting the editable scene reports the source counts.
+
 ## Make a smaller GLB
 
 Use the current checkout's release build. These commands run locally in Rust without Blender, Node or an agent service. Keep your original scene and full-resolution GLB.
@@ -173,7 +187,7 @@ feta render levels/lod0.glb --camera camera.json -o lod0-views
 FETA="$PWD/target/release/feta"
 mkdir -p out
 "$FETA" simplify examples/cart.json --chord-mm 1 -o out/light.json
-"$FETA" build out/light.json -o out/raw.glb
+"$FETA" build out/light.json --standard -o out/raw.glb
 "$FETA" optimize out/raw.glb -o out/clean.glb
 "$FETA" optimize out/raw.glb --meshopt -o out/packed.glb
 "$FETA" audit out/packed.glb examples/cart-measurements.json
@@ -184,7 +198,7 @@ mkdir -p out
 - **Mesh cleanup** — `optimize` works on an existing static GLB. It welds identical vertex records within a primitive, discards unused vertices and zero-area triangles, merges identical material definitions and repacks the buffers. It preserves named parts, UV seams, hard normals and opposite faces. Blended layers retain order and multiplicity. Other primitives also get duplicate-face removal and vertex-cache optimization. This does not fill holes, repair disconnected parts or guarantee a watertight mesh.
 - **Smaller downloads** — Add `--meshopt` for a delivery copy with quantized attributes and compressed geometry. This mode discards unreferenced UV channels and keeps embedded image bytes. Use `--keep-positions NAME` for full-precision coordinates on a named mesh or node that would otherwise be quantized. Repeat the flag for additional parts. Viewers need `EXT_meshopt_compression` and usually `KHR_mesh_quantization`. Keep the standard GLB for other viewers. Small or texture-heavy models may see little benefit.
 
-Skip `simplify` and pass the original GLB directly to `optimize` when you want to retain the full surface detail. Use a core glTF 2.0 GLB with static triangles and embedded buffer-view images. Skins, animations, morph targets, sparse accessors and extension-bearing input are unsupported. Feta can render and audit its own packed output. Its reader handles the meshopt stream modes and strides Feta emits, including unfiltered vertex and triangle streams. It does not implement every third-party meshopt filter.
+For full detail, use the default `build` directly. Only run `optimize` on a Standard or other uncompressed input. To change packing options, rebuild from the editable scene with `--standard` first. Use a core glTF 2.0 GLB with static triangles and embedded buffer-view images. Skins, animations, morph targets, sparse accessors and extension-bearing input are unsupported. Feta can render and audit its own packed output. Its reader handles the meshopt stream modes and strides Feta emits, including unfiltered vertex and triangle streams. It does not implement every third-party meshopt filter.
 
 The codec and vertex-cache optimizer use [meshopt-rs](https://github.com/yzsolt/meshopt-rs), a Rust port of [meshoptimizer](https://github.com/zeux/meshoptimizer). See the [license notices](THIRD_PARTY.md).
 
@@ -235,6 +249,8 @@ target/release/feta render nacelle.glb -o nacelle-views --camera examples/nacell
 
 ### MCP
 
+In MCP and JSON Lines, `{"format":"glb"}` returns Packed bytes. Request `{"format":"glb","standard":true}` for the uncompressed copy. The same option works with a server-side GLB path. Omit it for JSON exports.
+
 Launch `feta mcp` as a stdio server through your MCP host. Substitute the absolute path of the built or extracted executable.
 
 ```json
@@ -281,7 +297,7 @@ cargo build --release --locked
 cargo run --release --locked --example benchmark -- target/release/feta
 ```
 
-The following measurements are from the Rust prototype on an Apple M5 Max, using the 38-part, 4,636-triangle submarine. That macOS arm64 Rust 1.100.1 build was 862,976 bytes and the earlier Go build was 3,053,234 bytes. Both columns use the same Rust benchmark client. Timings include the local round trip. Fresh processes used warm filesystem caches. Model inference time is outside these measurements.
+These historical timings predate Packed exports. The following measurements are from the Rust prototype on an Apple M5 Max, using the 38-part, 4,636-triangle submarine. That macOS arm64 Rust 1.100.1 build was 862,976 bytes and the earlier Go build was 3,053,234 bytes. Both columns use the same Rust benchmark client. Timings include the local round trip. Fresh processes used warm filesystem caches. Model inference time is outside these measurements.
 
 | Operation | Samples | Go median | Rust median | Rust p95 |
 | --- | ---: | ---: | ---: | ---: |
@@ -290,6 +306,6 @@ The following measurements are from the Rust prototype on an Apple M5 Max, using
 | Write the entire GLB from cached meshes | 100 | 0.284 ms | 0.234 ms | 0.434 ms |
 | Render and return a 384 × 384 isometric PNG | 50 | 5.69 ms | 2.36 ms | 2.49 ms |
 
-Existing Formtwig scene JSON works with Feta. The GLB exporter keeps the original `Formtwig` generator identifier for compatibility with viewers that check it.
+Existing Formtwig scene JSON works with Feta. The GLB generator identifier is `Feta`.
 
 [MIT license](LICENSE)

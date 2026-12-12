@@ -107,10 +107,10 @@ fn simultaneous_components_retry_locally_and_merge_in_survey_order() {
     assert_eq!(read(round.join("audit.json"))["pass"], true);
     assert_eq!(read(round.join("review.json"))["accept"], true);
     assert_eq!(read(out.join("status.json"))["round"], 1);
-    assert_eq!(
-        fs::read(out.join("model.glb")).unwrap(),
-        fs::read(round.join("model.glb")).unwrap()
-    );
+    let model = fs::read(out.join("model.glb")).unwrap();
+    assert_eq!(model, fs::read(round.join("model.glb")).unwrap());
+    let session = feta::operations::read_scene(&out.join("source/scene.json")).unwrap();
+    assert_eq!(model, feta::glb::packed(&session.meshes()).unwrap());
 }
 
 #[test]

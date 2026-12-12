@@ -95,3 +95,76 @@ fn wheel_audit_fails_on_a_misplaced_axle_even_when_count_and_floor_contact_pass(
         }
     }
 }
+
+#[test]
+fn build_keeps_full_detail_and_matches_the_rust_encoder_and_unreduced_lod() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let fixture = include_bytes!("../examples/submarine.json");
+    fs::write(dir.join("scene.json"), fixture).unwrap();
+    let scene = feta::operations::read_scene(&dir.join("scene.json")).unwrap();
+    let meshes = scene.meshes();
+    let source_triangles: usize = meshes.iter().map(|m| m.indices.len() / 3).sum();
+    let export = |args: &[&str]| {
+        let run = invoke(dir, args);
+        assert!(
+            run.status.success(),
+            "{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        serde_json::from_slice::<Value>(&run.stdout).unwrap()
+    };
+    let packed = export(&["build", "scene.json", "-o", "model.glb"]);
+    let standard = export(&["build", "scene.json", "--standard", "-o", "core.glb"]);
+    let read = |path: &str| fs::read(dir.join(path)).unwrap();
+    let header = |data: &[u8]| {
+        let n = u32::from_le_bytes(data[12..16].try_into().unwrap()) as usize;
+        serde_json::from_slice::<Value>(&data[20..20 + n]).unwrap()
+    };
+    let bytes = read("model.glb");
+    let core = read("core.glb");
+    assert_eq!(bytes, feta::glb::encode(&meshes).unwrap());
+    assert_eq!(core, feta::glb::standard(&meshes).unwrap());
+    assert!(header(&core).get("extensionsRequired").is_none());
+    let h = header(&bytes);
+    for ext in ["EXT_meshopt_compression", "KHR_mesh_quantization"] {
+        assert!(h["extensionsRequired"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e == ext));
+    }
+    assert!(bytes.len() < core.len());
+    for report in [packed, standard] {
+        assert_eq!(report["triangles"], source_triangles);
+        assert_eq!(report["parts"], meshes.len());
+    }
+    let lod = export(&[
+        "lod",
+        "scene.json",
+        "--triangles",
+        &source_triangles.to_string(),
+        "--bytes",
+        &bytes.len().to_string(),
+        "-o",
+        "levels",
+    ]);
+    assert_eq!(lod["levels"][0]["chord_mm"], 0.0);
+    assert_eq!(bytes, read("levels/lod0.glb"));
+    assert_eq!(read("scene.json"), fixture);
+    for bad in [
+        &["build", "scene.json", "--standard", "-o", "file.json"][..],
+        &[
+            "build",
+            "scene.json",
+            "--standard",
+            "--standard",
+            "-o",
+            "file.glb",
+        ],
+    ] {
+        assert!(!invoke(dir, bad).status.success());
+    }
+    assert!(!dir.join("file.json").exists());
+    assert!(!dir.join("file.glb").exists());
+}

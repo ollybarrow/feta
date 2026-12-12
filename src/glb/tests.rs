@@ -1,4 +1,4 @@
-use super::encode;
+use super::standard;
 use crate::model::Mesh;
 use serde_json::Value;
 
@@ -43,7 +43,7 @@ fn named_colored_meshes_with_aligned_binary() {
     let body = triangle("body");
     let mut eye = triangle("eye");
     eye.color[3] = 0.5;
-    let data = encode(&[&body, &eye]).unwrap();
+    let data = standard(&[&body, &eye]).unwrap();
     let (h, b) = chunks(&data);
     assert_eq!(h["scenes"][0]["nodes"], serde_json::json!([0, 1]));
     for (i, m) in [&body, &eye].into_iter().enumerate() {
@@ -84,7 +84,7 @@ fn wide_indices_avoid_reserved_restart_index() {
     mesh.positions.resize(65536, [0.; 3]);
     mesh.normals.resize(65536, [0., 1., 0.]);
     mesh.indices[2] = 65535;
-    let data = encode(&[&mesh]).unwrap();
+    let data = standard(&[&mesh]).unwrap();
     let (doc, bytes) = chunks(&data);
     assert_eq!(doc["accessors"][2]["componentType"], 5125);
     let offset = doc["bufferViews"][2]["byteOffset"].as_u64().unwrap() as usize;
@@ -102,11 +102,11 @@ fn malformed_geometry_is_rejected() {
         |m| m.normals[0] = [0.; 3],
         |m| m.color[1] = 2.,
     ];
-    assert!(encode(&[]).is_err());
+    assert!(standard(&[]).is_err());
     for mutate in mutations {
         let mut mesh = triangle("bad");
         mutate(&mut mesh);
-        assert!(encode(&[&mesh]).is_err());
+        assert!(standard(&[&mesh]).is_err());
     }
 }
 
@@ -132,7 +132,7 @@ fn portable_pbr_embeds_maps_and_preserves_vertex_attributes() {
     .unwrap();
     let mesh = generate(&part).unwrap();
     let (doc, bytes) = {
-        let data = encode(&[&mesh]).unwrap();
+        let data = standard(&[&mesh]).unwrap();
         let (doc, binary) = chunks(&data);
         (doc, binary.to_vec())
     };

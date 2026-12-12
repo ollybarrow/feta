@@ -25,7 +25,7 @@ pub(super) fn rebuild_notes(source: &Path) -> Result<(), Fault> {
     Ok(())
 }
 
-pub(super) fn build(source: &Path, round: &Path) -> Result<PathBuf, Fault> {
+pub(super) fn build(opts: &Options, source: &Path, round: &Path) -> Result<PathBuf, Fault> {
     let scene = round.join("scene.json");
     let canonical = regular(&source.join("scene.json"))?;
     let mut snapshot = File::create(&scene)?;
@@ -40,7 +40,14 @@ pub(super) fn build(source: &Path, round: &Path) -> Result<PathBuf, Fault> {
         return Err("editable scene has no parts".into());
     }
     let model = round.join("model.glb");
-    fs::write(&model, glb::encode(&meshes)?)?;
+    // Audit, render and publish the same bytes. The explicit external
+    // renderer needs a standard GLB it can import without a meshopt decoder.
+    let bytes = if opts.blender.is_some() {
+        glb::standard(&meshes)?
+    } else {
+        glb::packed(&meshes)?
+    };
+    fs::write(&model, bytes)?;
     Ok(model)
 }
 

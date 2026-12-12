@@ -47,7 +47,7 @@ pub(super) fn run(opts: &Options, source: &Path, rounds: &Path) -> Result<Base, 
 }
 
 pub(super) fn capture(opts: &Options, source: &Path, dir: &Path) -> Result<Base, Fault> {
-    let base = artifacts::build(source, dir)?;
+    let base = artifacts::build(opts, source, dir)?;
     let registration = FrozenRegistration::capture(source, dir, &opts.references)?;
     let focals = FrozenFocals::capture(source, dir)?;
     let mut views = artifacts::render(
@@ -76,7 +76,7 @@ impl Base {
         dir: &Path,
         rejected: &[PathBuf],
     ) -> Result<(), Fault> {
-        let candidate = artifacts::build(source, dir)?;
+        let candidate = artifacts::build(opts, source, dir)?;
         for earlier in rejected {
             if super::checkpoints::identical(&candidate, earlier)? {
                 return Err("scene.json produced the same GLB as a rejected round; revise the editable geometry or materials and regenerate scene.json".into());

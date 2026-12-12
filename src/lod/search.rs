@@ -1,11 +1,10 @@
 //! Search from the master every time. Byte cost includes JSON, PNGs and padding.
-use super::{bake_selected, generate, textures};
+use super::{bake_selected, generate};
 use feta::{
     audit::{Plan, Report},
-    inspect,
+    glb, inspect,
     model::{Mesh, Scene},
     operations::Fault,
-    optimize,
 };
 use std::{fs, path::Path};
 
@@ -42,17 +41,17 @@ impl Source<'_> {
         let baked = bake_selected(self.high, &mut low, self.bake_size);
         // Try lossless PNGs first. Only allow a palette approximation if
         // the measured packed size actually requires it.
-        let pack = |parts: &[Mesh]| optimize::pack_level(&parts.iter().collect::<Vec<_>>());
-        let mut textures = textures::compress(&mut low, usize::MAX)?;
-        let (mut file, triangles, vertices) = pack(&low)?;
+        let parts = low.iter().collect::<Vec<_>>();
+        let (mut file, triangles, vertices, mut textures) =
+            glb::pack_with_texture_budget(&parts, usize::MAX)?;
         let mut palette = false;
         if file.len() > self.bytes && textures > 0 {
             let available = self
                 .bytes
                 .saturating_sub(file.len().saturating_sub(textures) + 128);
-            let reduced = textures::compress(&mut low, available)?;
+            let (candidate, _, _, reduced) = glb::pack_with_texture_budget(&parts, available)?;
             if reduced < textures {
-                file = pack(&low)?.0;
+                file = candidate;
                 textures = reduced;
                 palette = true;
             }

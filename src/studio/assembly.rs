@@ -44,8 +44,8 @@ impl Component {
         }
         let bytes = serde_json::to_vec(&scene.parts)?.len();
         let meshes = session.meshes();
-        // The exporter also checks embedded images. Retry this job on a bad texture.
-        feta::glb::encode(&meshes)?;
+        // Exercise the same exporter as the joined model so a failed part is retried here.
+        feta::glb::packed(&meshes)?;
         let vertices = meshes.iter().map(|m| m.positions.len()).sum();
         Ok(Self {
             scene,
@@ -127,6 +127,8 @@ feta build scene.json -o rebuilt.glb
 feta audit rebuilt.glb .studio-inputs/measurements.json
 feta render rebuilt.glb -o rebuilt-views
 ```
+
+The default GLB uses meshopt compression. If a viewer lacks support, use `feta build scene.json --standard -o standard.glb` for a separate compatible copy.
 
 The editable scene.json contains all geometry and surface maps. Use it for the final revision. The components folder contains each modeler's input to the first assembly in team.json order. Later integration repairs may change the combined scene directly. Keep edits in the canonical scene when regenerating a component. If present, pass --camera camera.json to render for the artist's orientation.
 "#;

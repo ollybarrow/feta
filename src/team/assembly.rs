@@ -90,9 +90,13 @@ impl Assembly {
 
     pub(super) fn write(&self, output: &Path) -> Result<Value, Fault> {
         let meshes: Vec<_> = self.components.values().flat_map(Session::meshes).collect();
-        let bytes = match output.extension().and_then(|v| v.to_str()) {
-            Some("glb") => glb::encode(&meshes)?,
-            Some("png") => preview::png(&meshes, "iso", 384)?,
+        let (bytes, triangles, vertices) = match output.extension().and_then(|v| v.to_str()) {
+            Some("glb") => glb::packed_with_counts(&meshes)?,
+            Some("png") => (
+                preview::png(&meshes, "iso", 384)?,
+                meshes.iter().map(|m| m.indices.len() / 3).sum(),
+                self.vertices,
+            ),
             _ => return Err("assembly output must end in .glb or .png".into()),
         };
         let parent = output
@@ -104,7 +108,7 @@ impl Assembly {
         temp.persist(output).map_err(|e| e.error)?;
         Ok(
             json!({"name": self.name, "jobs": self.components.len(), "parts": self.parts,
-            "vertices": self.vertices, "path": output, "bytes": bytes.len()}),
+            "triangles": triangles, "vertices": vertices, "path": output, "bytes": bytes.len()}),
         )
     }
 }
@@ -145,4 +149,27 @@ pub fn assemble(project: &str, output: &str) -> Result<Value, Fault> {
         assembled.insert(index, session)?;
     }
     assembled.write(output)
+}
+
+#[test]
+fn assembly_counts_describe_the_packed_geometry_after_welding() {
+    let panel = json!({
+        "type":"mesh", "positions":[[0,0,0],[1,0,0],[0,1,0],[0,1,0]],
+        "indices":[0,1,2,0,1,3]
+    });
+    let scene = serde_json::from_value(json!({
+        "version":1, "name":"Plate", "parts":[{"name":"panel", "shape":panel}]
+    }))
+    .unwrap();
+    let mut assembly = Assembly::new("Plate");
+    let session = Assembly::prepare("surface", scene).unwrap();
+    assembly.insert(0, session).unwrap();
+    let tmp = tempfile::tempdir().unwrap();
+    let output = tmp.path().join("model.glb");
+    let report = assembly.write(&output).unwrap();
+    assert_eq!(report["vertices"], 3);
+    assert_eq!(report["triangles"], 1);
+    let parts = feta::inspect::part_bounds(&output).unwrap();
+    assert_eq!(parts.len(), 1);
+    assert_eq!(parts[0].name, "surface/panel");
 }

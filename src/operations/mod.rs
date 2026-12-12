@@ -1,5 +1,7 @@
 mod files;
-pub use files::{atomic_write, export, read_scene, save_preview, write_new, MAX_SCENE_BYTES};
+pub use files::{
+    atomic_write, export, export_standard, read_scene, save_preview, write_new, MAX_SCENE_BYTES,
+};
 
 use crate::{model, preview, protocol, session::Session};
 use base64::{engine::general_purpose::STANDARD, Engine};
@@ -54,7 +56,7 @@ pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
         "remove" => &["name", "ifRevision"],
         "inspect" => &["name"],
         "preview" => &["view", "size"],
-        "export" => &["path", "format", "ifRevision"],
+        "export" => &["path", "format", "standard", "ifRevision"],
         _ => {
             return Err(Fault {
                 code: "unknown_operation".into(),
@@ -128,14 +130,25 @@ pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
             let png = preview::png(&s.meshes(), &view, size)?;
             json!({"pngBase64":STANDARD.encode(png),"view":view,"size":size})
         }
-        "export" => match (fields.get("path"), fields.get("format")) {
-            (Some(path), None) => export(s, path.as_str().ok_or("export path must be a string")?)?,
-            (None, Some(format)) => files::inline(
-                s,
-                format.as_str().ok_or("export format must be glb or json")?,
-            )?,
-            _ => return Err("export requires exactly one of format or path".into()),
-        },
+        "export" => {
+            let standard = fields
+                .remove("standard")
+                .map(serde_json::from_value)
+                .transpose()?;
+            match (fields.get("path"), fields.get("format")) {
+                (Some(path), None) => files::save(
+                    s,
+                    path.as_str().ok_or("export path must be a string")?,
+                    standard,
+                )?,
+                (None, Some(format)) => files::inline(
+                    s,
+                    format.as_str().ok_or("export format must be glb or json")?,
+                    standard,
+                )?,
+                _ => return Err("export requires exactly one of format or path".into()),
+            }
+        }
         _ => unreachable!("operation already validated"),
     })
 }

@@ -1,0 +1,237 @@
+{
+  "checks": [
+    {
+      "axis": "z",
+      "basis": "Estimate for a period 650 touring motorcycle",
+      "label": "Overall length",
+      "metric": "span",
+      "parts": "*",
+      "target": 2.18,
+      "tolerance": 0.09
+    },
+    {
+      "axis": "x",
+      "basis": "Estimate including mirrors and luggage",
+      "label": "Overall width",
+      "metric": "span",
+      "parts": "*",
+      "target": 0.91,
+      "tolerance": 0.07
+    },
+    {
+      "axis": "y",
+      "basis": "Estimate to mirror tops",
+      "label": "Overall height",
+      "metric": "span",
+      "parts": "*",
+      "target": 1.24,
+      "tolerance": 0.08
+    },
+    {
+      "basis": "Motorcycle specification",
+      "label": "Tire pair",
+      "metric": "count",
+      "parts": "tire.*",
+      "target": 2.0,
+      "tolerance": 0.0
+    },
+    {
+      "axis": "y",
+      "basis": "Chosen upright stand pose with both tires tangent",
+      "label": "Tire contact",
+      "metric": "min",
+      "parts": "tire.*",
+      "target": 0.0,
+      "tolerance": 0.002
+    },
+    {
+      "axis": "z",
+      "basis": "Period touring motorcycle estimate",
+      "label": "Wheelbase",
+      "metric": "center_span",
+      "parts": "tire.*",
+      "target": 1.44,
+      "tolerance": 0.025
+    },
+    {
+      "axis": "x",
+      "basis": "Straight single-track geometry",
+      "label": "Wheel alignment",
+      "metric": "center_span",
+      "parts": "tire.*",
+      "target": 0.0,
+      "tolerance": 0.003
+    },
+    {
+      "axis": "z",
+      "basis": "Rear axle datum",
+      "label": "Rear wheel station",
+      "metric": "center",
+      "parts": "tire.rear.*",
+      "target": [
+        0.0
+      ],
+      "tolerance": 0.003
+    },
+    {
+      "axis": "z",
+      "basis": "Design wheelbase",
+      "label": "Front wheel station",
+      "metric": "center",
+      "parts": "tire.front.*",
+      "target": [
+        1.44
+      ],
+      "tolerance": 0.025
+    },
+    {
+      "axis": "x",
+      "basis": "Single rear wheel",
+      "label": "Rear tire centreline",
+      "metric": "center",
+      "parts": "tire.rear.*",
+      "target": [
+        0.0
+      ],
+      "tolerance": 0.003
+    },
+    {
+      "axis": "x",
+      "basis": "Straight steering pose",
+      "label": "Front tire centreline",
+      "metric": "center",
+      "parts": "tire.front.*",
+      "target": [
+        0.0
+      ],
+      "tolerance": 0.003
+    },
+    {
+      "axis": "y",
+      "basis": "Estimated period high-profile tires",
+      "label": "Tire diameters",
+      "metric": "size",
+      "parts": "tire.*",
+      "target": [
+        0.67,
+        0.68
+      ],
+      "tolerance": 0.015
+    },
+    {
+      "axis": "x",
+      "basis": "Estimated wider rear section",
+      "label": "Rear tire section",
+      "metric": "size",
+      "parts": "tire.rear.*",
+      "target": 0.108,
+      "tolerance": 0.012
+    },
+    {
+      "axis": "x",
+      "basis": "Estimated narrower steering tire",
+      "label": "Front tire section",
+      "metric": "size",
+      "parts": "tire.front.*",
+      "target": 0.091,
+      "tolerance": 0.01
+    },
+    {
+      "basis": "Brief, one wire per mesh",
+      "label": "Front spokes",
+      "metric": "count",
+      "parts": "spoke.front.*",
+      "target": 36.0,
+      "tolerance": 0.0
+    },
+    {
+      "basis": "Brief, one wire per mesh",
+      "label": "Rear spokes",
+      "metric": "count",
+      "parts": "spoke.rear.*",
+      "target": 36.0,
+      "tolerance": 0.0
+    },
+    {
+      "basis": "Twin-foot centre stand design",
+      "label": "Stand feet",
+      "metric": "count",
+      "parts": "standfoot.*",
+      "target": 2.0,
+      "tolerance": 0.0
+    },
+    {
+      "axis": "y",
+      "basis": "Both deployed stand pads bear on floor",
+      "label": "Stand contact",
+      "metric": "min",
+      "parts": "standfoot.*",
+      "target": 0.0,
+      "tolerance": 0.001
+    },
+    {
+      "axis": "x",
+      "basis": "Design for lateral stability",
+      "label": "Stand stance",
+      "metric": "center",
+      "parts": "standfoot.*",
+      "target": [
+        -0.145,
+        0.145
+      ],
+      "tolerance": 0.015
+    },
+    {
+      "axis": "z",
+      "basis": "Design beneath rear of crankcase",
+      "label": "Stand station",
+      "metric": "center",
+      "parts": "standfoot.*",
+      "target": 0.55,
+      "tolerance": 0.035
+    },
+    {
+      "axis": "x",
+      "basis": "Boxer barrels extend laterally from central case",
+      "label": "Opposed barrels",
+      "metric": "center",
+      "parts": "barrel.*",
+      "target": [
+        -0.225,
+        0.225
+      ],
+      "tolerance": 0.025
+    },
+    {
+      "axis": "y",
+      "basis": "Horizontal opposed twin design",
+      "label": "Cylinder level",
+      "metric": "center",
+      "parts": "barrel.*",
+      "target": 0.425,
+      "tolerance": 0.025
+    },
+    {
+      "axis": "y",
+      "basis": "Estimated unladen touring seat height",
+      "label": "Saddle height",
+      "metric": "max",
+      "parts": "saddle.hide",
+      "target": 0.805,
+      "tolerance": 0.035
+    },
+    {
+      "axis": "x",
+      "basis": "Paired luggage outboard of rear suspension",
+      "label": "Pannier separation",
+      "metric": "center",
+      "parts": "bagbody.*",
+      "target": [
+        -0.295,
+        0.295
+      ],
+      "tolerance": 0.025
+    }
+  ],
+  "frame": "Metres, +Y up, +Z forward along the straight wheels, +X rider's right. Origin is the ground projection of the rear axle midpoint. X=0 is the motorcycle centre plane. Upright, centre stand deployed, both tires just touching level ground. No dimensional references supplied."
+}
