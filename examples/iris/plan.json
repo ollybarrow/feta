@@ -1,0 +1,24 @@
+{
+  "name": "Aperture", "duration": 2.4, "fps": 25,
+  "joints": [
+    {"id":"dial","kind":"hinge","parts":["Crown.*"],"pivot":[0,0,0],"axis":[0,1,0],"limits":[-24,0],"ease":"smooth","keys":[[0,0],[1.2,-24],[2.4,0]]},
+    {"id":"Leaf.01","kind":"hinge","parts":["Leaf.01"],"pivot":[0.116,0.031,0],"axis":[0,1,0],"drive":{"joint":"dial","ratio":-2}},
+    {"id":"Leaf.02","kind":"hinge","parts":["Leaf.02"],"pivot":[0.1045123887,0.031,-0.0503305137],"axis":[0,1,0],"drive":{"joint":"dial","ratio":-2}},
+    {"id":"Leaf.03","kind":"hinge","parts":["Leaf.03"],"pivot":[0.072324817,0.031,-0.090692452],"axis":[0,1,0],"drive":{"joint":"dial","ratio":-2}},
+    {"id":"Leaf.04","kind":"hinge","parts":["Leaf.04"],"pivot":[0.0258124283,0.031,-0.1130916378],"axis":[0,1,0],"drive":{"joint":"dial","ratio":-2}},
+    {"id":"Leaf.05","kind":"hinge","parts":["Leaf.05"],"pivot":[-0.0258124283,0.031,-0.1130916378],"axis":[0,1,0],"drive":{"joint":"dial","ratio":-2}},
+    {"id":"Leaf.06","kind":"hinge","parts":["Leaf.06"],"pivot":[-0.072324817,0.031,-0.090692452],"axis":[0,1,0],"drive":{"joint":"dial","ratio":-2}},
+    {"id":"Leaf.07","kind":"hinge","parts":["Leaf.07"],"pivot":[-0.1045123887,0.031,-0.0503305137],"axis":[0,1,0],"drive":{"joint":"dial","ratio":-2}},
+    {"id":"Leaf.08","kind":"hinge","parts":["Leaf.08"],"pivot":[-0.116,0.031,0],"axis":[0,1,0],"drive":{"joint":"dial","ratio":-2}},
+    {"id":"Leaf.09","kind":"hinge","parts":["Leaf.09"],"pivot":[-0.1045123887,0.031,0.0503305137],"axis":[0,1,0],"drive":{"joint":"dial","ratio":-2}},
+    {"id":"Leaf.10","kind":"hinge","parts":["Leaf.10"],"pivot":[-0.072324817,0.031,0.090692452],"axis":[0,1,0],"drive":{"joint":"dial","ratio":-2}},
+    {"id":"Leaf.11","kind":"hinge","parts":["Leaf.11"],"pivot":[-0.0258124283,0.031,0.1130916378],"axis":[0,1,0],"drive":{"joint":"dial","ratio":-2}},
+    {"id":"Leaf.12","kind":"hinge","parts":["Leaf.12"],"pivot":[0.0258124283,0.031,0.1130916378],"axis":[0,1,0],"drive":{"joint":"dial","ratio":-2}},
+    {"id":"Leaf.13","kind":"hinge","parts":["Leaf.13"],"pivot":[0.072324817,0.031,0.090692452],"axis":[0,1,0],"drive":{"joint":"dial","ratio":-2}},
+    {"id":"Leaf.14","kind":"hinge","parts":["Leaf.14"],"pivot":[0.1045123887,0.031,0.0503305137],"axis":[0,1,0],"drive":{"joint":"dial","ratio":-2}}
+  ],
+  "checks": [
+    {"kind":"travel","joint":"Leaf.01","min":47},
+    {"kind":"loop","max":0.00001}
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "Under the paint", "duration": 5, "fps": 24,
+  "joints": [
+    {"id":"saddle","kind":"slider","parts":["saddle.*","core.seat.pan","core.piping.*"],"axis":[0,1,-0.6],"ease":"smooth","keys":[[0,0],[0.58,0],[2.23,0.63],[2.77,0.63],[4.42,0],[5,0]]},
+    {"id":"tank","kind":"slider","parts":["core.petrol","core.gilt.*","core.tank.*"],"axis":[0,1,0],"ease":"smooth","keys":[[0,0],[0.64,0],[2.29,0.55],[2.71,0.55],[4.36,0],[5,0]]},
+    {"id":"cap","kind":"slider","parts":["core.filler.*","core.keyway","core.cap.*"],"axis":[0,1,0],"ease":"smooth","keys":[[0,0],[0.47,0],[2.12,0.77],[2.88,0.77],[4.53,0],[5,0]]},
+    {"id":"plateR","kind":"slider","parts":["race.R.*"],"axis":[1,0.33,-0.1],"ease":"smooth","keys":[[0,0],[0.4,0],[2.05,0.86],[2.95,0.86],[4.6,0],[5,0]]},
+    {"id":"plateL","kind":"slider","parts":["race.L.*"],"axis":[-1,0.36,-0.15],"ease":"smooth","keys":[[0,0],[0.4,0],[2.05,0.86],[2.95,0.86],[4.6,0],[5,0]]},
+    {"id":"skid","kind":"slider","parts":["skid.*"],"axis":[0,-1,0],"ease":"smooth","keys":[[0,0],[0.4,0],[2.05,0.52],[2.95,0.52],[4.6,0],[5,0]]},
+    {"id":"rear","kind":"slider","parts":["tire.rear.*","running.rear.*","spoke.rear.*","knob.rear.*","running.driveFlange"],"except":["running.rear.guard","running.rear.roll*","running.rear.gilt*","running.rear.fillet*","running.rear.hem*","running.rear.mount.*","running.rear.stud.*"],"axis":[0,-0.16,-1],"ease":"smooth","keys":[[0,0],[0.77,0],[2.42,1.06],[2.58,1.06],[4.23,0],[5,0]]},
+    {"id":"front","kind":"slider","parts":["tire.front.*","running.front.*","spoke.front.*","knob.front.*"],"except":["running.front.guard","running.front.roll*","running.front.gilt*","running.front.fillet*","running.front.hem*","running.front.mount.*","running.front.stud.*"],"axis":[0,-0.16,1],"ease":"smooth","keys":[[0,0],[0.73,0],[2.38,1.04],[2.62,1.04],[4.27,0],[5,0]]},
+    {"id":"rear_guard","kind":"slider","parts":["running.rear.guard","running.rear.roll*","running.rear.gilt*","running.rear.fillet*","running.rear.hem*","running.rear.mount.*","running.rear.stud.*","touring.stop.*","stop.*"],"axis":[0,0.48,-1],"ease":"smooth","keys":[[0,0],[0.53,0],[2.18,0.93],[2.82,0.93],[4.47,0],[5,0]]},
+    {"id":"front_guard","kind":"slider","parts":["running.front.guard","running.front.roll*","running.front.gilt*","running.front.fillet*","running.front.hem*","running.front.mount.*","running.front.stud.*"],"axis":[0,0.42,1],"ease":"smooth","keys":[[0,0],[0.53,0],[2.18,1.02],[2.82,1.02],[4.47,0],[5,0]]},
+    {"id":"fork","kind":"slider","parts":["running.*"],"except":["running.front.*","running.rear.*","running.driveFlange"],"axis":[0,0.1,1],"ease":"smooth","keys":[[0,0],[0.68,0],[2.33,0.53],[2.67,0.53],[4.32,0],[5,0]]},
+    {"id":"lamp","kind":"slider","parts":["touring.lamp.*"],"axis":[0,0.38,1],"ease":"smooth","keys":[[0,0],[0.52,0],[2.17,0.91],[2.83,0.91],[4.48,0],[5,0]]},
+    {"id":"mesh","kind":"slider","parts":["screen.*"],"axis":[0,0.4,1],"ease":"smooth","keys":[[0,0],[0.4,0],[2.05,1.17],[2.95,1.17],[4.6,0],[5,0]]},
+    {"id":"cockpit","kind":"slider","parts":["touring.*","brace.*"],"except":["touring.stop.*","touring.lamp.*"],"axis":[0,0.95,0.85],"ease":"smooth","keys":[[0,0],[0.63,0],[2.28,0.85],[2.72,0.85],[4.37,0],[5,0]]},
+    {"id":"exhaustR","kind":"slider","parts":["desert.R.*"],"axis":[1,-0.27,-0.13],"ease":"smooth","keys":[[0,0],[0.44,0],[2.09,1.01],[2.91,1.01],[4.56,0],[5,0]]},
+    {"id":"pegR","kind":"slider","parts":["foot.R.*"],"axis":[1,-0.75,-0.3],"ease":"smooth","keys":[[0,0],[0.55,0],[2.2,0.72],[2.8,0.72],[4.45,0],[5,0]]},
+    {"id":"cylinderR","kind":"slider","parts":["motor.R.*","barrel.R"],"axis":[1,-0.41,0.1],"ease":"smooth","keys":[[0,0],[0.66,0],[2.31,0.53],[2.69,0.53],[4.34,0],[5,0]]},
+    {"id":"exhaustL","kind":"slider","parts":["desert.L.*"],"axis":[-1,-0.27,-0.13],"ease":"smooth","keys":[[0,0],[0.44,0],[2.09,1.01],[2.91,1.01],[4.56,0],[5,0]]},
+    {"id":"pegL","kind":"slider","parts":["foot.L.*"],"axis":[-1,-0.75,-0.3],"ease":"smooth","keys":[[0,0],[0.55,0],[2.2,0.72],[2.8,0.72],[4.45,0],[5,0]]},
+    {"id":"cylinderL","kind":"slider","parts":["motor.L.*","barrel.L"],"axis":[-1,-0.41,0.1],"ease":"smooth","keys":[[0,0],[0.66,0],[2.31,0.53],[2.69,0.53],[4.34,0],[5,0]]},
+    {"id":"engine","kind":"slider","parts":["motor.*"],"except":["motor.L.*","motor.R.*"],"axis":[0,-1,0],"ease":"smooth","keys":[[0,0],[0.75,0],[2.4,0.23],[2.6,0.23],[4.25,0],[5,0]]}
+  ],
+  "checks": [{"kind":"loop","max":0.00001}]
+}

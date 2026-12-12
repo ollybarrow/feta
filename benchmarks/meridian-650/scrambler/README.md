@@ -2,6 +2,10 @@
 
 Replay the nine [edit batches](edits/) an agent made for the [desert scrambler brief](brief.txt). Feta starts with the [touring scene](../scene.json) on `main` at revision 1. It applies the edits in order on `scrambler`, lifting the chassis by 74 mm, locking the boxer engine and fitting knobby tyres and high pipes.
 
+![The green touring bike and its raised Mojave No. 73 scrambler variant](../../../docs/images/meridian.jpg)
+
+[Apply the Heritage finishes and render the scrambler in 4K](../heritage/).
+
 ## Replay offline
 
 Use a POSIX shell, Rust 1.88 or newer and either `sha256sum` or `shasum`. If the Rust dependencies are missing, run `cargo fetch --locked` once while online. Run the replay from the repository root.

@@ -1,43 +1,84 @@
-# Feta Cheese 3D
+<h1 align="center">Feta Cheese 3D</h1>
+<p align="center"><strong>Build in 3D at the speed of thought.</strong></p>
 
-**Build in 3D at the speed of thought.**
+<p align="center">
+  <a href="benchmarks/meridian-650/heritage/"><img src="docs/images/gallery/heritage.gif" width="720" alt="The green Meridian 650 scrambler separates into its wheels, engine, exhausts, tank and controls, then comes back together."></a>
+</p>
 
-Feta is an open-source 3D modeler for AI agents, written in Rust. An agent designs a scene from named parts. Feta builds the geometry, renders it, checks measurements and exports a self-contained GLB. Every design can have branches and a history of its own.
+<p align="center">
+  <strong>509 named parts · 539,742 triangles · 37 geometry checks</strong><br>
+  <a href="#render-the-bike-in-4k">Render it in 4K</a> ·
+  <a href="#inside-feta">Explore the gallery</a> ·
+  <a href="#give-a-team-a-brief">Give a team a brief</a> ·
+  <a href="AGENTS.md">Agent guide</a>
+</p>
 
-[![The green Meridian 650 touring motorcycle on main beside its raised, knobby-tyred No. 73 scrambler variant](docs/images/meridian.jpg)](benchmarks/meridian-650/scrambler/)
+Feta is an open-source **3D modeler for AI agents**, written in Rust. An agent can build a motorcycle, lock the boxer engine, raise the suspension on a new branch and check that both tyres still touch the ground. Every part stays editable, right down to the spokes.
 
-*One motorcycle, two branches.* An agent turned the Meridian 650 into a desert scrambler in nine edits. It raised the chassis, locked the boxer engine and fitted high exhausts. [Replay the conversion](benchmarks/meridian-650/scrambler/) or [read the brief](benchmarks/meridian-650/scrambler/brief.txt).
+## Render the bike in 4K
 
-## Try it locally
-
-With Git and Rust 1.88 or newer, build the touring bike and render it from several angles. This example needs no AI account, GPU or Blender.
+With Git and Rust 1.88 or newer, run this from a fresh checkout. The whole example runs on the CPU without Blender or an AI account.
 
 ```sh
 git clone https://github.com/ollybarrow/feta.git
 cd feta
-cargo build --release --locked
-mkdir -p out
-target/release/feta build benchmarks/meridian-650/scene.json -o out/touring.glb
-target/release/feta render out/touring.glb -o out/views --camera benchmarks/meridian-650/camera.json
+cargo run --release --locked --example heritage
 ```
 
-Open `out/views/hero.png` for the preview or `out/touring.glb` in a 3D viewer. Packed exports use meshopt compression. Add `--standard` to the build command for a [core glTF 2.0 file](docs/exports.md).
+Open **`out/heritage/heritage.png`** for the 3840 × 2160 render. Beside it are the packed `model.glb`, editable `scene.json` and measurement report `audit.json`. To run again, append `-- out/another-bike` with a new directory name.
 
-Build from source for the current features. The [v0.1.0 release](https://github.com/ollybarrow/feta/releases/tag/v0.1.0) predates Studio, model history and Packed exports.
+The [Rust example](examples/heritage.rs) starts with the touring bike, replays nine recorded edits, applies six finishes and measures the exported GLB before rendering. [See the studio shot, verify the files or make the exploded view](benchmarks/meridian-650/heritage/).
 
-## Make a model from a prompt
+## Inside Feta
 
-With a signed-in Codex CLI, Studio can split a brief across modelers, inspect their combined GLB and send problems back for repair.
+Every frame below comes from a Feta model. Follow a title to try it yourself.
+
+| [Build in assemblies](docs/studio.md#model-several-assemblies-in-parallel) | [Branch the design](benchmarks/meridian-650/scrambler/) |
+| :--- | :--- |
+| ![The engine, frame, wheels, tank and trim appear in twelve stages.](docs/images/gallery/assembly.gif) | ![A touring motorcycle sheds its luggage, gains off-road tyres and high exhausts, then gets the Heritage finish.](docs/images/gallery/history.gif) |
+| The Heritage bike comes together in 12 stages, from bare engine to number plates. | Nine edits turn the tourer into a desert scrambler. The last frame adds the Heritage finish. |
+| **[Find the moving parts](docs/mechanics.md)** | **[Recover an editable pattern](docs/reverse.md)** |
+| ![Close-up of the front wheel rolling as the fork compresses and steers.](docs/images/gallery/move.gif) | ![A pulley cycles from eight bolt heads to twelve and back.](docs/images/gallery/reverse.gif) |
+| Start with a static GLB. Feta finds the wheels, steering axis and suspension, then writes a motion plan. | Give Feta the triangles of a pulley. Change one recovered parameter to go from eight bolt heads to twelve. |
+| **[Drive 14 blades with one ring](examples/iris/)** | **[Infer a gear ratio](docs/mechanics.md)** |
+| ![A brass camera iris opens and closes inside a knurled blue ring.](docs/images/gallery/iris.gif) | ![A small copper gear drives a larger blue gear in the opposite direction.](docs/images/gallery/gears.gif) |
+| Turn the ring 24°. Each leaf pivots 48° the other way. Edit the drive ratio and test the loop. | Feta derives the 3:2 ratio from the teeth and turns the gears in opposite directions. |
+| **[Catch a collision](docs/motion.md#try-a-repair)** | **[Repaint by name](docs/model-history.md)** |
+| ![The top slide hits the red stop. The repaired slide below stops short.](docs/images/gallery/feed.gif) | ![Six submarine paint schemes with the same glass, skids and portholes.](docs/images/gallery/paint.gif) |
+| The top slide hits its stop. Feta tests a shorter stroke and verifies the 50 mm gap shown below it. | Swap the hull and fin colors on the [survey submarine](examples/submarine.json). Leave the glass, skids and portholes alone. |
+| **[Move the light](docs/materials.md)** | **[Orbit a tiny world](examples/#made-with-feta)** |
+| ![Reflections move over brushed aluminium, green paint, leather, carbon fibre, copper and rubber.](docs/images/gallery/material.gif) | ![A telescope, observatory dome and ladder ride on the back of a giant tortoise.](docs/images/gallery/orbit.gif) |
+| See how the same light catches brushed aluminium, clearcoat, leather, carbon fibre, copper and rubber. | One agent built this 471-part observatory from a brief. Orbit the tortoise to find the astronomer’s ladder. |
+
+## Give a team a brief
+
+For a new design, [Studio](docs/studio.md) can split the work across two to four modelers. A surveyor sets the measurements. Feta assembles the parts, checks the exported model and sends the renders to an independent reviewer. The team can repair a failed round against the same measurements.
+
+From the checkout, with a signed-in Codex CLI, try this brief. Studio makes several agent calls and shares the brief, renders and any supplied references with those sessions.
 
 ```sh
-target/release/feta studio "Build a vintage touring bicycle with a lugged steel frame, spoked wheels, a leather saddle and canvas bags." --parallel 3 -o out/tourer
+cargo build --release --locked
+target/release/feta studio \
+  "Build a deep-sea research pod on four crab legs. Give it a brass pressure hull, a bubble canopy with a pilot seat, and two articulated sampling claws. Make all four feet meet the seabed." \
+  --parallel 3 -o out/nautilus
 ```
 
-On acceptance, Studio saves `model.glb`, `preview.png` and the editable `source/scene.json` in `out/tourer/`. Agents can also work directly through the [CLI](docs/first-model.md), [MCP](docs/agent-interfaces.md#mcp) or [JSON Lines](docs/agent-interfaces.md#json-lines).
+An accepted run leaves `model.glb`, `preview.png` and `source/scene.json` in `out/nautilus/`. For a single agent, start with the [desk lamp walkthrough](docs/first-model.md) or connect through [MCP](docs/agent-interfaces.md#mcp) or [JSON Lines](docs/agent-interfaces.md#json-lines).
 
-## Work on a branch
+## Take the bike further
 
-After the build above, replay the recorded edits offline. The script keeps the touring bike on `main` and creates a `scrambler` branch. Its [strict file checks](benchmarks/meridian-650/scrambler/) use Rust 1.88 on macOS arm64 as the reference.
+Once you have built the CLI and run the Heritage example, try these two commands. The first infers a rig from the static model. The second exports the hand-authored exploded view from the top of this page.
+
+```sh
+target/release/feta understand out/heritage/model.glb -o out/rolling
+target/release/feta animate out/heritage/scene.json \
+  benchmarks/meridian-650/heritage/explode.json -o out/exploded
+```
+
+Open either output’s `model.glb` in an animation viewer with meshopt support. Inspect the inferred joints in `out/rolling/proposal.json`. The motion illustrates how the parts fit together. It does not certify real-world operation.
+
+<details>
+<summary><strong>Compare the two branches or restore a revision</strong></summary>
 
 ```sh
 sh benchmarks/meridian-650/scrambler/run.sh
@@ -47,16 +88,20 @@ target/release/feta show "$bike" scrambler '@boxer'
 target/release/feta diff "$bike" main scrambler
 ```
 
-Agents give parts roles and group them into assemblies. Feta applies edits to the selected parts, protects locked groups and rejects stale revisions. You can [merge a whole branch, bring over one assembly or restore an earlier design](docs/model-history.md).
+The [replay](benchmarks/meridian-650/scrambler/) keeps the tourer on `main` and checks file hashes against Rust 1.88 on macOS arm64. Learn how to [lock groups, merge one assembly or restore an earlier design](docs/model-history.md).
 
-## Guides
+</details>
 
-| I want to… | Start here |
+## Reference
+
+| Task | Guides |
 | --- | --- |
-| Build a first model | [Desk lamp walkthrough](docs/first-model.md) · [Example scenes](examples/) |
-| Connect an agent | [MCP and JSON Lines](docs/agent-interfaces.md) · [Agent instructions](AGENTS.md) |
-| Coordinate a team | [Studio, references and parallel builds](docs/studio.md) |
-| Define geometry and materials | [Scene format](docs/model-format.md) · [Semantic groups and history](docs/model-history.md) |
-| Verify and deliver a model | [Measurements](docs/measurements.md) · [GLB export and optimization](docs/exports.md) |
+| Connect an agent | [Agent instructions](AGENTS.md) · [Skills](.agents/skills/) · [Protocol examples](docs/agent-interfaces.md) · [Rust example](examples/heritage.rs) |
+| Make a model | [Examples](examples/) · [Geometry](docs/model-format.md) · [Parameters](docs/parameters.md) · [History](docs/model-history.md) |
+| Work from a mesh | [Reverse engineering](docs/reverse.md) · [Automatic mechanical understanding](docs/mechanics.md) · [Animation and repair](docs/motion.md) |
+| Set up a shot | [Materials](docs/materials.md) · [CPU rendering](docs/rendering.md) · [GPU previews and live orbit](docs/gpu.md) |
+| Check and deliver | [Measurements](docs/measurements.md) · [Packed and Standard GLB, cleanup and LODs](docs/exports.md) · [Export benchmark](benchmarks/meridian-650/) |
+
+Build from source for these features. The [v0.1.0 binaries](https://github.com/ollybarrow/feta/releases/tag/v0.1.0) predate Studio and Packed exports. For viewers without meshopt support, use `feta build scene.json --standard -o model.glb`.
 
 [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY.md)

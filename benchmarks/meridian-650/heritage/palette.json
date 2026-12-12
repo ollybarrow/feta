@@ -1,0 +1,94 @@
+[
+  {
+    "select": [
+      "core.petrol",
+      "touring.lamp.bucket",
+      "touring.lamp.ears",
+      "running.front.guard",
+      "running.rear.guard",
+      "race.L.rolledRim",
+      "race.R.rolledRim"
+    ],
+    "material": {
+      "preset": "british_racing_green",
+      "roughness": 0.29,
+      "detail": {
+        "paint": 0.027,
+        "scratches": 0.045,
+        "seed": 8
+      }
+    },
+    "color": "#084631"
+  },
+  {
+    "select": [
+      "saddle.hide"
+    ],
+    "material": {
+      "preset": "worn_brown_leather",
+      "roughness": 0.51,
+      "detail": {
+        "scratches": 0.2,
+        "dirt": 0.11,
+        "seed": 16
+      }
+    },
+    "color": "#7A4125"
+  },
+  {
+    "select": [
+      "core.seat.pan",
+      "touring.speed.cup",
+      "touring.tach.cup"
+    ],
+    "material": {
+      "preset": "carbon_fibre",
+      "clearcoat": 0.6
+    },
+    "color": "#393C40"
+  },
+  {
+    "select": [
+      "core.filler.cap",
+      "desert.L.shield",
+      "desert.R.shield",
+      "skid.shell"
+    ],
+    "material": {
+      "preset": "brushed_aluminium",
+      "roughness": 0.32,
+      "detail": {
+        "machining": 0.32,
+        "scratches": 0.16,
+        "edge_wear": 0.13,
+        "fingerprints": 0.22,
+        "seed": 11
+      }
+    }
+  },
+  {
+    "select": [
+      "tire.front.main",
+      "tire.rear.main"
+    ],
+    "material": {
+      "preset": "tyre_rubber",
+      "roughness": 0.77,
+      "detail": {
+        "dirt": 0.17,
+        "paint": 0.18
+      }
+    },
+    "keep_base_color_png": true
+  },
+  {
+    "select": [
+      "spoke.*"
+    ],
+    "material": {
+      "preset": "polished_copper",
+      "roughness": 0.19
+    },
+    "color": "#D88B52"
+  }
+]

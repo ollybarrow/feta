@@ -2,6 +2,8 @@
 
 Use this motorcycle to check whether a clean checkout reproduces the reviewed Packed model. The input is the [editable scene](scene.json) from the original Studio project. The repository includes the brief, cameras, measurements and expected SHA-256 digests. It contains no prebuilt motorcycle GLB.
 
+For the motorcycle on the project front page, use the [Heritage 4K replay](heritage/).
+
 ## Reproduce the approved export
 
 Use Git, a POSIX shell, Rust 1.88 or newer, and either `sha256sum` or `shasum`. Run the following from a fresh clone.

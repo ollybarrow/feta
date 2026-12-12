@@ -15,9 +15,25 @@ For [automatic delivery budgets](docs/exports.md#export-automatically-against-tw
 
 For a [smaller model](docs/exports.md#make-a-smaller-glb) with manual control, use `feta simplify` on a copy of the editable scene for fewer triangles and `feta optimize` on a Standard GLB for cleanup. Add `--meshopt` to pack a second copy for compatible viewers. Report both triangle counts and byte sizes. Audit and inspect the delivery files, including any close-ups and part contacts.
 
+## Set materials and lighting
+
+For the README motorcycle, follow the [Heritage replay](benchmarks/meridian-650/heritage/) from a fresh checkout. Run `cargo run --release --locked --example heritage` and return the 4K PNG, Packed GLB, editable scene and audit from `out/heritage/`.
+
+Use [named materials and detail strengths](docs/materials.md) for repeatable finishes. Keep the editable recipe. Check the Packed GLB with `feta render model.glb --studio -o test.png` or send `preview` with `{"studio":true}` in MCP. For a final image use [studio rendering](docs/rendering.md) with `--photoreal --4k`. Use an explicit camera and preserve the HDR file when lighting must be reproducible. Keep inspection views for measurements and silhouette comparisons.
+
+## Recover a supplied mesh
+
+When the brief calls for editing a static GLB, OBJ or STL, use [reverse engineering](docs/reverse.md). Run `feta reverse INPUT -o NEW_DIR`. Inspect `report.json` to distinguish native fits from retained meshes. Select controls by part and inferred group. Apply a small override to `parameters.json` with `feta parametric` against `snapshot.json`. Rebuild the edited snapshot and compare affected and protected geometry. Report sampled precision and assumptions about units. Keep an untouched copy of the input.
+
 ## Edit an existing design
 
 Keep a native scene and use [model history](docs/model-history.md) for variants. Start a branch per agent from one revision. Group named parts by function, record parent assemblies, and lock any geometry that must stay fixed. Use `feta show` and `feta diff` to review precisely what changed. Every `feta edit` batch needs the correct branch base revision. If it is stale, inspect the intervening changes before retrying. Export the accepted branch, render its GLB and repeat applicable measurements. Include the project directory or a snapshot when handing off semantic groups. In MCP and JSON Lines, use `history` with `action: "checkout"` to load a revision into the live session before exporting.
+
+## Animate a design
+
+For a static file, try `feta understand model.glb -o NEW_DIR` first. Review the [assembly evidence](docs/mechanics.md), warnings and proposed joints. If `recognized` is false, keep it static or author a plan from verified information. For a disconnected single mesh, try `--split`. Replay accepted motion against the generated `source.glb` because node handles may have changed. Treat the inferred ranges as demonstration settings.
+
+Keep the original scene or semantic snapshot. Bind [dimensions](docs/parameters.md) and [motion](docs/motion.md) in a separate plan. Identify moving islands, pivots and attachment points from the actual geometry. Use nested joints and disjoint part selections. Include travel, attachment, clearance and loop checks appropriate to the brief. Run `feta animate snapshot.json plan.json --repair -o NEW_DIR`. Inspect the attempts in `report.json` and use `feta pose NEW_DIR/model.glb --time SECONDS -o pose.glb` to render extreme poses. Deliver the accepted GLB, original source, effective motion plan and report. Disclose sampled checks and any unresolved motion issues.
 
 ## Reusable modeling skills
 
