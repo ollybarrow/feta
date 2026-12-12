@@ -1,0 +1,21 @@
+# Feta documentation
+
+Start with [a desk lamp from a prompt](first-model.md) or [replay a complete motorcycle conversion](../benchmarks/meridian-650/scrambler/).
+
+## Model and edit
+
+- [Scene format](model-format.md) covers named shapes, surfaces, textures and projected detail.
+- [Model history](model-history.md) covers semantic groups, locks, edit batches, diffs and merges.
+
+## Work with agents
+
+- [Studio](studio.md) coordinates modelers, reference images, measurements and independent visual review.
+- [MCP and JSON Lines](agent-interfaces.md) connect an agent to a live modeling session.
+- [Agent instructions](../AGENTS.md) link the reusable skills for team builds, reference fitting and GLB delivery.
+
+## Inspect and export
+
+- [Measurements](measurements.md) explains how to check an exported GLB against a plan.
+- [Export formats](exports.md) covers Packed, Standard, cleanup, simplification and levels of detail.
+
+For development and testing, see [Contributing](../CONTRIBUTING.md).
