@@ -1,18 +1,29 @@
 //! Headless orthographic inspection of the actual geometry and materials in a self-contained GLB.
 pub(crate) mod access;
 mod bounds;
+mod bvh;
 mod camera;
+mod colliders;
+#[cfg(feature = "gpu")]
+mod gpu;
+pub mod photo;
+pub(crate) use colliders::colliders;
 mod geometry;
 mod image;
+pub mod import;
 mod material;
 mod math;
+mod preview;
+pub(crate) use preview::textured;
 mod raster;
+pub mod recover;
+mod sampling;
 mod shade;
 mod support;
 
 pub use bounds::{part_bounds, PartBounds};
 pub use camera::validate_camera;
-use camera::{axes, Camera};
+use camera::{axes, camera_width, Camera};
 use geometry::World;
 use image::{sheet, Image};
 use math::{numbers, vector, V};
@@ -25,12 +36,6 @@ pub use support::support_views;
 fn read(path: &Path) -> Result<Value, String> {
     serde_json::from_slice(&fs::read(path).map_err(|e| e.to_string())?)
         .map_err(|e| format!("{}: {e}", path.display()))
-}
-fn camera_width(v: &Value) -> Result<f32, String> {
-    v.as_f64()
-        .map(|x| x as f32)
-        .filter(|x| x.is_finite() && *x > 0.)
-        .ok_or("expected a positive finite camera width".into())
 }
 
 struct Studio {

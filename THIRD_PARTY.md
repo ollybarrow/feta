@@ -1,4 +1,4 @@
-# Mesh optimization software notices
+# Third-party software notices
 
 ## [meshopt-rs 0.1.2](https://github.com/yzsolt/meshopt-rs)
 
@@ -47,3 +47,19 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Optional desktop GPU renderer
+
+The `gpu` feature adds these direct dependencies. [Cargo.lock](Cargo.lock) pins
+their versions and transitive dependencies. Include the applicable notices for
+the selected build when redistributing a binary.
+
+| Crate | License |
+| --- | --- |
+| [wgpu](https://github.com/gfx-rs/wgpu) | MIT or Apache-2.0 |
+| [winit](https://github.com/rust-windowing/winit) | Apache-2.0 |
+| [bytemuck](https://github.com/Lokathor/bytemuck) | Zlib, Apache-2.0 or MIT |
+| [half](https://github.com/VoidStarKat/half-rs) | MIT or Apache-2.0 |
+| [pollster](https://github.com/zesterer/pollster) | Apache-2.0 or MIT |
+
+The studio renderers implement the [Khronos PBR Neutral tone mapper](https://github.com/KhronosGroup/ToneMapping).

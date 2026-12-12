@@ -165,10 +165,7 @@ pub fn run(brief: &str, output: &str, worker_args: &[String]) -> Result<Value, F
             ) {
                 message.push_str(&format!("; could not save status.json: {}", e.message));
             }
-            return Err(Fault {
-                code: error.code,
-                message,
-            });
+            return Err(Fault { message, ..error });
         }
     };
     Ok(

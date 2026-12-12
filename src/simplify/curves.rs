@@ -130,6 +130,6 @@ pub(super) fn reduce(shape: &mut Shape, chord: f64) {
             }
         }
         Shape::Mesh(mesh) => super::indexed::reduce(mesh, chord),
-        Shape::Box { .. } => (),
+        Shape::MeshBuffer(_) | Shape::Box { .. } => (),
     }
 }

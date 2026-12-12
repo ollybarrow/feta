@@ -1,3 +1,5 @@
+mod plans;
+
 use serde_json::{json, Value};
 
 pub fn schema() -> Value {
@@ -71,14 +73,40 @@ pub(super) fn descriptors() -> Vec<Value> {
         ),
         tool(
             "preview",
-            "Render a square PNG view of the current model.",
+            "Render a square PNG of the current model. Set studio for ray tracing the Packed export with materials and shadows.",
             json!({
             "view":{"type":"string","enum":["iso","front","side","top"]},
-            "size":{"type":"integer","minimum":64,"maximum":768}}),
+            "size":{"type":"integer","minimum":64,"maximum":768},
+            "studio":{"type":"boolean","default":false},
+            "samples":{"type":"integer","minimum":1,"maximum":32,"description":"Studio only"},
+            "exposure":{"type":"number","minimum":-20,"maximum":20,"description":"Studio only, in EV"}}),
             &[],
         ),
         export_tool(&revision),
         history_tool(&revision),
+        plans::parametric(&revision),
+        plans::animate(&revision),
+        tool(
+            "reverse",
+            "Recover an editable Feta scene from a static GLB. Includes parameter bindings, groups and a per-part fit report. Leaves the session unchanged. Load the returned scene to adopt it.",
+            json!({"ifRevision":revision,
+                "glbBase64":{"type":"string","minLength":1,"contentEncoding":"base64","contentMediaType":"model/gltf-binary"},
+                "split":{"type":"boolean","default":false,"description":"Split disconnected islands before fitting."},
+                "toleranceMm":{"type":"number","exclusiveMinimum":0,"default":crate::reverse::DEFAULT_MM}
+            }), &["glbBase64"],
+        ),
+        tool(
+            "understand",
+            "Infer mechanical assemblies and propose a rig from a static GLB or the current scene. No session changes. Inspect assembly and plan. When evidence is insufficient, plan is null. Set animate to test and return an embedded GLB for accepted motion.",
+            json!({"ifRevision":revision,
+                "glbBase64":{"type":"string","minLength":1,"contentEncoding":"base64",
+                    "contentMediaType":"model/gltf-binary",
+                    "description":"Optional self-contained GLB bytes. Keep the entire JSON request under 8 MiB. Omit for current session geometry."},
+                "animate":{"type":"boolean","default":false,
+                    "description":"Run native motion checks and any inferred repairs before producing an animated GLB."}
+            }),
+            &[],
+        ),
         tool(
             "schema",
             "Get the complete editable scene schema.",

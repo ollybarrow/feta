@@ -9,6 +9,12 @@ Keep the editable scene, preview and export on the same revision. For native sce
 
 The default Packed GLB uses full surface sampling, losslessly repacked images and quantized attributes. It requires meshopt support. Use `feta render` and `feta audit` on that file. Deliver it without any extra simplification unless the user asks for a tighter budget. For a core glTF 2.0 fallback, run `feta build scene.json --standard -o standard.glb` or request `{"format":"glb","standard":true}`. Explicit Studio `--blender` runs already use Standard. The [Meridian 650 benchmark](../../../benchmarks/meridian-650/) verifies both encodings against the approved files.
 
+## Choose the finish and lighting
+
+Try a [native material preset](../../../docs/materials.md) for the closest surface. Override pigment, roughness and wear by part. Automatic maps cover untextured geometry. Supply UVs for aligned labels, controlled seams and oriented grain. Keep the recipe in the editable scene. A recovered GLB can preserve the baked maps and clearcoat factors.
+
+Run `feta render model.glb --studio -o proof.png` to check the export, or request `preview` with `studio: true` in MCP. An optional GPU build adds `--gpu` for quick PNGs and `--interactive` for orbit. For a finished shot use `feta render model.glb --studio --photoreal --4k -o hero.png`. Save the [lighting and camera settings](../../../docs/rendering.md), including any external HDR map, with the scene. Use the same exposure for comparisons. Check bright metal, deep shadows, clearcoat and fine printed marks at full scale.
+
 ## Finish the surface when the brief calls for it
 
 Feta's native exporter keeps named nodes, vertex normals and material assignments. Packed can share equivalent materials across parts. Check `feta schema` for the installed version. Flat-color and graphic styles can use this directly. When the requested look needs UVs, textured enamel, transparent glass or surface relief, keep that work in a reproducible project finishing step. Preserve stable part names and real-world units through assembly. Record what the finishing code adds and which external tools it uses.
@@ -30,6 +36,16 @@ Keep the accepted source and GLB. Use new output paths. For a lower triangle cou
 Run `feta optimize raw.glb -o clean.glb` for ordinary static GLB cleanup. Run `feta optimize raw.glb --meshopt -o packed.glb` for a smaller delivery copy. The packed copy trades precision for space. Repeat `--keep-positions NAME` on contact-critical parts to retain their coordinates. Keep the smaller file only after checking actual bytes. Report triangles separately. Exact cleanup may remove very few faces from a clean scene.
 
 Repeat the same audit, render and inspection cameras on each delivered file. Match names, materials, image content, seams, mounts and silhouettes to the accepted build. A passing dimension plan alone can miss a detached bracket. Supply a standard fallback whenever receiver support for meshopt and mesh quantization is uncertain. For a packed viewer, include the decoder offline and test the exact downloaded bytes. A validator that reports an unsupported extension needs a second check after independent decoding.
+
+## Deliver a recovered model
+
+Run [reverse engineering](../../../docs/reverse.md) on the original static file. Review both the native fit and final Packed gaps, retained bodies and UV seams. Rebuild `scene.json` and compare the bytes with `model.glb`. Test one requested edit using `snapshot.json` and the controls in the report, then confirm unaffected parts stayed put. Hand off the scene, parameter plan, report and original alongside the edited version.
+
+## Deliver motion
+
+For an unrigged model, use [automatic mechanical understanding](../../../docs/mechanics.md) with `feta understand input.glb -o study`. Review `assembly.json` and the part selectors in `proposal.json`. Confirm hubcaps, tread and spokes rotate together while fixed axles stay attached to their supports. Check both steering extrema for floating hardware. Preserve the imported `study/source.glb` for replay. A negative result or a failed motion test has no animated deliverable.
+
+For a rigged model, keep the original source and [motion plan](../../../docs/motion.md). Export with `feta animate`. A fresh static build would discard the clip. Load the actual animation in a player, scrub across turns and reversals, and sample at least two extremes with `feta pose` for native renders. Verify moving parts stay attached, stationary parts stay put and the seam closes for loops. Inspect the attempts and limits in `report.json`. Replay the accepted `motion.json` against the original source and compare output bytes. State which clearances were sampled and avoid claims about unsampled contacts.
 
 ## Verify the delivered revision
 

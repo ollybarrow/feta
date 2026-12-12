@@ -4,6 +4,7 @@ use super::{
     image::Image,
     material::Alpha,
     math::V,
+    sampling::{linear, srgb},
     shade::{shade, Lights},
 };
 
@@ -113,7 +114,7 @@ pub(super) fn texcoords(world: &World, t: &Tri, b: [f32; 3]) -> [[f32; 2]; 2] {
         std::array::from_fn(|k| b[0] * p.uv[set][k] + b[1] * q.uv[set][k] + b[2] * r.uv[set][k])
     })
 }
-fn alpha(world: &World, t: &Tri, b: [f32; 3]) -> f32 {
+pub(super) fn alpha(world: &World, t: &Tri, b: [f32; 3]) -> f32 {
     let m = &world.surface.materials[t.mat];
     let cv = t.ids.map(|i| world.verts[i as usize].color[3]);
     m.color[3]
@@ -218,7 +219,7 @@ pub(super) fn render(
             }
             let color = shade(world, l, shadow, cam, t, b, 1.);
             for (v, fg) in image.pixels[i][..3].iter_mut().zip(color) {
-                *v = (*v as f32 * (1. - a) + fg as f32 * a).round() as u8
+                *v = srgb(linear(*v) * (1. - a) + linear(fg) * a)
             }
         })
     }

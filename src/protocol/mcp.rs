@@ -138,7 +138,10 @@ impl Connection {
                     .ok_or_else(|| RpcError(-32603, "Could not encode preview".into()))?;
                 return Ok(json!({"content":[{"type":"image","mimeType":"image/png","data":png}]}));
             }
-            Ok(mut metadata) if name == "export" && metadata.get("dataBase64").is_some() => {
+            Ok(mut metadata)
+                if matches!(name, "export" | "animate" | "understand")
+                    && metadata.get("dataBase64").is_some() =>
+            {
                 let blob = metadata
                     .as_object_mut()
                     .and_then(|m| m.remove("dataBase64"))
@@ -158,10 +161,7 @@ impl Connection {
             Err(e) if e.code == "unknown_operation" => {
                 return Err(RpcError::invalid(format!("Unknown tool: {name}")));
             }
-            Err(e) => (
-                json!({"error":{"code":e.code,"message":e.message},"revision":s.revision}),
-                true,
-            ),
+            Err(e) => (json!({"error":e,"revision":s.revision}), true),
         };
         let text = data.to_string();
         Ok(

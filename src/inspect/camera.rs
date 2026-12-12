@@ -1,5 +1,4 @@
 use super::{
-    camera_width,
     geometry::World,
     math::{vector, V},
 };
@@ -99,4 +98,11 @@ pub fn validate_camera(path: &std::path::Path) -> Result<(), String> {
         return Err("unknown detail view".into());
     }
     Ok(())
+}
+
+pub(super) fn camera_width(v: &Value) -> Result<f32, String> {
+    v.as_f64()
+        .map(|x| x as f32)
+        .filter(|x| x.is_finite() && *x > 0.)
+        .ok_or("expected a positive finite camera width".into())
 }

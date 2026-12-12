@@ -1,3 +1,4 @@
+use super::sampling::{linear, srgb};
 use std::{
     fs::File,
     io::{BufWriter, Cursor},
@@ -60,10 +61,15 @@ impl Image {
         Ok(Self { w, h, pixels })
     }
     pub fn save(&self, path: &Path) -> Result<(), String> {
-        let out = BufWriter::new(File::create(path).map_err(|e| e.to_string())?);
+        self.encode(BufWriter::new(
+            File::create(path).map_err(|e| e.to_string())?,
+        ))
+    }
+    pub fn encode(&self, out: impl std::io::Write) -> Result<(), String> {
         let mut enc = png::Encoder::new(out, self.w as u32, self.h as u32);
         enc.set_color(png::ColorType::Rgb);
         enc.set_depth(png::BitDepth::Eight);
+        enc.set_source_srgb(png::SrgbRenderingIntent::RelativeColorimetric);
         enc.set_compression(png::Compression::Fast);
         let data: Vec<_> = self
             .pixels
@@ -83,12 +89,14 @@ impl Image {
                 let i = 2 * y * self.w + 2 * x;
                 let samples = [i, i + 1, i + self.w, i + self.w + 1];
                 out.pixels[y * w + x] = std::array::from_fn(|k| {
-                    ((samples
-                        .iter()
-                        .map(|&j| u16::from(self.pixels[j][k]))
-                        .sum::<u16>()
-                        + 2)
-                        / 4) as u8
+                    if k == 3 {
+                        return 255;
+                    }
+                    let [a, b, c, d] = samples.map(|j| self.pixels[j][k]);
+                    if a == b && a == c && a == d {
+                        return a;
+                    }
+                    srgb((linear(a) + linear(b) + linear(c) + linear(d)) * 0.25)
                 });
             }
         }

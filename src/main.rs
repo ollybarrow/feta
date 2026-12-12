@@ -1,5 +1,10 @@
 mod lod;
+mod mechanical_cli;
+mod motion_cli;
 mod native_cli;
+mod photo_cli;
+mod reverse_cli;
+mod reverse_input;
 mod simplify;
 mod studio;
 mod team;
@@ -15,11 +20,16 @@ use std::{
     path::Path,
 };
 
-const USAGE: &str = "feta history (model versioning help) | feta studio BRIEF -o NEW_DIR [--parallel 2..4] [--reference IMAGE]... [--style IMAGE] [--research | --blender PATH] | lod SCENE.json --triangles N --bytes N [--levels 1..4] [--bake-size N] [--audit PLAN.json] -o DIR | optimize MODEL.glb [--meshopt [--keep-positions NAME]...] -o NEW.glb | simplify SCENE.json --chord-mm NUMBER [--keep NAME]... -o NEW.json | audit MODEL.glb PLAN.json | render MODEL.glb -o DIR [--camera FILE] | project SCENE.json PLAN.json -o RESULT.json | team BRIEF -o NEW_DIR [-- WORKER ARG...] | assemble TEAM_DIR -o FILE.glb|FILE.png | build SCENE.json [--standard] -o MODEL.glb | inspect SCENE.json | preview SCENE.json -o VIEW.png | schema | serve | mcp | version";
+const USAGE: &str = "feta reverse MODEL.glb|MODEL.obj|MODEL.stl [--split] [--tolerance-mm N] -o NEW_DIR | feta understand MODEL.glb|SOURCE.json [--split] [--analysis-only] -o NEW_DIR | feta motion (parameters, joints, tests and animation help) | feta history (model versioning help) | feta studio BRIEF -o NEW_DIR [--parallel 2..4] [--reference IMAGE]... [--style IMAGE] [--research | --blender PATH] | lod SCENE.json --triangles N --bytes N [--levels 1..4] [--bake-size N] [--audit PLAN.json] -o DIR | optimize MODEL.glb [--meshopt [--keep-positions NAME]...] -o NEW.glb | simplify SCENE.json --chord-mm NUMBER [--keep NAME]... -o NEW.json | audit MODEL.glb PLAN.json | render MODEL.glb -o DIR [--camera FILE] | render MODEL.glb --studio [--photoreal --4k | --gpu | --interactive] [-o IMAGE.png] (render --help for options) | project SCENE.json PLAN.json -o RESULT.json | team BRIEF -o NEW_DIR [-- WORKER ARG...] | assemble TEAM_DIR -o FILE.glb|FILE.png | build SCENE.json [--standard] -o MODEL.glb | inspect SCENE.json | preview SCENE.json -o VIEW.png | schema | serve | mcp | version";
 
 fn run(args: &[String]) -> Result<(), Fault> {
     let result: Value = match args {
         [cmd] if cmd == "serve" || cmd == "mcp" => return Ok(protocol::serve(cmd == "mcp")?),
+        [cmd, options @ ..] if cmd == "reverse" => reverse_cli::run(options)?,
+        [cmd, options @ ..] if cmd == "understand" => mechanical_cli::analyze(options)?,
+        [cmd, options @ ..] if motion_cli::COMMANDS.contains(&cmd.as_str()) => {
+            motion_cli::run(cmd, options)?
+        }
         [cmd, options @ ..] if versioning::COMMANDS.contains(&cmd.as_str()) => {
             versioning::run(cmd, options)?
         }
@@ -39,6 +49,9 @@ fn run(args: &[String]) -> Result<(), Fault> {
                 return Err("model failed measurements; see audit on stdout".into());
             }
             return Ok(());
+        }
+        [cmd, options @ ..] if cmd == "render" && photo_cli::single(options) => {
+            photo_cli::run(options)?
         }
         [cmd, options @ ..] if cmd == "render" => native_cli::render(options)?,
         [cmd, scene, plan, flag, output] if cmd == "project" && flag == "-o" => {

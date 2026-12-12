@@ -1,11 +1,14 @@
 mod files;
 mod history;
+mod plans;
+mod render;
+mod reverse;
 pub use files::{
-    atomic_write, export, export_standard, read_scene, save_preview, write_new, MAX_SCENE_BYTES,
+    atomic_write, export, export_standard, output_directory, read_scene, save_preview, write_new,
+    MAX_SCENE_BYTES,
 };
 
-use crate::{model, preview, protocol, session::Session};
-use base64::{engine::general_purpose::STANDARD, Engine};
+use crate::{model, protocol, session::Session};
 use serde::{de::DeserializeOwned, Serialize};
 use serde_json::{json, Map, Value};
 
@@ -13,12 +16,15 @@ use serde_json::{json, Map, Value};
 pub struct Fault {
     pub code: String,
     pub message: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub report: Option<Value>,
 }
 impl From<String> for Fault {
     fn from(message: String) -> Self {
         Self {
             code: "invalid_request".into(),
             message,
+            report: None,
         }
     }
 }
@@ -32,6 +38,7 @@ impl From<std::io::Error> for Fault {
         Self {
             code: "file_error".into(),
             message: e.to_string(),
+            report: None,
         }
     }
 }
@@ -51,6 +58,17 @@ fn required<T: DeserializeOwned>(fields: &mut Map<String, Value>, key: &str) -> 
 pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
     let allowed: &[&str] = match op {
         "schema" => &[],
+        "reverse" => &["glbBase64", "split", "toleranceMm", "ifRevision"],
+        "understand" => &["glbBase64", "animate", "ifRevision"],
+        "parametric" => &["plan", "groups", "overrides", "ifRevision"],
+        "animate" => &[
+            "plan",
+            "groups",
+            "overrides",
+            "repair",
+            "standard",
+            "ifRevision",
+        ],
         "history" => &[
             "action",
             "dir",
@@ -67,12 +85,13 @@ pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
         "edit" => &["name", "changes", "ifRevision"],
         "remove" => &["name", "ifRevision"],
         "inspect" => &["name"],
-        "preview" => &["view", "size"],
+        "preview" => &["view", "size", "studio", "samples", "exposure"],
         "export" => &["path", "format", "standard", "ifRevision"],
         _ => {
             return Err(Fault {
                 code: "unknown_operation".into(),
                 message: format!("unknown operation {op}"),
+                report: None,
             })
         }
     };
@@ -92,6 +111,7 @@ pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
         if expected != s.revision {
             return Err(Fault {
                 code: "revision_conflict".into(),
+                report: None,
                 message: format!(
                     "expected revision {expected}; current revision is {}",
                     s.revision
@@ -101,6 +121,9 @@ pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
     }
     Ok(match op {
         "schema" => protocol::schema(),
+        "reverse" => reverse::run(s, fields)?,
+        "understand" => plans::understand(s, fields)?,
+        "parametric" | "animate" => plans::run(s, op, fields)?,
         "history" => history::run(s, fields)?,
         "load" => {
             s.load(required(&mut fields, "scene")?)?;
@@ -129,20 +152,7 @@ pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
             }
             s.inspect(name.as_deref())?
         }
-        "preview" => {
-            let view: String = fields
-                .remove("view")
-                .map(serde_json::from_value)
-                .transpose()?
-                .unwrap_or_else(|| "iso".into());
-            let size = fields
-                .remove("size")
-                .map(serde_json::from_value)
-                .transpose()?
-                .unwrap_or(384);
-            let png = preview::png(&s.meshes(), &view, size)?;
-            json!({"pngBase64":STANDARD.encode(png),"view":view,"size":size})
-        }
+        "preview" => render::run(s, fields)?,
         "export" => {
             let standard = fields
                 .remove("standard")

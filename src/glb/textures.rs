@@ -6,7 +6,10 @@ mod tests;
 use crate::model::Surface;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use png::{BitDepth, ColorType, Compression, Decoder, Encoder, FilterType, Transformations};
-use std::collections::{BTreeMap, HashSet};
+use std::{
+    collections::{BTreeMap, HashSet},
+    sync::Arc,
+};
 
 struct Image {
     width: u32,
@@ -97,12 +100,9 @@ impl Asset {
 pub(super) fn compress(surfaces: &mut [Surface], budget: usize) -> Result<usize, String> {
     let mut assets = BTreeMap::new();
     for s in surfaces.iter() {
-        for (slot, img) in [&s.base_color_png, &s.metallic_roughness_png, &s.normal_png]
-            .into_iter()
-            .enumerate()
-        {
+        for (slot, img) in s.textures().into_iter().enumerate() {
             if let Some(key) = img {
-                let entry = assets.entry(key.clone()).or_insert_with(|| Asset {
+                let entry = assets.entry(key).or_insert_with(|| Asset {
                     normal: false,
                     current: Vec::new(),
                     adjustable: false,
@@ -126,7 +126,17 @@ pub(super) fn compress(surfaces: &mut [Surface], budget: usize) -> Result<usize,
             break;
         }
     }
+    // Keep one compressed copy of each generated map across the whole assembly.
+    let encoded: BTreeMap<String, Arc<str>> = assets
+        .into_iter()
+        .map(|(key, asset)| (key.to_owned(), Arc::from(STANDARD.encode(asset.current))))
+        .collect();
     for s in surfaces {
+        for src in s.generated.iter_mut().flatten() {
+            if let Some(replacement) = encoded.get(src.as_ref()) {
+                *src = replacement.clone();
+            }
+        }
         for src in [
             &mut s.base_color_png,
             &mut s.metallic_roughness_png,
@@ -135,7 +145,7 @@ pub(super) fn compress(surfaces: &mut [Surface], budget: usize) -> Result<usize,
         .into_iter()
         .flatten()
         {
-            *src = STANDARD.encode(&assets[src].current);
+            *src = encoded[src].to_string();
         }
     }
     Ok(size)

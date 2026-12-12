@@ -1,0 +1,108 @@
+use super::*;
+use crate::inspect::part_bounds;
+fn scene() -> Snapshot {
+    serde_json::from_value(json!({"scene":{"name":"assembly","version":1,"parts":[
+        {"name":"stop","shape":{"type":"box","center":[1,0,0],"size":[0.2,0.2,0.2]}},
+        {"name":"slide","shape":{"type":"box","center":[0,0,0],"size":[0.2,0.2,0.2]}},
+        {"name":"pin","shape":{"type":"box","center":[0,1,0],"size":[0.1,0.1,0.1]}}
+    ]}}))
+    .unwrap()
+}
+fn slide() -> Value {
+    json!({"name":"feed","duration":1,"fps":20,"parameters":{"stroke":1},
+        "repairs":[{"stroke":0.01},{"stroke":0.6}],
+        "joints":[{"id":"feed","kind":"slider","axis":[2,0,0],"parts":["slide"],
+            "limits":[0,1],"keys":[[0,0],[0.5,"$stroke"],[1,0]]}],
+        "checks":[{"kind":"clearance","a":["slide"],"b":["stop"],"min":0.1,"probe":0.5},
+            {"kind":"travel","joint":"feed","min":0.4},{"kind":"loop","max":0.000001}]})
+}
+
+#[test]
+fn collision_then_undertravel_then_repair_and_replay() {
+    for standard in [false, true] {
+        let run = |p: &Value, r| animate(&scene(), p, &Bindings::new(), r, standard).unwrap();
+        let failed = run(&slide(), false);
+        assert!(failed.model.is_none());
+        let ok = run(&slide(), true);
+        assert_eq!(ok.report["repaired"], true);
+        let a = &ok.report["attempts"];
+        assert_eq!(a[0], failed.report["attempts"][0]);
+        let contact = &a[0]["checks"][0]["nearest"];
+        assert_eq!(contact["distance"], 0.0);
+        assert_eq!(contact["a"], "slide");
+        assert_eq!(contact["b"], "stop");
+        assert_eq!(a[1]["checks"][1]["pass"], false);
+        let gap = a[2]["checks"][0]["nearest"]["distance"].as_f64().unwrap();
+        assert!((gap - 0.2).abs() < 1e-5);
+        assert_eq!(ok.model, run(&ok.plan, false).model);
+    }
+}
+#[test]
+fn tests_are_immutable_during_retry() {
+    let mut p = slide();
+    p["checks"][1]["min"] = json!("$stroke");
+    assert!(animate(&scene(), &p, &Bindings::new(), true, false)
+        .err()
+        .unwrap()
+        .contains("repair 1"));
+}
+#[test]
+fn wrong_rigs_rejected() {
+    let mut p = slide();
+    let rejected = |plan: &Value| animate(&scene(), plan, &Bindings::new(), false, false).is_err();
+    for bad in [
+        json!({"parent":"feed"}),
+        json!({"parent":"absent"}),
+        json!({"axis":[0,0,0]}),
+        json!({"keys":[[0,1],[0,2]]}),
+        json!({"parts":["absent"]}),
+        json!({"unexpected":0}),
+    ] {
+        let mut bad_plan = p.clone();
+        bad_plan["joints"][0]
+            .as_object_mut()
+            .unwrap()
+            .extend(bad.as_object().unwrap().clone());
+        assert!(rejected(&bad_plan));
+    }
+    let duplicate = p["joints"][0].clone();
+    p["joints"].as_array_mut().unwrap().push(duplicate);
+    p["joints"][1]["id"] = json!("twin");
+    assert!(rejected(&p));
+}
+#[test]
+fn link_follows_both_ends_on_tilted_parent() {
+    let p = json!({"name":"spring","duration":1,"fps":10,"joints":[
+      {"id":"spring","kind":"link","pivot":[0,0,0],"end":[0,1,0],"parent":"parent","to":"end","parts":["slide"]},
+      {"id":"end","kind":"slider","parts":["pin"],"axis":[0,1,0],"drive":{"joint":"parent","ratio":0.01}},
+      {"id":"parent","kind":"hinge","axis":[1,0,0],"pivot":[0,0,0],"parts":["stop"],"keys":[[0,0],[1,90]]}],
+      "checks":[{"kind":"attachment","a":"slide","b":"pin","anchor":[0,1,0],"max":1e-6},
+        {"kind":"attachment","a":"slide","b":"stop","anchor":[0,0,0],"max":1e-6},
+        {"kind":"displacement","part":"pin","point":[0,1,0],"axis":[0,1,0],"min":0.9},
+        {"kind":"travel","joint":"spring","min":0.9}]});
+    let out = animate(&scene(), &p, &Bindings::new(), false, false).unwrap();
+    let bytes = animation::pose(&out.model.unwrap(), 1.).unwrap();
+    let file = tempfile::NamedTempFile::new().unwrap();
+    std::fs::write(file.path(), bytes).unwrap();
+    let bounds = part_bounds(file.path()).unwrap();
+    let slide = bounds.iter().find(|b| b.name == "slide").unwrap();
+    assert!((slide.max[1] - 0.19).abs() < 1e-5);
+    assert!((slide.max[2] - 0.1).abs() < 1e-5);
+}
+#[test]
+fn limit_breach_between_regular_frames_and_spin_alias() {
+    let mut p = slide();
+    p["checks"] = json!([]);
+    let j = &mut p["joints"][0];
+    j["keys"] = json!([[0, 0], [0.023, 1.2], [0.025, 0]]);
+    let result = animate(&scene(), &p, &Bindings::new(), false, false).unwrap();
+    assert_eq!(
+        result.report["attempts"][0]["joints"][0]["firstFailure"]["time"],
+        0.023
+    );
+    assert!(result.model.is_none());
+    p["joints"][0]["kind"] = json!("hinge");
+    p["joints"][0]["pivot"] = json!([0, 0, 0]);
+    p["joints"][0]["keys"] = json!([[0, 0], [0.05, 360]]);
+    assert!(animate(&scene(), &p, &Bindings::new(), false, false).is_err());
+}

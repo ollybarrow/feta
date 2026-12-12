@@ -24,7 +24,7 @@ fn bake_selected(high: &[&Mesh], low: &mut [Mesh], resolution: usize) -> Vec<Str
         .iter()
         .enumerate()
         .filter_map(|(i, m)| {
-            if m.surface.normal_png.is_some()
+            if m.surface.textures()[2].is_some()
                 || m.surface.opacity != 1.0
                 || m.texcoords.is_empty()
                 || count(m) >= count(high[i])
@@ -72,7 +72,7 @@ fn generate(scene: &Scene, high: &[&Mesh], tol: f32, ratio: f32, err: f32) -> Ve
                 continue;
             }
         }
-        if matches!(part.shape, Shape::Mesh(_)) {
+        if matches!(part.shape, Shape::Mesh(_) | Shape::MeshBuffer(_)) {
             if let Some(ring) = rings::sample(source, tol) {
                 low.push(ring);
                 continue;
@@ -105,9 +105,15 @@ fn generate(scene: &Scene, high: &[&Mesh], tol: f32, ratio: f32, err: f32) -> Ve
                 Shape::SectionLoft(_) if count(source) <= 512 => (tol * 0.4, err * 0.21, 0.48),
                 Shape::SectionLoft(_) => (tol, err * 0.65, 0.28),
                 Shape::RadialPattern(_) => (tol, err, ratio * 0.45),
-                Shape::Mesh(_) if !source.tangents.is_empty() => (tol, err * 0.11, 0.68),
-                Shape::Mesh(_) if source.texcoords.is_empty() => (tol, err * 0.32, ratio),
-                Shape::Mesh(_) if !source.colors.is_empty() => (tol, err * 0.37, ratio),
+                Shape::Mesh(_) | Shape::MeshBuffer(_) if !source.tangents.is_empty() => {
+                    (tol, err * 0.11, 0.68)
+                }
+                Shape::Mesh(_) | Shape::MeshBuffer(_) if source.texcoords.is_empty() => {
+                    (tol, err * 0.32, ratio)
+                }
+                Shape::Mesh(_) | Shape::MeshBuffer(_) if !source.colors.is_empty() => {
+                    (tol, err * 0.37, ratio)
+                }
                 _ => (tol, err.min(f.span * 0.03), ratio),
             }
         };

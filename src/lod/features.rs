@@ -41,7 +41,7 @@ pub(super) fn classify(scene: &Scene, high: &[&Mesh]) -> Vec<Feature> {
     let mut features = Vec::new();
     for (i, (part, m)) in scene.parts.iter().zip(high).enumerate() {
         let mut mark = false;
-        if matches!(part.shape, Shape::Mesh(_)) {
+        if matches!(part.shape, Shape::Mesh(_) | Shape::MeshBuffer(_)) {
             let mut dir = [0.; 3];
             for n in &m.normals {
                 for k in 0..3 {

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "name": "Workshop finishes",
+  "parts": [
+    {"name":"Limestone riser", "color":"#C5BEB2", "shape":{"type":"box","center":[0,0.33,-0.54],"size":[3.14,0.66,1.03]}},
+    {"name":"Brushed aluminium", "material":{"preset":"brushed_aluminium"}, "shape":{"type":"ellipsoid","center":[-1.04,1.11,-0.54],"radii":[0.45,0.45,0.45],"segments":96}},
+    {"name":"British racing green", "material":{"preset":"british_racing_green"}, "shape":{"type":"ellipsoid","center":[0,1.11,-0.54],"radii":[0.45,0.45,0.45],"segments":96}},
+    {"name":"Worn brown leather", "material":{"preset":"worn_brown_leather"}, "shape":{"type":"ellipsoid","center":[1.04,1.11,-0.54],"radii":[0.45,0.45,0.45],"segments":96}},
+    {"name":"Carbon fibre", "material":{"preset":"carbon_fibre"}, "shape":{"type":"ellipsoid","center":[-1.04,0.45,0.5],"radii":[0.45,0.45,0.45],"segments":96}},
+    {"name":"Polished copper", "material":{"preset":"polished_copper"}, "shape":{"type":"ellipsoid","center":[0,0.45,0.5],"radii":[0.45,0.45,0.45],"segments":96}},
+    {"name":"Tyre rubber", "material":{"preset":"tyre_rubber"}, "shape":{"type":"ellipsoid","center":[1.04,0.45,0.5],"radii":[0.45,0.45,0.45],"segments":96}}
+  ]
+}

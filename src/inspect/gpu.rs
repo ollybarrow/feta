@@ -1,0 +1,144 @@
+//! One wgpu renderer shared by headless PNG output and the desktop orbit viewer.
+mod buffers;
+mod maps;
+mod orbit;
+mod pipeline;
+mod scene;
+mod sky;
+use super::{camera::Camera, geometry::World, image::Image, material, math::V, photo::Environment};
+use scene::Scene;
+use wgpu::{Device, Queue, TextureFormat, TextureUsages};
+
+fn connect(
+    instance: &wgpu::Instance,
+    surface: Option<&wgpu::Surface<'_>>,
+) -> Result<(Device, Queue, wgpu::Adapter), String> {
+    let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+        compatible_surface: surface,
+        power_preference: wgpu::PowerPreference::HighPerformance,
+        ..Default::default()
+    }))
+    .map_err(|e| format!("no compatible GPU adapter: {e}"))?;
+    let (device, queue) = pollster::block_on(adapter.request_device(&Default::default()))
+        .map_err(|e| format!("GPU initialization failed: {e}"))?;
+    Ok((device, queue, adapter))
+}
+
+fn texture(
+    device: &Device,
+    format: TextureFormat,
+    width: u32,
+    height: u32,
+    sample_count: u32,
+    usage: TextureUsages,
+) -> wgpu::Texture {
+    device.create_texture(&wgpu::TextureDescriptor {
+        label: None,
+        size: wgpu::Extent3d {
+            width,
+            height,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count,
+        dimension: wgpu::TextureDimension::D2,
+        format,
+        usage,
+        view_formats: &[],
+    })
+}
+
+fn dimensions(device: &Device, w: usize, h: usize) -> Result<(), String> {
+    let max = device.limits().max_texture_dimension_2d as usize;
+    if w == 0 || h == 0 || w.max(h) > max || w * h > 32 * 1024 * 1024 {
+        return Err(format!(
+            "GPU texture exceeds limits of {max} per side and 32 megapixels"
+        ));
+    }
+    Ok(())
+}
+
+pub(super) fn interactive(
+    world: &World,
+    camera: Camera,
+    w: usize,
+    h: usize,
+    exposure: f32,
+    sky: &Environment,
+) -> Result<(), String> {
+    orbit::run(world, camera, w, h, exposure, sky)
+}
+
+pub(super) fn render(
+    world: &World,
+    camera: Camera,
+    w: usize,
+    h: usize,
+    exposure: f32,
+    sky: &Environment,
+) -> Result<Image, String> {
+    let (device, queue, _) = connect(&wgpu::Instance::default(), None)?;
+    dimensions(&device, w, h)?;
+    let format = TextureFormat::Rgba8UnormSrgb;
+    let scene = Scene::new(device, queue, format, world, sky)?;
+    let device = &scene.device;
+    let (width, height) = (w as u32, h as u32);
+    let out = texture(
+        device,
+        format,
+        width,
+        height,
+        1,
+        TextureUsages::RENDER_ATTACHMENT | TextureUsages::COPY_SRC,
+    );
+    let target = scene.target(width, height);
+    let mut encoder = device.create_command_encoder(&Default::default());
+    scene.draw(
+        &mut encoder,
+        &target,
+        &out.create_view(&Default::default()),
+        camera,
+        exposure,
+    );
+    // GPU rows are padded to 256 bytes. Keep arbitrary widths, including thumbnails.
+    let stride = (width * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
+    let download = device.create_buffer(&wgpu::BufferDescriptor {
+        label: None,
+        size: u64::from(stride) * u64::from(height),
+        usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+        mapped_at_creation: false,
+    });
+    encoder.copy_texture_to_buffer(
+        out.as_image_copy(),
+        wgpu::TexelCopyBufferInfo {
+            buffer: &download,
+            layout: wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(stride),
+                rows_per_image: None,
+            },
+        },
+        out.size(),
+    );
+    scene.queue.submit([encoder.finish()]);
+    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+    let slice = download.slice(..);
+    slice.map_async(wgpu::MapMode::Read, move |result| {
+        let _ = tx.send(result);
+    });
+    device
+        .poll(wgpu::PollType::Wait)
+        .map_err(|e| e.to_string())?;
+    rx.recv()
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
+    let data = slice.get_mapped_range();
+    let mut pixels = Vec::with_capacity(w * h);
+    for row in data.chunks_exact(stride as usize) {
+        pixels.extend_from_slice(bytemuck::cast_slice(&row[..w * 4]));
+    }
+    Ok(Image { w, h, pixels })
+}
+
+#[cfg(test)]
+mod tests;

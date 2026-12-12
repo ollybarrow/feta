@@ -22,6 +22,13 @@ pub(super) fn object<'de, D: Deserializer<'de>, T: Record>(d: D) -> Result<T, D:
     d.deserialize_map(Object(PhantomData))
 }
 
+// Missing overrides inherit preset values. Explicit nulls are not numbers.
+pub(super) fn supplied<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
+    d: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(d).map(Some)
+}
+
 pub(super) fn version<'de, D: Deserializer<'de>>(d: D) -> Result<u32, D::Error> {
     let v = u32::deserialize(d)?;
     if v != 1 {

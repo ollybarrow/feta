@@ -1,5 +1,5 @@
 //! Material values and texture attributes shared by editable meshes and GLB export.
-use super::{math, Mesh};
+use super::{tangents, Detail, Mesh, Preset};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::{Deserialize, Serialize};
 use std::io::Cursor;
@@ -20,10 +20,38 @@ impl AlphaMode {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default, deny_unknown_fields)]
+#[serde(remote = "Self", default, deny_unknown_fields)]
 pub struct Surface {
-    pub metallic: f32,
-    pub roughness: f32,
+    #[serde(
+        deserialize_with = "super::wire::supplied",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub preset: Option<Preset>,
+    #[serde(
+        deserialize_with = "super::wire::supplied",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub detail: Option<Detail>,
+    #[serde(
+        deserialize_with = "super::wire::supplied",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub metallic: Option<f32>,
+    #[serde(
+        deserialize_with = "super::wire::supplied",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub roughness: Option<f32>,
+    #[serde(
+        deserialize_with = "super::wire::supplied",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub clearcoat: Option<f32>,
+    #[serde(
+        deserialize_with = "super::wire::supplied",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub clearcoat_roughness: Option<f32>,
     pub opacity: f32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub alpha_mode: Option<AlphaMode>,
@@ -31,26 +59,37 @@ pub struct Surface {
     pub alpha_cutoff: Option<f32>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub double_sided: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub keep_positions: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub base_color_png: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub metallic_roughness_png: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub normal_png: Option<String>,
+    /// Shared, procedurally generated maps exist only on the tessellated mesh.
+    #[serde(skip)]
+    pub generated: [Option<std::sync::Arc<str>>; 3],
 }
 
 impl Default for Surface {
     fn default() -> Self {
         Self {
-            metallic: 0.,
-            roughness: 1.,
+            preset: None,
+            detail: None,
+            metallic: None,
+            roughness: None,
+            clearcoat: None,
+            clearcoat_roughness: None,
             opacity: 1.,
             alpha_mode: None,
             alpha_cutoff: None,
             double_sided: false,
+            keep_positions: false,
             base_color_png: None,
             metallic_roughness_png: None,
             normal_png: None,
+            generated: Default::default(),
         }
     }
 }
@@ -89,11 +128,18 @@ pub(crate) fn check(mesh: &Mesh) -> Result<(), String> {
     {
         return Err("tangents need one finite unit vector and handedness per vertex".into());
     }
-    if [s.metallic, s.roughness, s.opacity]
-        .iter()
-        .any(|n| !(0.0..=1.0).contains(n))
+    if [
+        s.metallic,
+        s.roughness,
+        s.clearcoat,
+        s.clearcoat_roughness,
+        Some(s.opacity),
+    ]
+    .iter()
+    .flatten()
+    .any(|n| !(0.0..=1.0).contains(n))
     {
-        return Err("material metallic, roughness and opacity must be between 0 and 1".into());
+        return Err("material metallic, roughness, clearcoat, clearcoat_roughness and opacity must be between 0 and 1".into());
     }
     if s.alpha_cutoff
         .is_some_and(|v| !(0.0..=1.0).contains(&v) || s.alpha_mode != Some(AlphaMode::Mask))
@@ -125,71 +171,22 @@ impl Surface {
         self.textures().iter().any(Option::is_some)
     }
 
-    pub(crate) fn textures(&self) -> [Option<&str>; 3] {
-        [
+    /// Effective base-color, metallic-roughness and normal PNGs in base64.
+    pub fn textures(&self) -> [Option<&str>; 3] {
+        let authored = [
             self.base_color_png.as_deref(),
             self.metallic_roughness_png.as_deref(),
             self.normal_png.as_deref(),
-        ]
+        ];
+        std::array::from_fn(|i| authored[i].or(self.generated[i].as_deref()))
     }
 }
 
 pub(super) fn finish(mesh: &mut Mesh) -> Result<(), String> {
     check(mesh)?;
-    if mesh.surface.normal_png.is_some() {
+    if mesh.surface.textures()[2].is_some() {
         mesh.tangents = tangents(mesh);
     }
     mesh.color[3] = mesh.surface.opacity;
     Ok(())
-}
-
-// Use the UV gradient to orient detail normals. Degenerate UV corners get a
-// deterministic axis orthogonal to the vertex normal.
-pub fn tangents(mesh: &Mesh) -> Vec<[f32; 4]> {
-    use math::{add, cross, dot, scale, sub, unit};
-    let mut sums = vec![([0.; 3], [0.; 3]); mesh.positions.len()];
-    for tri in mesh.indices.as_chunks::<3>().0 {
-        let [a, b, c] = tri.map(|n| n as usize);
-        let [p, q, r] = [a, b, c].map(|i| mesh.positions[i].map(f64::from));
-        let [[u, v], [u1, v1], [u2, v2]] = [a, b, c].map(|i| mesh.texcoords[i].map(f64::from));
-        let (du1, dv1, du2, dv2) = (u1 - u, v1 - v, u2 - u, v2 - v);
-        let det = du1 * dv2 - dv1 * du2;
-        if det.abs() < 1e-12 {
-            continue;
-        }
-        let (e1, e2) = (sub(q, p), sub(r, p));
-        let t = scale(sub(scale(e1, dv2), scale(e2, dv1)), 1. / det);
-        let bvec = scale(sub(scale(e2, du1), scale(e1, du2)), 1. / det);
-        for i in [a, b, c] {
-            let (x, y) = &mut sums[i];
-            *x = add(*x, t);
-            *y = add(*y, bvec);
-        }
-    }
-    mesh.normals
-        .iter()
-        .zip(sums)
-        .map(|(normal, (t, b))| {
-            let n = normal.map(f64::from);
-            let tangent = unit(sub(t, scale(n, dot(n, t)))).unwrap_or_else(|| {
-                let axis = if n[0].abs() < 0.9 {
-                    [1., 0., 0.]
-                } else {
-                    [0., 1., 0.]
-                };
-                unit(cross(axis, n)).expect("axis orthogonal to a valid normal")
-            });
-            let sign = if dot(cross(n, tangent), b) < 0. {
-                -1.
-            } else {
-                1.
-            };
-            [
-                tangent[0] as f32,
-                tangent[1] as f32,
-                tangent[2] as f32,
-                sign,
-            ]
-        })
-        .collect()
 }

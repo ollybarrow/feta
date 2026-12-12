@@ -25,15 +25,33 @@
             "type": "string"
           },
           "material": {
-            "description": "Optional glTF material. The part color is its sRGB base-color factor. Mesh vertex colors are linear RGBA multipliers.",
+            "description": "Optional glTF material. Presets choose an sRGB color and PBR factors. Explicit part color, numeric factors and PNGs override their defaults. Mesh vertex colors are linear RGBA multipliers.",
             "type": "object",
             "additionalProperties": false,
             "properties": {
-              "metallic": { "type": "number", "minimum": 0, "maximum": 1, "default": 0 },
-              "roughness": { "type": "number", "minimum": 0, "maximum": 1, "default": 1 },
+              "preset": { "enum": ["brushed_aluminium", "british_racing_green", "worn_brown_leather", "polished_copper", "carbon_fibre", "tyre_rubber"] },
+              "detail": {
+                "type": "object", "additionalProperties": false,
+                "description": "Bake maps with optional 0 to 1 effect strengths. Preset or detail generates UVs on shapes without coordinates.",
+                "properties": {
+                  "seed": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 0 },
+                  "scratches": { "type": "number", "minimum": 0, "maximum": 1 },
+                  "edge_wear": { "type": "number", "minimum": 0, "maximum": 1 },
+                  "fingerprints": { "type": "number", "minimum": 0, "maximum": 1 },
+                  "paint": { "type": "number", "minimum": 0, "maximum": 1 },
+                  "fabric": { "type": "number", "minimum": 0, "maximum": 1 },
+                  "machining": { "type": "number", "minimum": 0, "maximum": 1 },
+                  "dirt": { "type": "number", "minimum": 0, "maximum": 1 }
+                }
+              },
+              "metallic": { "type": "number", "minimum": 0, "maximum": 1 },
+              "roughness": { "type": "number", "minimum": 0, "maximum": 1 },
+              "clearcoat": { "type": "number", "minimum": 0, "maximum": 1 },
+              "clearcoat_roughness": { "type": "number", "minimum": 0, "maximum": 1 },
               "opacity": { "type": "number", "minimum": 0, "maximum": 1, "default": 1 },
               "alpha_mode": { "enum": ["mask", "blend"] },
               "alpha_cutoff": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.5, "description": "Requires alpha_mode mask." },
+              "keep_positions": {"type": "boolean", "default": false, "description": "Preserve float positions when packing this part."},
               "double_sided": { "type": "boolean", "default": false },
               "base_color_png": { "type": "string", "description": "Base64 PNG sampled in sRGB. Requires UV coordinates." },
               "metallic_roughness_png": { "type": "string", "description": "Base64 linear PNG with roughness in green and metallic in blue. Requires UV coordinates." },
@@ -99,13 +117,27 @@
                 }
               },
               {
+                "type": "object", "additionalProperties": false,
+                "required": ["type", "origin", "scale", "offset", "vertices", "indices", "uv", "colors", "data"],
+                "description": "Compressed indexed surface from reverse engineering. Edit scale around origin, then offset. Preserve the counts and data.",
+                "properties": {
+                  "type": {"const": "mesh_buffer"},
+                  "origin": {"$ref": "#xyz"}, "scale": {"$ref": "#vector"}, "offset": {"$ref": "#xyz"},
+                  "vertices": {"type":"integer","minimum":3,"maximum":1000000},
+                  "indices": {"type":"integer","minimum":3,"maximum":6000000},
+                  "uv": {"type":"boolean"}, "colors": {"type":"boolean"},
+                  "data": {"type":"string","contentEncoding":"base64"}
+                }
+              },
+              {
                 "type": "object", "additionalProperties": false, "required": ["type", "sections"],
                 "description": "Corresponding world-space perimeter points, equal count per section. Omit the repeated closing point. Order counterclockwise viewed from the end toward the start. Each cap accepts a simple planar polygon, including concave contours.",
                 "properties": {
                   "type": {"const": "section_loft"},
                   "sections": {"type": "array", "minItems": 2, "maxItems": 1024, "items": {"type": "array", "minItems": 3, "maxItems": 256, "items": {"$ref": "#xyz"}}},
                   "cap_start": {"type": "boolean", "default": true},
-                  "cap_end": {"type": "boolean", "default": true}
+                  "cap_end": {"type": "boolean", "default": true},
+                  "flat_sides": {"type": "boolean", "default": false, "description": "Split the side panels at their edges for sharp corners."}
                 }
               },
               {

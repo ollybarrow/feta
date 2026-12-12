@@ -28,6 +28,12 @@ impl Transform {
 
     pub(super) fn apply(&self, shape: &mut Shape) {
         match shape {
+            Shape::MeshBuffer(buf) => {
+                let mut center = std::array::from_fn(|i| buf.origin[i] + buf.offset[i]);
+                self.position(&mut center);
+                buf.offset = std::array::from_fn(|i| center[i] - buf.origin[i]);
+                self.lengths(&mut buf.scale);
+            }
             Shape::Mesh(mesh) => {
                 for p in &mut mesh.positions {
                     self.position(p);

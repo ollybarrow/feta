@@ -1,0 +1,143 @@
+use super::{
+    buffers::{depth, Mesh},
+    maps,
+    pipeline::{Pipelines, DEPTH, SAMPLES},
+    texture, Camera, Device, Queue, TextureFormat, TextureUsages, World, V,
+};
+use wgpu::{StoreOp, TextureView};
+
+pub(super) struct Scene {
+    pub device: Device,
+    pub queue: Queue,
+    format: TextureFormat,
+    pipelines: Pipelines,
+    mesh: Mesh,
+    camera: wgpu::Buffer,
+    frame: wgpu::BindGroup,
+    materials: Vec<wgpu::BindGroup>,
+}
+
+pub(super) struct Target {
+    color: TextureView,
+    depth: TextureView,
+    aspect: f32,
+}
+
+pub(super) fn row(v: V, w: f32) -> [f32; 4] {
+    [v.0, v.1, v.2, w]
+}
+
+impl Scene {
+    pub fn new(
+        device: Device,
+        queue: Queue,
+        format: TextureFormat,
+        world: &World,
+        sky: &super::Environment,
+    ) -> Result<Self, String> {
+        let mesh = Mesh::upload(&device, world)?;
+        let pipelines = Pipelines::new(&device, format);
+        let materials = maps::bind(
+            &world.surface,
+            &device,
+            &queue,
+            &pipelines.opaque.get_bind_group_layout(1),
+        )?;
+        let (camera, frame) = super::sky::setup(&device, &queue, world, sky, &mesh, &pipelines)?;
+        Ok(Self {
+            device,
+            queue,
+            format,
+            pipelines,
+            mesh,
+            camera,
+            frame,
+            materials,
+        })
+    }
+
+    pub fn target(&self, width: u32, height: u32) -> Target {
+        let view = |format| {
+            texture(
+                &self.device,
+                format,
+                width,
+                height,
+                SAMPLES,
+                TextureUsages::RENDER_ATTACHMENT,
+            )
+            .create_view(&Default::default())
+        };
+        Target {
+            color: view(self.format),
+            depth: view(DEPTH),
+            aspect: width as f32 / height as f32,
+        }
+    }
+
+    pub fn present(
+        &self,
+        target: &Target,
+        frame: wgpu::SurfaceTexture,
+        camera: Camera,
+        exposure: f32,
+    ) {
+        let out = frame.texture.create_view(&Default::default());
+        let mut commands = self.device.create_command_encoder(&Default::default());
+        self.draw(&mut commands, target, &out, camera, exposure);
+        self.queue.submit([commands.finish()]);
+        frame.present();
+    }
+
+    pub fn draw(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        target: &Target,
+        out: &TextureView,
+        c: Camera,
+        exposure: f32,
+    ) {
+        let view = [
+            row(c.focus, exposure.exp2()),
+            row(c.right, 2. / c.width),
+            row(c.up, 2. * target.aspect / c.width),
+            row(c.toward, 0.),
+        ];
+        self.queue
+            .write_buffer(&self.camera, 0, bytemuck::cast_slice(&view));
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: &target.color,
+                resolve_target: Some(out),
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(wgpu::Color::WHITE),
+                    store: StoreOp::Discard,
+                },
+            })],
+            depth_stencil_attachment: Some(depth(&target.depth, StoreOp::Discard)),
+            ..Default::default()
+        });
+        pass.set_pipeline(&self.pipelines.floor);
+        pass.set_bind_group(0, &self.frame, &[]);
+        pass.draw(0..3, 0..1);
+        self.mesh.bind(&mut pass);
+        pass.set_pipeline(&self.pipelines.opaque);
+        let mut panes = vec![];
+        for b in &self.mesh.batches {
+            if b.blend {
+                panes.push(b);
+                continue;
+            }
+            pass.set_bind_group(1, &self.materials[b.material], &[]);
+            pass.draw_indexed(b.indices.clone(), 0, 0..1);
+        }
+        if !panes.is_empty() {
+            panes.sort_by(|a, b| a.center.dot(c.toward).total_cmp(&b.center.dot(c.toward)));
+            pass.set_pipeline(&self.pipelines.blend);
+            for b in panes {
+                pass.set_bind_group(1, &self.materials[b.material], &[]);
+                pass.draw_indexed(b.indices.clone(), 0, 0..1);
+            }
+        }
+    }
+}

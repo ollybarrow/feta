@@ -42,6 +42,8 @@ pub struct Sections {
     pub cap_start: bool,
     #[serde(default = "cap")]
     pub cap_end: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub flat_sides: bool,
 }
 fn cap() -> bool {
     true

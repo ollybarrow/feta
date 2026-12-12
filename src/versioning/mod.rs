@@ -1,5 +1,5 @@
 //! CLI for local model history. A reference is a branch name or stable revision.
-mod files;
+pub(crate) mod files;
 use feta::{history::Store, operations::Fault, project};
 use serde_json::{json, Value};
 use std::path::Path;

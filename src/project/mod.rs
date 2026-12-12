@@ -55,6 +55,13 @@ pub fn session(model: &Snapshot) -> Result<Session, String> {
 
 /// A committed model must still fit the CLI's scene loader and default Packed exporter.
 pub fn validate(model: &Snapshot) -> Result<(), String> {
+    let s = portable_session(model)?;
+    glb::packed(&s.meshes())?;
+    Ok(())
+}
+
+/// Validate snapshot round-tripping once before a caller's own export.
+pub(crate) fn portable_session(model: &Snapshot) -> Result<Session, String> {
     if model.scene.parts.is_empty() {
         return Err("a model requires at least one part".into());
     }
@@ -70,9 +77,7 @@ pub fn validate(model: &Snapshot) -> Result<(), String> {
     if (bytes.len() + group_bytes.len() + overhead) as u64 > MAX_PROJECT_INPUT {
         return Err("snapshot with semantic groups exceeds 16 MiB".into());
     }
-    let s = session(model)?;
-    glb::packed(&s.meshes())?;
-    Ok(())
+    session(model)
 }
 
 pub fn edit(store: &Store, branch: &str, patch: Edit) -> Result<u64, String> {

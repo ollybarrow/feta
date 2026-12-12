@@ -12,7 +12,7 @@ Coordinates are right-handed, Y up, in meters. Each part has a stable name, an o
 ]}
 ```
 
-Models may contain 512 named parts and one million vertices in total. Lofts accept 2–1,024 rings with positive radii. Normals, closed ends, sRGB-to-linear conversion, indices and GLB materials are generated automatically. Parts are separate mesh nodes and can intersect. Fabrication tolerances, mesh booleans and rigging are outside the current scope.
+Models may contain 512 named parts and one million vertices in total. Lofts accept 2–1,024 rings with positive radii. Normals, closed ends, sRGB-to-linear conversion, indices and GLB materials are generated automatically. Parts are separate mesh nodes and can intersect. Use a separate [motion plan](motion.md) to rig the parts. Fabrication tolerances and mesh booleans are outside the current scope.
 
 ## Detailed native parts
 
@@ -20,7 +20,7 @@ Models may contain 512 named parts and one million vertices in total. Lofts acce
 - `lathe` revolves `[axial_station, radius]` pairs around an arbitrary axis. Run the profile along the exterior in the axis direction, then back along the inside for a hollow shell. Use `closed:true` to close that profile.
 - `radial_pattern` repeats a child shape around an axis. Use `origin`, `axis` and `count` to place spokes, turbine blades or bolt rings.
 - `mesh` accepts indexed triangles and optional normals, linear RGBA vertex colors and UV coordinates. Feta calculates normals when the input omits them.
-- An optional part `material` controls `metallic`, `roughness`, `opacity` and `double_sided`. Base-color, normal and metallic-roughness textures are self-contained base64 PNGs. Textured meshes use UVs, and Feta exports tangents for normal maps. Use `alpha_mode:"mask"` with optional `alpha_cutoff` for cutout artwork or `alpha_mode:"blend"` for translucent artwork.
+- An optional part `material` controls `metallic`, `roughness`, `opacity`, `double_sided`, `clearcoat` and `clearcoat_roughness`. Choose a [material preset or procedural details](materials.md) with `"material":{"preset":"brushed_aluminium","detail":{"edge_wear":0.3}}`. Base-color, normal and metallic-roughness textures are self-contained base64 PNGs. Textured meshes use UVs, and Feta exports tangents for normal maps. Use `alpha_mode:"mask"` with optional `alpha_cutoff` for cutout artwork or `alpha_mode:"blend"` for translucent artwork.
 
 For surface details, `feta project SCENE.json PLAN.json -o POINTS.json` projects planar `points` onto a named `part`. In the plan provide perpendicular world-space `right` and `up` directions, with their cross product pointing toward the visible side. The optional `origin` sets the projection origin and `offset` pushes hits toward the camera. The output preserves the input order and uses `null` for a ray that misses. Use the projected points in a native mesh to fit glazing, seams or livery to the built surface.
 
@@ -30,6 +30,12 @@ target/release/feta build examples/nacelle.json -o out/nacelle.glb
 target/release/feta render out/nacelle.glb -o out/nacelle-views --camera examples/nacelle-camera.json
 ```
 
-`feta render` reopens the exported GLB for material-aware views. Pass `--camera CAMERA.json` to declare front and up directions and a close-up. Use the lightweight `feta preview` to check basic form straight from the scene. For transparency and embedded textures, use `feta render` on the exported GLB. The lightweight scene preview accepts opaque materials only.
+`feta render` reopens the exported GLB for material-aware views. Pass `--camera CAMERA.json` to declare front and up directions and a close-up. Use `feta preview` to check parts straight from the scene. PBR factors, textures, transparency and vertex colors use the inspection renderer. Use [studio rendering](rendering.md) on the exported GLB for reflections and soft shadows.
 
 Existing Formtwig scene JSON works with Feta. The GLB generator identifier is `Feta`. See [export formats](exports.md) for viewer requirements.
+
+## Recovered geometry
+
+A `section_loft` can set `flat_sides: true` to give adjacent panels separate normals. The default remains smooth. A part with `material.keep_positions: true` retains its float positions on Packed export. The [reverse engineer](reverse.md) sets this flag when quantization would exceed its measured tolerance.
+
+A `mesh_buffer` holds a residual indexed surface compactly. Edit its three-component `scale` around `origin`, followed by `offset` in metres. In Rust, `MeshBuffer::expand` produces an ordinary transformed `Indexed` value. The base64 `data` holds one zlib stream. Positions and normals (three components each), optional UVs (two) and optional colors (four) use separate little-endian f32 component arrays in that order, each with `vertices` entries. Then come `indices` little-endian u32 deltas, wrapping from a starting value of zero. Use regular `mesh` for hand-authored arrays.

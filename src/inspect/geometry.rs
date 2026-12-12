@@ -36,6 +36,9 @@ pub(super) struct World {
 impl World {
     pub fn open(path: &Path) -> Result<Self, String> {
         let d = Document::open(path)?;
+        Self::from_doc(d)
+    }
+    pub fn from_doc(d: Document) -> Result<Self, String> {
         let surface = Surface::read(&d)?;
         let mut world = Self {
             verts: vec![],

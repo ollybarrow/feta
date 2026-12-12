@@ -20,22 +20,10 @@ impl Lights {
         }
     }
 }
-fn linear(s: f32) -> f32 {
-    if s <= 0.04045 {
-        s / 12.92
-    } else {
-        ((s + 0.055) / 1.055).powf(2.4)
-    }
-}
 fn display(v: f32) -> u8 {
     let x = v.max(0.);
     let s = (x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14)).clamp(0., 1.);
-    let y = if s <= 0.0031308 {
-        s * 12.92
-    } else {
-        1.055 * s.powf(1. / 2.4) - 0.055
-    };
-    (y * 255.).round() as u8
+    super::sampling::srgb(s)
 }
 pub(super) fn shade(
     w: &World,
@@ -47,45 +35,16 @@ pub(super) fn shade(
     ao: f32,
 ) -> [u8; 4] {
     let m = &w.surface.materials[t.mat];
-    let [a, c, d] = t.ids.map(|i| &w.verts[i as usize]);
-    let interp = |v: [V; 3]| v[0] * b[0] + v[1] * b[1] + v[2] * b[2];
-    let uv = texcoords(w, t, b);
-    let sample =
-        |map: Option<super::material::Map>| map.map(|k| w.surface.sample(k, uv)).unwrap_or([1.; 4]);
-    let tex = sample(m.base_map);
-    let base: [f32; 3] = std::array::from_fn(|i| {
-        (m.color[i] * linear(tex[i]) * (a.color[i] * b[0] + c.color[i] * b[1] + d.color[i] * b[2]))
-            .max(0.)
-    });
-    let mut n = interp([a.n, c.n, d.n]).unit();
-    if n.dot(n) < 0.5 {
-        n = t.face
-    }
-    if let Some(map) = m.normal_map {
-        let s = w.surface.sample(map, uv);
-        let supplied = interp([a, c, d].map(|v| V(v.tangent[0], v.tangent[1], v.tangent[2])));
-        let (dir, hand) = if supplied.dot(supplied) > 1e-8 {
-            (supplied, a.tangent[3])
-        } else {
-            (t.tangent, t.handed)
-        };
-        let tangent = (dir - n * n.dot(dir)).unit();
-        if tangent.dot(tangent) > 0.5 {
-            let binormal = n.cross(tangent) * hand;
-            n = (tangent * ((2. * s[0] - 1.) * m.normal_strength)
-                + binormal * ((2. * s[1] - 1.) * m.normal_strength)
-                + n * (2. * s[2] - 1.))
-                .unit()
-        }
-    }
-    if m.double && n.dot(cam.toward) < 0. {
-        n = -n
-    }
-    let p = interp([a.p, c.p, d.p]);
-    let mr = sample(m.mr_map);
-    let rough = (m.rough * mr[1]).clamp(0.045, 1.);
-    let metal = (m.metal * mr[2]).clamp(0., 1.);
-    let emission = sample(m.emissive_map);
+    let Point {
+        p,
+        n,
+        base,
+        rough,
+        metal,
+        emission,
+    } = point(w, t, b, cam.toward);
+    let base = base.array();
+    let emission = emission.array();
     let ndv = n.dot(cam.toward).clamp(0., 1.);
     let refl = n * (2. * ndv) - cam.toward;
     let vis = shadow.visibility(p, t.face);
@@ -110,7 +69,72 @@ pub(super) fn shade(
         } else {
             base[i] * (1. - metal) * (1. - 0.35 * fresnel) * diffuse + spec
         };
-        rgb[i] = display(radiance + m.emissive[i] * linear(emission[i]))
+        let coat = m.coat * (0.04 + 0.96 * (1. - ndv).powi(5));
+        let reflection = 0.12
+            + 2.2
+                * refl
+                    .dot(l.key)
+                    .max(0.)
+                    .powf(8. + 100. * (1. - m.coat_rough));
+        rgb[i] = display(radiance * (1. - coat) + coat * reflection + emission[i])
     }
     rgb
+}
+
+pub(super) struct Point {
+    pub p: V,
+    pub n: V,
+    pub base: V,
+    pub metal: f32,
+    pub rough: f32,
+    pub emission: V,
+}
+pub(super) fn point(w: &World, t: &Tri, b: [f32; 3], view: V) -> Point {
+    let m = &w.surface.materials[t.mat];
+    let [a, c, d] = t.ids.map(|i| &w.verts[i as usize]);
+    let interp = |v: [V; 3]| v[0] * b[0] + v[1] * b[1] + v[2] * b[2];
+    let uv = texcoords(w, t, b);
+    let color =
+        |map: Option<super::material::Map>| map.map(|k| w.surface.color(k, uv)).unwrap_or([1.; 4]);
+    let tex = color(m.base_map);
+    let base: [f32; 3] = std::array::from_fn(|i| {
+        (m.color[i] * tex[i] * (a.color[i] * b[0] + c.color[i] * b[1] + d.color[i] * b[2])).max(0.)
+    });
+    let mut n = interp([a.n, c.n, d.n]).unit();
+    if n.dot(n) < 0.5 {
+        n = t.face
+    }
+    if let Some(map) = m.normal_map {
+        let s = w.surface.sample(map, uv);
+        let supplied = interp([a, c, d].map(|v| V(v.tangent[0], v.tangent[1], v.tangent[2])));
+        let (dir, hand) = if supplied.dot(supplied) > 1e-8 {
+            (supplied, a.tangent[3])
+        } else {
+            (t.tangent, t.handed)
+        };
+        let tangent = (dir - n * n.dot(dir)).unit();
+        if tangent.dot(tangent) > 0.5 {
+            let binormal = n.cross(tangent) * hand;
+            n = (tangent * ((2. * s[0] - 1.) * m.normal_strength)
+                + binormal * ((2. * s[1] - 1.) * m.normal_strength)
+                + n * (2. * s[2] - 1.))
+                .unit()
+        }
+    }
+    if m.double && n.dot(view) < 0. {
+        n = -n
+    }
+    let p = interp([a.p, c.p, d.p]);
+    let mr = m.mr_map.map(|k| w.surface.sample(k, uv)).unwrap_or([1.; 4]);
+    let rough = (m.rough * mr[1]).clamp(0.045, 1.);
+    let metal = (m.metal * mr[2]).clamp(0., 1.);
+    let emission = color(m.emissive_map);
+    Point {
+        p,
+        n,
+        base: V::from(base),
+        rough,
+        metal,
+        emission: V::from(m.emissive) * V::from([emission[0], emission[1], emission[2]]),
+    }
 }

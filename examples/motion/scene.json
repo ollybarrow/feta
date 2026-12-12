@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "name": "Sliding stop",
+  "parts": [
+    {"name":"stop","color":"#0D5251","shape":{"type":"box","center":[1,0,0],"size":[0.2,0.2,0.2]}},
+    {"name":"slide","color":"#FFAF38","shape":{"type":"box","center":[0,0,0],"size":[0.2,0.2,0.2]}},
+    {"name":"rail","color":"#708198","shape":{"type":"box","center":[0.5,-0.12,0],"size":[1.3,0.04,0.32]}}
+  ]
+}

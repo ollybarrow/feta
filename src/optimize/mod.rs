@@ -82,18 +82,17 @@ fn optimize(
     compact: bool,
 ) -> Result<(Vec<u8>, Counts, Counts), Fault> {
     let mut doc = input.doc.clone();
-    if [
-        "animations",
-        "skins",
-        "extensionsUsed",
-        "extensionsRequired",
-        "extensions",
-    ]
-    .iter()
-    .any(|key| doc.get(*key).is_some())
+    let coat = doc
+        .get("extensionsUsed")
+        .is_some_and(|v| v == &json!(["KHR_materials_clearcoat"]));
+    if (!coat && doc.get("extensionsUsed").is_some())
+        || ["animations", "skins", "extensionsRequired", "extensions"]
+            .iter()
+            .any(|key| doc.get(*key).is_some())
     {
         return Err(
-            "optimize expects a static core GLB without extensions, skins or animations".into(),
+            "optimize expects a static core GLB or optional clearcoat without skins or animations"
+                .into(),
         );
     }
     let mut streams = Streams::new(packed);
@@ -176,8 +175,11 @@ fn optimize(
         if quantized {
             ext.push("KHR_mesh_quantization");
         }
-        doc["extensionsUsed"] = json!(ext);
         doc["extensionsRequired"] = json!(ext);
+        if coat {
+            ext.push("KHR_materials_clearcoat");
+        }
+        doc["extensionsUsed"] = json!(ext);
     }
     let bin = streams.finish(&mut doc)?;
     let bytes = crate::glb::container(&serde_json::to_vec(&doc)?, &bin)?;
@@ -185,8 +187,11 @@ fn optimize(
 }
 
 /// Compress a freshly tessellated level without a temporary source GLB.
-pub(crate) fn pack_glb(raw: Vec<u8>) -> Result<(Vec<u8>, usize, usize), Fault> {
+pub(crate) fn pack_glb(
+    raw: Vec<u8>,
+    keep: &HashSet<&str>,
+) -> Result<(Vec<u8>, usize, usize), Fault> {
     let input = Document::from_bytes(raw)?;
-    let (bytes, _, after) = optimize(&input, true, &HashSet::new(), true)?;
+    let (bytes, _, after) = optimize(&input, true, keep, true)?;
     Ok((bytes, after.triangles, after.vertices))
 }

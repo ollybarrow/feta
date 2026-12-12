@@ -15,7 +15,7 @@ fn extension(path: &str) -> Option<&str> {
 
 // Never let a scene or GLB masquerade as an event or replace a stored part.
 // Resolve symlinked directories as well as relative output paths.
-fn output_directory(file: &Path) -> Result<&Path, Fault> {
+pub fn output_directory(file: &Path) -> Result<&Path, Fault> {
     let dir = file
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
@@ -154,7 +154,19 @@ pub fn read_scene(path: &Path) -> Result<Session, Fault> {
     if data.len() as u64 > MAX_SCENE_BYTES {
         return Err("scene exceeds 8 MiB".into());
     }
-    let scene: Scene = serde_json::from_slice(&data)?;
+    let scene: Scene = match serde_json::from_slice(&data) {
+        Ok(scene) => scene,
+        Err(e) => {
+            // A parametric edit to a snapshot retains semantic membership.
+            // Check duplicate fields before deserializing the group map.
+            let obj = crate::protocol::parse_unique(&data)?;
+            if obj.get("scene").is_none() {
+                return Err(e.into());
+            }
+            let snapshot = serde_json::from_value(obj)?;
+            return Ok(crate::project::session(&snapshot)?);
+        }
+    };
     let mut session = Session::default();
     session.load(scene)?;
     Ok(session)

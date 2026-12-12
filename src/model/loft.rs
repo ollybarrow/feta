@@ -3,7 +3,7 @@ use super::math::{
 };
 use super::{Mesh, Ring};
 
-fn tangents(rings: &[Ring]) -> Result<Vec<V>, String> {
+pub(crate) fn tangents(rings: &[Ring]) -> Result<Vec<V>, String> {
     if !(2..=1024).contains(&rings.len()) {
         return Err("loft requires 2 through 1024 rings".into());
     }
@@ -34,7 +34,7 @@ fn tangents(rings: &[Ring]) -> Result<Vec<V>, String> {
     Ok(t)
 }
 
-fn initial_width(t: V) -> V {
+pub(crate) fn initial_width(t: V) -> V {
     let seed = if t[0].abs() > 1.0 - 1e-9 {
         [0., 0., 1.]
     } else {
@@ -44,7 +44,7 @@ fn initial_width(t: V) -> V {
 }
 
 // Parallel transport by the shortest rotation between adjacent tangents.
-fn transport(u: V, prev: V, next: V) -> Option<V> {
+pub(crate) fn transport(u: V, prev: V, next: V) -> Option<V> {
     let c = dot(prev, next);
     if c < -0.999999 {
         return None;

@@ -91,8 +91,8 @@ fn improves(pixels: &[u8], n: usize, targets: &[(usize, V)]) -> bool {
 
 fn bake(high: &Mesh, low: &Mesh, n: usize) -> Option<(String, Vec<[f32; 4]>)> {
     if !(4..=256).contains(&n)
-        || high.surface.normal_png.is_some()
-        || low.surface.normal_png.is_some()
+        || high.surface.textures()[2].is_some()
+        || low.surface.textures()[2].is_some()
     {
         return None;
     }

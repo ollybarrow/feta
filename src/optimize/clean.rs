@@ -89,7 +89,11 @@ impl Geometry {
     // cannot sample. Weld first so a seam can never become a duplicate face.
     pub fn trim_uvs(&mut self, p: &mut Value, material: &Value) {
         let pbr = &material["pbrMetallicRoughness"];
+        let coat = &material["extensions"]["KHR_materials_clearcoat"];
         let textures = [
+            &coat["clearcoatTexture"],
+            &coat["clearcoatRoughnessTexture"],
+            &coat["clearcoatNormalTexture"],
             &material["normalTexture"],
             &material["occlusionTexture"],
             &material["emissiveTexture"],

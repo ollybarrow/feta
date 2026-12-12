@@ -96,12 +96,15 @@ fn adjust(shape: &mut Shape, tol: f64) {
                     .collect();
             }
         }
-        Shape::Mesh(_) | Shape::Box { .. } => (),
+        Shape::Mesh(_) | Shape::MeshBuffer(_) | Shape::Box { .. } => (),
     }
 }
 
 pub(super) fn sample(part: &Part, high: &Mesh, tol: f32) -> Mesh {
-    if matches!(part.shape, Shape::Mesh(_) | Shape::Box { .. }) {
+    if matches!(
+        part.shape,
+        Shape::Mesh(_) | Shape::MeshBuffer(_) | Shape::Box { .. }
+    ) {
         return high.clone();
     }
     let mut next = part.clone();

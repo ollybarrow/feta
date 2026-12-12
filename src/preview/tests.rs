@@ -107,3 +107,13 @@ fn invalid_views_and_meshes_return_errors() {
         assert!(png(&[&m], "iso", 64).is_err());
     }
 }
+
+#[test]
+fn translucent_foreground_blends_in_linear_light() {
+    let mut glass = face([1., 0., 0., 0.5], [0.1; 3]);
+    glass.name = "Red film".into();
+    glass.surface.opacity = 0.5;
+    let backing = face([0., 0., 1., 1.], [0.; 3]);
+    let p = pixel(&pixels(&[&backing, &glass], "front"), 48, 48);
+    assert!(p[0] > 135 && p[2] > 135 && p[1] < 100, "{p:?}");
+}

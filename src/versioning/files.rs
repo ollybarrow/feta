@@ -7,7 +7,7 @@ use feta::{
 use serde_json::{json, Value};
 use std::{fs::File, io::Read, path::Path};
 
-fn input(path: &str) -> Result<Vec<u8>, Fault> {
+pub(crate) fn input(path: &str) -> Result<Vec<u8>, Fault> {
     let mut bytes = Vec::new();
     let limit = project::MAX_PROJECT_INPUT;
     File::open(path)?.take(limit + 1).read_to_end(&mut bytes)?;
@@ -18,19 +18,26 @@ fn input(path: &str) -> Result<Vec<u8>, Fault> {
 }
 
 pub fn initial(path: &str) -> Result<Snapshot, Fault> {
+    Ok(source(path)?.0)
+}
+pub(crate) fn source(path: &str) -> Result<(Snapshot, bool), Fault> {
     let data = input(path)?;
     // Parse directly for strict v1 duplicate-key and numeric validation.
     match serde_json::from_slice(&data) {
-        Ok(scene) => Ok(Snapshot {
-            scene,
-            groups: Default::default(),
-        }),
+        Ok(scene) => Ok((
+            Snapshot {
+                scene,
+                groups: Default::default(),
+            },
+            false,
+        )),
         Err(e) => {
             let snapshot = parse_unique(&data)?;
             if !snapshot.is_object() {
                 return Err("expected a scene or snapshot object".into());
             }
             serde_json::from_value(snapshot)
+                .map(|s| (s, true))
                 .map_err(|s| format!("invalid scene ({e}) or snapshot ({s})").into())
         }
     }

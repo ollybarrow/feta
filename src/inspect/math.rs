@@ -59,6 +59,12 @@ impl Neg for V {
         self * (-1.)
     }
 }
+impl Mul for V {
+    type Output = Self;
+    fn mul(self, b: Self) -> Self {
+        Self(self.0 * b.0, self.1 * b.1, self.2 * b.2)
+    }
+}
 impl Mul<f32> for V {
     type Output = Self;
     fn mul(self, b: f32) -> Self {

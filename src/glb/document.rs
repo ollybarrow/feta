@@ -4,6 +4,8 @@ use serde::Serialize;
 #[serde(rename_all = "camelCase")]
 pub(super) struct Document<'a> {
     pub asset: Asset,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub extensions_used: Vec<&'static str>,
     pub scene: usize,
     pub scenes: [Scene; 1],
     pub nodes: Vec<Node<'a>>,
@@ -65,6 +67,8 @@ pub(super) struct Attributes {
 #[serde(rename_all = "camelCase")]
 pub(super) struct Material {
     pub pbr_metallic_roughness: Pbr,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub extensions: Option<serde_json::Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub alpha_mode: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]

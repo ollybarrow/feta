@@ -65,5 +65,54 @@ pub(super) fn ellipsoid(m: &mut Mesh, c: V, r: V, n: usize) -> Result<(), String
         m.indices
             .extend([bottom, 1 + b, 1 + a, last + a, last + b, top]);
     }
+    if m.surface.preset.is_some() || m.surface.detail.is_some() {
+        sphere_uv(m, n, latitudes);
+    }
     Ok(())
+}
+
+// Two tiles around the equator preserve the aspect of a square swatch on
+// a sphere. Split at the wrap and assign each polar triangle its own apex.
+fn sphere_uv(mesh: &mut Mesh, n: usize, latitudes: usize) {
+    let top = mesh.positions.len() - 1;
+    let uv = |j: f32, ring: usize| [2. * j / n as f32, ring as f32 / latitudes as f32];
+    mesh.texcoords.push(uv(0.5, 0));
+    for ring in 1..latitudes {
+        for j in 0..n {
+            mesh.texcoords.push(uv(j as f32, ring));
+        }
+    }
+    mesh.texcoords.push(uv(0.5, latitudes));
+    let mut duplicate = |i: usize, coord: [f32; 2]| {
+        let id = mesh.positions.len() as u32;
+        mesh.positions.push(mesh.positions[i]);
+        mesh.normals.push(mesh.normals[i]);
+        mesh.texcoords.push(coord);
+        id
+    };
+    let wrap: Vec<_> = (1..latitudes)
+        .map(|ring| duplicate(1 + (ring - 1) * n, uv(n as f32, ring)))
+        .collect();
+    for tri in mesh.indices.chunks_exact_mut(3) {
+        let at_wrap = tri
+            .iter()
+            .map(|&v| v as usize)
+            .filter(|&i| i != 0 && i != top)
+            .map(|i| (i - 1) % n)
+            .any(|j| j == n - 1);
+        if at_wrap {
+            for idx in tri {
+                let i = *idx as usize;
+                if i > 0 && i < top && (i - 1) % n == 0 {
+                    *idx = wrap[(i - 1) / n];
+                }
+            }
+        }
+    }
+    let offset = mesh.indices.len() - 6 * n;
+    for j in 1..n {
+        let mid = j as f32 + 0.5;
+        mesh.indices[offset + 6 * j] = duplicate(0, uv(mid, 0));
+        mesh.indices[offset + 6 * j + 5] = duplicate(top, uv(mid, latitudes));
+    }
 }

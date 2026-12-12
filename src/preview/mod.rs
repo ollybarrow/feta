@@ -1,4 +1,4 @@
-//! Square orthographic CPU previews for opaque meshes, with per-pixel depth.
+//! Square orthographic CPU previews for scenes, with per-pixel depth.
 mod camera;
 mod raster;
 #[cfg(test)]
@@ -16,6 +16,17 @@ pub fn png(meshes: &[&Mesh], view: &str, size: usize) -> Result<Vec<u8>, String>
     }
     if meshes.is_empty() {
         return Err("preview requires at least one mesh".into());
+    }
+    if meshes.iter().any(|m| {
+        m.color[3] != 1.
+            || m.surface.alpha_mode.is_some()
+            || m.surface.preset.is_some()
+            || m.surface.detail.is_some()
+            || m.surface.factors() != [0., 1., 0., 0.]
+            || !m.colors.is_empty()
+            || m.surface.textures().iter().any(Option::is_some)
+    }) {
+        return crate::inspect::textured(meshes, view, size);
     }
     let camera = Camera::new(view)?;
     let mut bounds = Bounds::new();

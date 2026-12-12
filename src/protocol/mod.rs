@@ -72,7 +72,7 @@ fn ndjson(session: &mut Session, request: Result<Value, serde_json::Error>) -> V
                 reply["result"] = result;
                 reply
             }
-            Err(err) => json!({"ok":false, "error":{"code":err.code,"message":err.message}}),
+            Err(err) => json!({"ok":false,"error":err}),
         }
     } else {
         invalid("op must be a string")

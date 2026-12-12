@@ -16,6 +16,7 @@ impl<'a> Payload<'a> {
                     version: "2.0",
                     generator: "Feta",
                 },
+                extensions_used: Vec::new(),
                 scene: 0,
                 scenes: [Scene {
                     nodes: (0..count).collect(),
@@ -136,11 +137,20 @@ impl<'a> Payload<'a> {
         let normal_texture = self.texture(normal)?;
         let index = self.doc.materials.len();
         let vertex_alpha = mesh.colors.iter().any(|c| c[3] < 1.0);
+        let [metallic_factor, roughness_factor, coat, rough] = material.factors();
+        let extensions = (coat > 0.).then(|| {
+            let k = "KHR_materials_clearcoat";
+            if !self.doc.extensions_used.contains(&k) {
+                self.doc.extensions_used.push(k);
+            }
+            serde_json::json!({(k):{"clearcoatFactor":coat,"clearcoatRoughnessFactor":rough}})
+        });
         self.doc.materials.push(Material {
+            extensions,
             pbr_metallic_roughness: Pbr {
                 base_color_factor: mesh.color,
-                metallic_factor: material.metallic,
-                roughness_factor: material.roughness,
+                metallic_factor,
+                roughness_factor,
                 base_color_texture,
                 metallic_roughness_texture,
             },

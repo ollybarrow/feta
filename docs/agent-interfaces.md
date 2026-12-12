@@ -12,7 +12,7 @@ Launch `feta mcp` as a stdio server through your MCP host. Substitute the absolu
 {"mcpServers":{"feta":{"command":"/absolute/path/to/feta","args":["mcp"]}}}
 ```
 
-Each connection starts with an empty scene. Keep it open while you model. Call `schema` to discover the scene format. Use `put` for one named part or `load` for a complete scene object. `edit` applies a sparse JSON merge patch, `remove` deletes a part, and `inspect` returns measurements. `preview` returns an MCP image block for iso, front, side and top views at 64–768 pixels.
+Each connection starts with an empty scene. Keep it open while you model. Call `schema` to discover the scene format. Use `put` for one named part or `load` for a complete scene object. `edit` applies a sparse JSON merge patch, `remove` deletes a part, and `inspect` returns measurements. `preview` returns an MCP image block for iso, front, side and top views at 64–768 pixels. Include `"studio":true` to ray trace the Packed model in memory. Studio accepts optional `samples` from 1 to 32 and `exposure` from −20 to 20 stops. The session revision stays fixed. See [lighting and rendering](rendering.md).
 
 **Return the file to the caller.** Call `export` with `{"format":"glb"}` in the same session. The tool returns an embedded MCP resource with MIME type `model/gltf-binary` and the complete file bytes encoded as base64. An MCP host can decode the blob and attach the file using its own download or artifact interface. Use `{"format":"json"}` to return the editable source too. The client and server can have separate filesystems.
 
@@ -42,3 +42,41 @@ Run `feta serve` for one persistent modeling session. Send one request per line.
 ```
 
 Check `ok` on each response. Decode `result.dataBase64` from the final response to recover the GLB in the caller. A rejected change preserves the most recent successful revision. An optional `ifRevision` rejects stale changes with a `revision_conflict` code. Edits rebuild only the affected part. A color-only edit on a part without a material reuses its geometry. GLB export serializes the cached meshes. In JSON Lines, decode `result.pngBase64` from a `preview` response to save the PNG on the client.
+
+## Parametric variants and animation
+
+Both transports can build a variant or an animated GLB from a **copy** of the current session. Neither operation edits the live scene, increments its revision or writes files. Each takes a `plan` object, optional numeric `overrides`, optional semantic `groups` and an optional `ifRevision` guard. After a history checkout, pass back its `groups` map and use its `sessionRevision` for the guard. Groups and locks apply only when supplied. The live session holds the scene alone.
+
+Try these JSON Lines requests in a fresh `feta serve` session. For MCP, use each `op` as the tool name and its `args` as the tool arguments.
+
+```jsonl
+{"op":"put","args":{"part":{"name":"bar","shape":{"type":"box","size":[1,0.1,0.2]}}}}
+{"op":"parametric","args":{"ifRevision":1,"plan":{"parameters":{"radius":1},"dimensions":[{"part":"bar","path":"/shape/size/0","value":{"$mul":[2,"$radius"]}}]},"overrides":{"radius":0.75}}}
+{"op":"animate","args":{"ifRevision":1,"groups":{"shaft":{"role":"rotor","members":["bar"]}},"plan":{"name":"spin","duration":1,"fps":24,"parameters":{"angle":720},"joints":[{"id":"axle","kind":"hinge","parts":["@shaft"],"axis":[0,1,0],"pivot":[0,0,0],"limits":[0,360],"keys":[[0,0],[1,"$angle"]]}],"checks":[{"kind":"travel","joint":"axle","min":360},{"kind":"loop","max":0.0001}],"repairs":[{"angle":360}]},"repair":true}}
+```
+
+- [Parametric](parameters.md) returns the variant as `scene` and `groups`, its resolved `parameters` and the source `revision`. Here the variant is 1.5 m wide. To adopt it, call `load` with the returned `scene` and current `ifRevision`. Otherwise the next request still sees the original 1 m bar.
+- [Animate](motion.md) accepts the same parameter, dimension and edit fields **inside** the motion plan. It applies them before rigging. Add `repair: true` to try declared alternatives if the first attempt fails. The example rejects a 720° turn and accepts one 360° turn. Set `standard: true` for uncompressed GLB. Both flags default to false.
+- Success returns `report`, the accepted `plan` and file metadata alongside the GLB. Read `result.dataBase64` in JSON Lines. In MCP, read the embedded resource as for `export` and inspect `structuredContent` for the report and plan. To replay, submit that accepted plan against the original session scene with the same groups and export profile, omitting overrides and repair.
+- When no attempt passes, both transports return `motion_failed` without GLB bytes. In JSON Lines, check `ok: false` and inspect `error.report.attempts`. In MCP, check `isError: true` and inspect `structuredContent.error.report.attempts`. Invalid requests and stale revisions return the usual error without a motion report.
+
+## Infer mechanical assemblies
+
+Call `understand` with `{}` to examine the current scene's Packed geometry. Supply `glbBase64` to examine a separate, self-contained static GLB. Pass the base64 file contents directly, without a data URI prefix. Neither form replaces the session or writes files. Optional `ifRevision` checks the live session revision before analysis, even with a supplied GLB.
+
+In a fresh JSON Lines session, try two unlabelled discs.
+
+```jsonl
+{"op":"load","args":{"scene":{"version":1,"name":"demo","parts":[{"name":"one","shape":{"type":"lathe","axis":[1,0,0],"origin":[0,0.4,0],"profile":[[-0.05,0.4],[0.05,0.4]]}},{"name":"two","shape":{"type":"lathe","axis":[1,0,0],"origin":[0,0.4,1.5],"profile":[[-0.05,0.4],[0.05,0.4]]}}]}}}
+{"op":"understand","args":{"ifRevision":1}}
+{"op":"understand","args":{"ifRevision":1,"animate":true}}
+```
+
+- Inspect `assembly.features`, `assembly.warnings`, `plan` and `revision`. The returned confidence scores describe geometric evidence. If no assembly is recognised, `plan` is null and neither transport returns a file.
+- With `animate: true`, Feta tests the inferred plan and tries any proposed repairs. On success the response also includes `report`, the accepted `plan` and the animated file, preserving the source geometry encoding. Decode `result.dataBase64` in JSON Lines. In MCP read the embedded resource and `structuredContent` as for `animate`.
+- If no attempt passes, inspect `error.report` for `assembly`, `plan` and `attempts`. In MCP read this under `structuredContent`. The failed check returns no GLB. Review the source and proposed joints before retrying.
+- The entire request line, including base64 expansion and framing, must fit within 8 MiB. For larger files use the [mechanics CLI](mechanics.md), for example `feta understand model.glb --analysis-only -o study`.
+
+## Recover editable geometry
+
+The `reverse` tool accepts `glbBase64` containing a self-contained static GLB, optional `toleranceMm` (default 0.1), `split` and `ifRevision`. It returns `scene`, `groups`, `plan`, `report` and the current `revision`. The session stays unchanged. Pass the returned scene to `load` to adopt it, then use `parametric` with the groups, plan and selected overrides. Inspect `report.parts` for available controls, retained bodies and measured gaps. Use the [reverse CLI](reverse.md) for OBJ, STL or files too large for the 8 MiB request limit.

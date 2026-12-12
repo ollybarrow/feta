@@ -1,0 +1,24 @@
+{
+  "name": "Feed and return", "duration": 2, "fps": 30,
+  "parameters": {
+    "stroke": 0.9,
+    "width": 0.2,
+    "railHeight": {"$sub":[{"$mul":[-0.5,"$width"]},0.02]}
+  },
+  "dimensions": [
+    {"part":"slide","path":"/shape/size/0","value":"$width"},
+    {"part":"slide","path":"/shape/size/1","value":"$width"},
+    {"part":"stop","path":"/shape/size/1","value":"$width"},
+    {"part":"rail","path":"/shape/center/1","value":"$railHeight"}
+  ],
+  "joints": [
+    {"id":"feed","kind":"slider","parts":["slide"],"axis":[1,0,0],
+     "ease":"smooth","keys":[[0,0],[1,"$stroke"],[2,0]],"limits":[0,1]}
+  ],
+  "checks": [
+    {"kind":"clearance","a":["slide"],"b":["stop"],"min":0.04,"probe":0.2},
+    {"kind":"travel","joint":"feed","min":0.5},
+    {"kind":"loop","max":0.00001}
+  ],
+  "repairs": [{"stroke":0.75},{"stroke":0.65}]
+}

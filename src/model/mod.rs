@@ -1,21 +1,27 @@
 //! Editable scenes and generation of closed, indexed triangle meshes.
+mod buffer;
 mod caps;
+mod finish;
+pub use buffer::MeshBuffer;
+pub use finish::{material, Detail, Preset};
 mod indexed;
 mod lathe;
-mod loft;
-mod math;
+pub(crate) mod loft;
+pub(crate) mod math;
 mod pattern;
 mod primitives;
 pub mod project;
 mod sections;
 mod shapes;
 pub(crate) mod surface;
+mod tangents;
 mod types;
+pub use tangents::tangents;
 mod wire;
 
 use math::{cross, sub, V};
 pub use shapes::{Indexed, Lathe, Pattern, Sections};
-pub use surface::{tangents, AlphaMode, Surface};
+pub use surface::{AlphaMode, Surface};
 pub use types::{parse_color, valid_name, Part, Ring, Scene, Shape};
 
 #[derive(Clone, Debug, Default)]
@@ -77,12 +83,14 @@ pub fn generate(part: &Part) -> Result<Mesh, String> {
             ));
         }
     }
+    finish::apply(&mut mesh, part.color.is_some())?;
     surface::finish(&mut mesh)?;
     Ok(mesh)
 }
 
 fn generate_shape_into(mesh: &mut Mesh, shape: &Shape, depth: usize) -> Result<(), String> {
     match shape {
+        Shape::MeshBuffer(b) => indexed::build(mesh, &b.expand()?),
         Shape::Mesh(spec) => indexed::build(mesh, spec),
         Shape::SectionLoft(spec) => sections::build(mesh, spec),
         Shape::Lathe(spec) => lathe::build(mesh, spec),

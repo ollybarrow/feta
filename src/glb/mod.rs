@@ -36,7 +36,13 @@ pub fn pack_with_texture_budget(
     let mut surfaces: Vec<_> = meshes.iter().map(|m| m.surface.clone()).collect();
     let texture_bytes = textures::compress(&mut surfaces, budget)?;
     let raw = write(meshes, Some(&surfaces))?;
-    let (bytes, triangles, vertices) = crate::optimize::pack_glb(raw).map_err(|e| e.message)?;
+    let keep = meshes
+        .iter()
+        .filter(|m| m.surface.keep_positions)
+        .map(|m| m.name.as_str())
+        .collect();
+    let (bytes, triangles, vertices) =
+        crate::optimize::pack_glb(raw, &keep).map_err(|e| e.message)?;
     Ok((bytes, triangles, vertices, texture_bytes))
 }
 

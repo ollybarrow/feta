@@ -20,6 +20,8 @@ pub(super) struct Material {
     pub color: [f32; 4],
     pub metal: f32,
     pub rough: f32,
+    pub coat: f32,
+    pub coat_rough: f32,
     pub normal_strength: f32,
     pub cutoff: f32,
     pub base_map: Option<Map>,
@@ -31,14 +33,14 @@ pub(super) struct Material {
     pub double: bool,
     pub unlit: bool,
 }
-struct Texture {
-    source: usize,
-    wrap: [u64; 2],
+pub(super) struct Texture {
+    pub source: usize,
+    pub wrap: [u64; 2],
 }
 pub(super) struct Surface {
     pub materials: Vec<Material>,
     pub images: Vec<Image>,
-    textures: Vec<Texture>,
+    pub textures: Vec<Texture>,
 }
 fn map(v: &Value, n: usize) -> Result<Option<Map>, String> {
     if v.is_null() {
@@ -90,7 +92,19 @@ impl Surface {
         {
             let p = &m["pbrMetallicRoughness"];
             let n = textures.len();
+            let coat = &m["extensions"]["KHR_materials_clearcoat"];
+            let factor = |key: &str| -> Result<f32, String> {
+                let Some(v) = coat.get(key) else {
+                    return Ok(0.);
+                };
+                v.as_f64()
+                    .filter(|n| (0.0..=1.0).contains(n))
+                    .map(|n| n as f32)
+                    .ok_or_else(|| format!("invalid {key}"))
+            };
             materials.push(Material {
+                coat: factor("clearcoatFactor")?,
+                coat_rough: factor("clearcoatRoughnessFactor")?,
                 color: p
                     .get("baseColorFactor")
                     .map(numbers)
@@ -122,43 +136,6 @@ impl Surface {
             materials,
             images,
             textures,
-        })
-    }
-    pub fn sample(&self, m: Map, uv: [[f32; 2]; 2]) -> [f32; 4] {
-        let t = &self.textures[m.id];
-        let im = &self.images[t.source];
-        let [u, v] = uv[m.uv];
-        let coord = |v: f32, extent: usize, wrap: u64| {
-            let p = match wrap {
-                33071 => v.clamp(0., 1.),
-                33648 => 1. - (v.rem_euclid(2.) - 1.).abs(),
-                _ => v.rem_euclid(1.),
-            } * extent as f32
-                - 0.5;
-            let lo = p.floor() as i32;
-            let s = extent as i32;
-            let address = |i: i32| {
-                if wrap == 10497 {
-                    i.rem_euclid(s) as usize
-                } else {
-                    i.clamp(0, s - 1) as usize
-                }
-            };
-            (address(lo), address(lo + 1), p - lo as f32)
-        };
-        let (x0, x1, fx) = coord(u, im.w, t.wrap[0]);
-        let (y0, y1, fy) = coord(v, im.h, t.wrap[1]);
-        let [a, b, c, d] = [
-            y0 * im.w + x0,
-            y0 * im.w + x1,
-            y1 * im.w + x0,
-            y1 * im.w + x1,
-        ]
-        .map(|i| im.pixels[i]);
-        std::array::from_fn(|i| {
-            ((1. - fy) * ((1. - fx) * a[i] as f32 + fx * b[i] as f32)
-                + fy * ((1. - fx) * c[i] as f32 + fx * d[i] as f32))
-                / 255.
         })
     }
 }
