@@ -108,7 +108,7 @@ For a [headless machine](docs/live.md#work-without-a-display), the default build
 
 ## Take the bike further
 
-Once you have built the CLI and run the Heritage example, try these two commands. The first infers a rig from the static model. The second exports the hand-authored exploded view from the top of this page.
+Once you have built the CLI and run the Heritage example, try these two commands. The first infers a rig from the static model. The second exports the exploded view shown in the [4K walkthrough](#render-the-bike-in-4k).
 
 ```sh
 target/release/feta understand out/heritage/model.glb -o out/rolling

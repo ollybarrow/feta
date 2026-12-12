@@ -19,7 +19,9 @@ For a [smaller model](docs/exports.md#make-a-smaller-glb) with manual control, u
 
 ## Set materials and lighting
 
-For the README motorcycle, follow the [Heritage replay](benchmarks/meridian-650/heritage/) from a fresh checkout. Run `cargo run --release --locked --example heritage` and return the 4K PNG, Packed GLB, editable scene and audit from `out/heritage/`.
+For the motorcycle in the opening README animation, follow the [Swarm Replay guide](benchmarks/meridian-650/swarm/). The 507-part touring bike is in `benchmarks/meridian-650/swarm/source/scene.json`. Use the accompanying measurement plan for its 24 checks. Describe the animated cursors as a replay of component ownership.
+
+For the 4K scrambler, follow the [Heritage replay](benchmarks/meridian-650/heritage/) from a fresh checkout. Run `cargo run --release --locked --example heritage` and return the 4K PNG, Packed GLB, editable scene and audit from `out/heritage/`.
 
 Use [named materials and detail strengths](docs/materials.md) for repeatable finishes. Keep the editable recipe. Check the Packed GLB with `feta render model.glb --studio -o test.png` or send `preview` with `{"studio":true}` in MCP. For a final image use [studio rendering](docs/rendering.md) with `--photoreal --4k`. Use an explicit camera and preserve the HDR file when lighting must be reproducible. Keep inspection views for measurements and silhouette comparisons.
 
