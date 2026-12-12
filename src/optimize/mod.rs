@@ -2,6 +2,7 @@
 mod attributes;
 mod clean;
 mod cli;
+mod shared;
 mod streams;
 #[cfg(test)]
 mod tests;
@@ -78,6 +79,7 @@ fn optimize(
     input: &Document,
     packed: bool,
     keep: &HashSet<&str>,
+    compact: bool,
 ) -> Result<(Vec<u8>, Counts, Counts), Fault> {
     let mut doc = input.doc.clone();
     if [
@@ -114,12 +116,15 @@ fn optimize(
         ..Counts::default()
     };
     let mut matched = HashSet::new();
-    let mut accessors = Vec::new();
+    let mut accessors = shared::Table::new(compact);
     let mut quantized = false;
     let mut meshes = doc["meshes"].take();
     let list = meshes.as_array_mut().ok_or("missing meshes")?;
     let nodes = leaves(&doc, list.len())?;
     for (m, mesh) in list.iter_mut().enumerate() {
+        if compact {
+            mesh.as_object_mut().ok_or("invalid mesh")?.remove("name");
+        }
         let mut protected = false;
         if let Some(i) = nodes[m] {
             for name in [&mesh["name"], &doc["nodes"][i]["name"]]
@@ -165,7 +170,7 @@ fn optimize(
         return Err(format!("no eligible mesh or node named {unknown:?}").into());
     }
     doc["meshes"] = meshes;
-    doc["accessors"] = Value::Array(accessors);
+    doc["accessors"] = Value::Array(accessors.entries);
     if packed {
         let mut ext = vec!["EXT_meshopt_compression"];
         if quantized {
@@ -177,4 +182,11 @@ fn optimize(
     let bin = streams.finish(&mut doc)?;
     let bytes = crate::glb::container(&serde_json::to_vec(&doc)?, &bin)?;
     Ok((bytes, before, after))
+}
+
+/// Compress a freshly tessellated level without a temporary source GLB.
+pub fn pack_level(meshes: &[&crate::model::Mesh]) -> Result<(Vec<u8>, usize, usize), Fault> {
+    let input = Document::from_bytes(crate::glb::encode(meshes)?)?;
+    let (bytes, _, after) = optimize(&input, true, &HashSet::new(), true)?;
+    Ok((bytes, after.triangles, after.vertices))
 }

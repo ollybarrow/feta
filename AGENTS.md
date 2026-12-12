@@ -9,7 +9,9 @@ Hand the user the GLB, editable scene and preview from the same revision. In a r
 
 For a finished multi-part model from a brief and images, use native `feta studio`. If assemblies can be modeled independently, use `feta studio "brief" --parallel 3 -o NEW_DIR` with 2–4 modelers. Each finishes its own assembly. Rebuild the accepted revision from `source/scene.json` to include any joint repairs. Review the surveyor’s evidence in `measurements.json`. The same plan applies to every round. Run `feta audit model.glb measurements.json` to repeat the measurement checks locally. Inspect the support sheet and visible connections as well as the full object.
 
-For a [smaller model](README.md#make-a-smaller-glb), use `feta simplify` on a copy of the editable scene for fewer triangles and `feta optimize` on the resulting GLB for cleanup. Add `--meshopt` to pack a second copy for compatible viewers. Report both triangle counts and byte sizes. Audit and inspect the delivery files, including any close-ups and part contacts.
+For [automatic delivery budgets](README.md#export-automatically-against-two-budgets), run `feta lod source/scene.json --triangles 99999 --bytes 999999 --levels 2 --audit measurements.json -o NEW_DIR`. Replace the inclusive limits and number of levels with the requested targets. Keep the master unchanged and inspect every delivered level. Disclose visible losses, failed contacts and the required decoder.
+
+For a [smaller model](README.md#make-a-smaller-glb) with manual control, use `feta simplify` on a copy of the editable scene for fewer triangles and `feta optimize` on the resulting GLB for cleanup. Add `--meshopt` to pack a second copy for compatible viewers. Report both triangle counts and byte sizes. Audit and inspect the delivery files, including any close-ups and part contacts.
 
 ## Reusable modeling skills
 

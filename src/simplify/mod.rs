@@ -1,5 +1,5 @@
 //! Simplify editable construction parameters before tessellation.
-mod curves;
+pub(crate) mod curves;
 mod indexed;
 #[cfg(test)]
 mod tests;

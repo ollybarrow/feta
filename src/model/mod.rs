@@ -15,7 +15,7 @@ mod wire;
 
 use math::{cross, sub, V};
 pub use shapes::{Indexed, Lathe, Pattern, Sections};
-pub use surface::{AlphaMode, Surface};
+pub use surface::{tangents, AlphaMode, Surface};
 pub use types::{parse_color, valid_name, Part, Ring, Scene, Shape};
 
 #[derive(Clone, Debug, Default)]

@@ -147,7 +147,27 @@ The Rust inspector reads indexed triangle positions in the active scene, includi
 
 ## Make a smaller GLB
 
-Use the current checkout's release build. These commands run locally in Rust without Blender, Node or an agent service. They write new files and print JSON with before and after counts.
+Use the current checkout's release build. These commands run locally in Rust without Blender, Node or an agent service. Keep your original scene and full-resolution GLB.
+
+### Export automatically against two budgets
+
+For example, to ship an existing Studio model under 100,000 triangles and 1,000,000 bytes per file, run this from its project folder with Feta on your PATH.
+
+```sh
+feta lod source/scene.json --triangles 99999 --bytes 999999 \
+  --levels 2 --audit measurements.json -o levels
+feta render levels/lod0.glb --camera camera.json -o lod0-views
+```
+
+- Both limits are **inclusive**. Feta counts triangles after cleanup and measures the whole GLB, including embedded textures and metadata. The output directory must be new. Use the default single level if you only need one asset.
+- `--levels 1..4` builds separate files from the original scene. Each additional level targets at most 85% of the previous file's triangle count. The application chooses which GLB to load.
+- The exporter adjusts sampling along construction curves and regular surface grids. It then rebuilds triangle meshes with quadric-error edge contractions that check seams, face direction, UV orientation and part extrema. This produces static triangles and does not generate animation-ready quad loops.
+- Feta transfers high-resolution surface normals to up to four eligible opaque parts. It requires matching, unambiguous UVs, retains existing normal maps and checks that the filtered bake reduces sampled normal error. Use `--bake-size 16..256` for the square map width in pixels (64 by default) or `0` to disable baking.
+- Compact packing reuses identical attribute streams, quantizes geometry and tries lossless PNG repacking first. If needed, it can approximate RGB colours in larger base-colour and metallic-roughness maps. Image dimensions, alpha values and normal-map pixels are preserved. Check `reduced_palette` in `manifest.json`.
+- Feta reopens each GLB, verifies the named nodes and optionally runs the original `--audit` plan. The manifest records attempts, sampling targets, final counts, texture bytes, baked parts and audit paths. If no compliant set is found in the bounded search, it reports an error before publishing. Try fewer levels or a larger budget.
+- Inspect the saved GLBs from the same cameras. Thin fittings can lose contact, lettering can move and curves can show facets even after a passing audit. The chord target only controls local sampling. Viewers must support the reported glTF extensions, usually `EXT_meshopt_compression` and `KHR_mesh_quantization`.
+
+### Control each stage separately
 
 ```sh
 FETA="$PWD/target/release/feta"

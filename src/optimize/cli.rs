@@ -28,7 +28,7 @@ pub fn run(args: &[String]) -> Result<Value, Fault> {
     }
     let size = std::fs::metadata(input)?.len();
     let doc = Document::open(Path::new(input))?;
-    let (bytes, before, after) = optimize(&doc, packed, &keep)?;
+    let (bytes, before, after) = optimize(&doc, packed, &keep, false)?;
     operations::write_new(Path::new(output), &bytes, |path| {
         inspect::part_bounds(path).map(|_| ())
     })?;

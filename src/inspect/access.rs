@@ -29,6 +29,9 @@ pub(crate) struct Document {
 impl Document {
     pub fn open(path: &Path) -> Result<Self, String> {
         let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+        Self::from_bytes(bytes)
+    }
+    pub fn from_bytes(bytes: Vec<u8>) -> Result<Self, String> {
         let u = |bytes: &[u8], i| {
             bytes
                 .get(i..)

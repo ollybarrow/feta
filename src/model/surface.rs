@@ -145,7 +145,7 @@ pub(super) fn finish(mesh: &mut Mesh) -> Result<(), String> {
 
 // Use the UV gradient to orient detail normals. Degenerate UV corners get a
 // deterministic axis orthogonal to the vertex normal.
-fn tangents(mesh: &Mesh) -> Vec<[f32; 4]> {
+pub fn tangents(mesh: &Mesh) -> Vec<[f32; 4]> {
     use math::{add, cross, dot, scale, sub, unit};
     let mut sums = vec![([0.; 3], [0.; 3]); mesh.positions.len()];
     for tri in mesh.indices.as_chunks::<3>().0 {

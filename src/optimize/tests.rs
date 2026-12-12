@@ -62,8 +62,8 @@ fn keep_positions_is_selective_and_refuses_typos() {
     let input = crate::glb::encode(&[&mesh("decal"), &mesh("panel")]).unwrap();
     source.write_all(&input).unwrap();
     let doc = Document::open(source.path()).unwrap();
-    assert!(optimize(&doc, true, &HashSet::from(["missing"])).is_err());
-    let (packed, _, _) = optimize(&doc, true, &HashSet::from(["decal"])).unwrap();
+    assert!(optimize(&doc, true, &HashSet::from(["missing"]), false).is_err());
+    let (packed, _, _) = optimize(&doc, true, &HashSet::from(["decal"]), false).unwrap();
     let mut target = tempfile::NamedTempFile::new().unwrap();
     target.write_all(&packed).unwrap();
     let d = Document::open(target.path()).unwrap();

@@ -29,7 +29,7 @@ fn distance<const N: usize>(p: [f64; N], a: [f64; N], b: [f64; N]) -> f64 {
 
 // Douglas-Peucker across corresponding paths. A whole row can go only if
 // every curve through that row agrees. Cap the span for densely sampled grids.
-fn samples<const N: usize>(
+pub(crate) fn samples<const N: usize>(
     n: usize,
     width: usize,
     tol: f64,
