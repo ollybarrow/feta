@@ -1,5 +1,12 @@
 use super::plan::Plan;
-use feta::{glb, model::Scene, operations::Fault, preview, protocol::MAX_INPUT, session::Session};
+use feta::{
+    exchange, glb,
+    model::Scene,
+    operations::{output_directory, Fault},
+    preview,
+    protocol::MAX_INPUT,
+    session::Session,
+};
 use serde::{de::DeserializeOwned, Serialize};
 use serde_json::{json, Value};
 use std::{
@@ -89,20 +96,25 @@ impl Assembly {
     }
 
     pub(super) fn write(&self, output: &Path) -> Result<Value, Fault> {
+        let parent = output_directory(output)?;
         let meshes: Vec<_> = self.components.values().flat_map(Session::meshes).collect();
-        let (bytes, triangles, vertices) = match output.extension().and_then(|v| v.to_str()) {
-            Some("glb") => glb::packed_with_counts(&meshes)?,
-            Some("png") => (
-                preview::png(&meshes, "iso", 384)?,
+        let ext = output.extension().and_then(|v| v.to_str());
+        let (bytes, triangles, vertices) = if ext == Some("glb") {
+            glb::packed_with_counts(&meshes)?
+        } else {
+            let bytes = match ext {
+                Some("png") => preview::png(&meshes, "iso", 384)?,
+                _ => ext
+                    .and_then(exchange::Format::from_extension)
+                    .ok_or("assembly output must end in .glb, .png, .step, .stp, .obj or .stl")?
+                    .encode(&meshes)?,
+            };
+            (
+                bytes,
                 meshes.iter().map(|m| m.indices.len() / 3).sum(),
                 self.vertices,
-            ),
-            _ => return Err("assembly output must end in .glb or .png".into()),
+            )
         };
-        let parent = output
-            .parent()
-            .filter(|v| !v.as_os_str().is_empty())
-            .unwrap_or(Path::new("."));
         let mut temp = tempfile::NamedTempFile::new_in(parent)?;
         temp.write_all(&bytes)?;
         temp.persist(output).map_err(|e| e.error)?;

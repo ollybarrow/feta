@@ -84,6 +84,32 @@ fn assembles_513_parts_in_plan_order_to_glb_and_png_offline() {
 }
 
 #[test]
+fn assembles_geometry_exports_and_protects_history() {
+    let tmp = project(1);
+    let dir = tmp.path();
+    for file in ["team.step", "team.stp", "team.obj", "team.stl"] {
+        let result = run(dir, file);
+        assert!(result.status.success(), "{result:?}");
+        let report: Value = serde_json::from_slice(&result.stdout).unwrap();
+        assert_eq!(report["parts"], 2);
+        assert_eq!(report["triangles"], 24);
+        assert_eq!(report["bytes"], fs::metadata(dir.join(file)).unwrap().len());
+    }
+    let read = |file: &str| fs::read(dir.join(file)).unwrap();
+    assert_eq!(read("team.step"), read("team.stp"));
+    assert_eq!(read("team.stl").len(), 84 + 24 * 50);
+    for file in ["team.step", "team.obj"] {
+        let text = String::from_utf8(read(file)).unwrap();
+        assert!(text.find("z-first/box-0").unwrap() < text.find("a-last/box-0").unwrap());
+    }
+    fs::create_dir(dir.join("events")).unwrap();
+    fs::create_dir(dir.join("objects")).unwrap();
+    fs::write(dir.join("events/v1-1.json"), "{}").unwrap();
+    assert!(!run(dir, "objects/team.step").status.success());
+    assert!(!dir.join("objects/team.step").exists());
+}
+
+#[test]
 fn failed_reassembly_preserves_the_previous_export_and_the_project_sources() {
     let tmp = project(1);
     let dir = tmp.path();

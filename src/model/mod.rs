@@ -12,6 +12,8 @@ mod pattern;
 mod primitives;
 pub mod project;
 mod sections;
+mod sets;
+pub(crate) use sets::Sets;
 mod shapes;
 pub(crate) mod surface;
 mod tangents;

@@ -166,7 +166,7 @@ pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
                 )?,
                 (None, Some(format)) => files::inline(
                     s,
-                    format.as_str().ok_or("export format must be glb or json")?,
+                    format.as_str().ok_or("export format must be a string")?,
                     standard,
                 )?,
                 _ => return Err("export requires exactly one of format or path".into()),

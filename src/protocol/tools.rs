@@ -17,9 +17,9 @@ fn tool(name: &str, description: &str, properties: Value, required: &[&str]) -> 
 fn export_tool(revision: &Value) -> Value {
     let mut descriptor = tool(
         "export",
-        "Export a full-detail Packed GLB or editable JSON. Choose format to receive bytes or path to write a server file. Packed GLBs need meshopt and mesh quantization support.",
+        "Choose format to receive bytes or path to write a server file. Use GLB for materials or JSON for editable source. Packed GLBs need meshopt and mesh quantization support. Geometry exports include faceted STEP (step or stp, mm), binary STL (mm) and OBJ (metres).",
         json!({
-            "format":{"type":"string","enum":["glb","json"]},
+            "format":{"type":"string","enum":["glb","json","step","stp","obj","stl"]},
             "path":{"type":"string","minLength":1},
             "standard":{"type":"boolean","description":"GLB only. Set true for an uncompressed file compatible with core glTF 2.0 viewers."},
             "ifRevision":revision

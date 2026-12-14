@@ -80,6 +80,8 @@ target/release/feta studio \
 
 An accepted run leaves `model.glb`, `preview.png` and `source/scene.json` in `out/nautilus/`. For a single agent, start with the [desk lamp walkthrough](docs/first-model.md) or connect through [MCP](docs/agent-interfaces.md#mcp) or [JSON Lines](docs/agent-interfaces.md#json-lines).
 
+To send the same model to CAD, run `target/release/feta build out/nautilus/source/scene.json -o out/nautilus/model.step`. The [export guide](docs/exports.md) covers faceted STEP, binary STL for slicers and OBJ for mesh editors.
+
 ## Watch the team work
 
 [![The Studio timeline shows the modelers’ contributions, a rejected assembly and its repair.](docs/images/gallery/live.gif)](docs/live.md)
@@ -104,7 +106,7 @@ target/release/feta studio "A red enamel mushroom lamp with ivory spots and a br
   --mode masterpiece --lanes 2 --max-calls 13 --max-seconds 650 --live -o out/lamp
 ```
 
-For a [headless machine](docs/live.md#work-without-a-display), the default build can inspect a timeline with `feta live out/nautilus --json` and export any checkpoint to GLB.
+For a [headless machine](docs/live.md#work-without-a-display), the default build can inspect a timeline with `feta live out/nautilus --json` and export any checkpoint to GLB, STEP, STL or OBJ.
 
 ## Take the bike further
 
@@ -141,7 +143,7 @@ The [replay](benchmarks/meridian-650/scrambler/) keeps the tourer on `main` and 
 | Make a model | [Examples](examples/) · [Geometry](docs/model-format.md) · [Parameters](docs/parameters.md) · [History](docs/model-history.md) |
 | Work from a mesh | [Reverse engineering](docs/reverse.md) · [Automatic mechanical understanding](docs/mechanics.md) · [Animation and repair](docs/motion.md) |
 | Set up a shot | [Materials](docs/materials.md) · [CPU rendering](docs/rendering.md) · [GPU previews and live orbit](docs/gpu.md) |
-| Check and deliver | [Measurements](docs/measurements.md) · [Packed and Standard GLB, cleanup and LODs](docs/exports.md) · [Export benchmark](benchmarks/meridian-650/) |
+| Check and deliver | [Measurements](docs/measurements.md) · [GLB, STEP, STL, OBJ and LODs](docs/exports.md) · [Export benchmark](benchmarks/meridian-650/) |
 
 Build from source for these features. The [v0.1.0 binaries](https://github.com/ollybarrow/feta/releases/tag/v0.1.0) predate Studio and Packed exports. For viewers without meshopt support, use `feta build scene.json --standard -o model.glb`.
 

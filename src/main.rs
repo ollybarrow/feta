@@ -21,7 +21,18 @@ use std::{
     path::Path,
 };
 
-const USAGE: &str = "feta reverse MODEL.glb|MODEL.obj|MODEL.stl [--split] [--tolerance-mm N] -o NEW_DIR | feta understand MODEL.glb|SOURCE.json [--split] [--analysis-only] -o NEW_DIR | feta motion (parameters, joints, tests and animation help) | feta history (model versioning help) | feta live PROJECT [--swarm [--movie NEW.mp4] | --json | pause | resume | cancel | redirect TEXT] | feta studio BRIEF -o NEW_DIR [--live [--swarm]] [--mode sketch|studio|professional|masterpiece] [--parallel 2..4] [--reference IMAGE]... [--style IMAGE] [--research | --blender PATH] | lod SCENE.json --triangles N --bytes N [--levels 1..4] [--bake-size N] [--audit PLAN.json] -o DIR | optimize MODEL.glb [--meshopt [--keep-positions NAME]...] -o NEW.glb | simplify SCENE.json --chord-mm NUMBER [--keep NAME]... -o NEW.json | audit MODEL.glb PLAN.json | render MODEL.glb -o DIR [--camera FILE] | render MODEL.glb --studio [--photoreal --4k | --gpu | --interactive] [-o IMAGE.png] (render --help for options) | project SCENE.json PLAN.json -o RESULT.json | team BRIEF -o NEW_DIR [-- WORKER ARG...] | assemble TEAM_DIR -o FILE.glb|FILE.png | build SCENE.json [--standard] -o MODEL.glb | inspect SCENE.json | preview SCENE.json -o VIEW.png | schema | serve | mcp | version";
+const USAGE: &str = "feta reverse MODEL.glb|MODEL.obj|MODEL.stl [--split] [--tolerance-mm N] -o NEW_DIR | feta understand MODEL.glb|SOURCE.json [--split] [--analysis-only] -o NEW_DIR | feta motion (parameters, joints, tests and animation help) | feta history (model versioning help) | feta live PROJECT [--swarm [--movie NEW.mp4] | --json | pause | resume | cancel | redirect TEXT] | feta studio BRIEF -o NEW_DIR [--live [--swarm]] [--mode sketch|studio|professional|masterpiece] [--parallel 2..4] [--reference IMAGE]... [--style IMAGE] [--research | --blender PATH] | lod SCENE.json --triangles N --bytes N [--levels 1..4] [--bake-size N] [--audit PLAN.json] -o DIR | optimize MODEL.glb [--meshopt [--keep-positions NAME]...] -o NEW.glb | simplify SCENE.json --chord-mm NUMBER [--keep NAME]... -o NEW.json | audit MODEL.glb PLAN.json | render MODEL.glb -o DIR [--camera FILE] | render MODEL.glb --studio [--photoreal --4k | --gpu | --interactive] [-o IMAGE.png] (render --help for options) | project SCENE.json PLAN.json -o RESULT.json | team BRIEF -o NEW_DIR [-- WORKER ARG...] | assemble TEAM_DIR -o FILE.glb|FILE.png|FILE.step|FILE.stp|FILE.obj|FILE.stl | build SCENE.json -o MODEL.glb|MODEL.json|MODEL.step|MODEL.stp|MODEL.obj|MODEL.stl | build SCENE.json --standard -o MODEL.glb | inspect SCENE.json | preview SCENE.json -o VIEW.png | schema | serve | mcp | version";
+
+const BUILD_HELP: &str = r#"feta build SCENE.json -o MODEL.ext
+feta build SCENE.json --standard -o MODEL.glb
+
+The output extension selects the format.
+  .glb         Packed GLB with materials by default, --standard for core glTF 2.0
+  .json        Editable scene
+  .step, .stp  Faceted STEP in millimetres
+  .obj         Wavefront OBJ in metres
+  .stl         Binary STL in millimetres
+STEP, OBJ and STL keep the Y-up geometry and omit materials."#;
 
 fn run(args: &[String]) -> Result<(), Fault> {
     let result: Value = match args {
@@ -40,6 +51,10 @@ fn run(args: &[String]) -> Result<(), Fault> {
         }
         [cmd] if ["help", "-h", "--help"].contains(&cmd.as_str()) => {
             writeln!(io::stdout().lock(), "{USAGE}")?;
+            return Ok(());
+        }
+        [cmd, flag] if cmd == "build" && ["--help", "-h"].contains(&flag.as_str()) => {
+            writeln!(io::stdout().lock(), "{BUILD_HELP}")?;
             return Ok(());
         }
         [cmd, model, plan] if cmd == "audit" => {

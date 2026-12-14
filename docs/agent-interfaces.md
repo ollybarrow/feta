@@ -4,7 +4,9 @@ Build the [current executable](first-model.md#build-the-current-cli) for MCP and
 
 ## MCP
 
-In MCP and JSON Lines, `{"format":"glb"}` returns Packed bytes. Request `{"format":"glb","standard":true}` for the uncompressed copy. The same option works with a server-side GLB path. Omit it for JSON exports.
+In MCP and JSON Lines, `{"format":"glb"}` returns Packed bytes. Request `{"format":"glb","standard":true}` for the uncompressed copy. The same option works with a server-side GLB path. Omit `standard` for every other format.
+
+For [geometry exports](exports.md), call `export` with `{"format":"step"}` for faceted STEP (`model/step`), `{"format":"stl"}` for binary STL (`model/stl`) or `{"format":"obj"}` for OBJ (`model/obj`). The `stp` alias also returns `model.step`. For large files, use a shared path such as `{"path":"lamp.stp"}` to avoid sending the base64 payload.
 
 Launch `feta mcp` as a stdio server through your MCP host. Substitute the absolute path of the built executable.
 

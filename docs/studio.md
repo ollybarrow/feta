@@ -59,6 +59,8 @@ target/release/feta assemble out/inspection-lamp -o out/inspection-lamp/model.gl
 target/release/feta assemble out/inspection-lamp -o out/inspection-lamp/preview.png
 ```
 
+To export the assembled geometry, choose a [STEP, STL or OBJ file](exports.md) as the output of `assemble`. This also works for teams too large for one scene file.
+
 A custom agent executable can replace Codex with `feta team "brief" -o NEW_DIR -- WORKER [ARG...]`. The project skills cover the worker contract, reference fitting and delivery checks.
 
 - [Team builds and component handoffs](../.agents/skills/feta-team-build/SKILL.md)

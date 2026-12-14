@@ -112,3 +112,29 @@ fn headless_build_rejects_live_before_launching_workers() {
     assert!(String::from_utf8_lossy(&out.stderr).contains("--features live"));
     assert!(!target.exists());
 }
+
+#[test]
+fn checkpoint_geometry_uses_the_requested_format_even_when_a_glb_exists() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    scene(root, "01", 1.);
+    scene(root, "02", 1.5);
+    live(
+        root,
+        &["--frame", "1", "--export", "rounds/01/model.glb"],
+        true,
+    );
+    let original = feta::operations::read_scene(&root.join("rounds/01/scene.json")).unwrap();
+    for ext in ["step", "stp", "obj", "stl"] {
+        let path = format!("frame.{ext}");
+        live(root, &["--frame", "1", "--export", &path], true);
+        let format = feta::exchange::Format::from_extension(ext).unwrap();
+        assert_eq!(
+            fs::read(root.join(&path)).unwrap(),
+            format.encode(&original.meshes()).unwrap()
+        );
+        live(root, &["--export", &path], false);
+    }
+    live(root, &["--owners", "--export", "owners.step"], false);
+    assert!(!root.join("owners.step").exists());
+}

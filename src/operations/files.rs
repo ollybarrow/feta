@@ -1,5 +1,5 @@
 use super::Fault;
-use crate::{glb, model::Scene, preview, session::Session};
+use crate::{exchange, glb, model::Scene, preview, session::Session};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Value};
 use std::{
@@ -13,7 +13,7 @@ fn extension(path: &str) -> Option<&str> {
     Path::new(path).extension()?.to_str()
 }
 
-// Never let a scene or GLB masquerade as an event or replace a stored part.
+// Never let an export masquerade as an event or replace a stored part.
 // Resolve symlinked directories as well as relative output paths.
 pub fn output_directory(file: &Path) -> Result<&Path, Fault> {
     let dir = file
@@ -64,6 +64,7 @@ enum Format {
     Packed,
     Standard,
     Json,
+    Exchange(exchange::Format),
 }
 
 impl Format {
@@ -71,9 +72,11 @@ impl Format {
         match (extension, standard) {
             ("glb", Some(true)) => Ok(Self::Standard),
             ("glb", _) => Ok(Self::Packed),
+            (_, Some(_)) => Err("standard is only valid for GLB exports".into()),
             ("json", None) => Ok(Self::Json),
-            ("json", _) => Err("standard is only valid for GLB exports".into()),
-            _ => Err("export format must be glb or json".into()),
+            (ext, None) => exchange::Format::from_extension(ext)
+                .map(Self::Exchange)
+                .ok_or_else(|| "export format must be glb, json, step, stp, obj or stl".into()),
         }
     }
 
@@ -81,6 +84,7 @@ impl Format {
         match self {
             Self::Standard => Ok(glb::standard(&s.meshes())?),
             Self::Packed => Ok(glb::packed(&s.meshes())?),
+            Self::Exchange(format) => Ok(format.encode(&s.meshes())?),
             Self::Json => {
                 let mut bytes = serde_json::to_vec_pretty(&s.scene())?;
                 bytes.push(b'\n');
@@ -93,20 +97,21 @@ impl Format {
 pub(super) fn inline(s: &Session, format: &str, standard: Option<bool>) -> Result<Value, Fault> {
     let format = Format::parse(format, standard)?;
     // Keep both GLBs addressable as distinct resources on the same revision.
-    let (filename, mime) = match format {
-        Format::Standard => ("model-standard.glb", "model/gltf-binary"),
-        Format::Packed => ("model.glb", "model/gltf-binary"),
-        Format::Json => ("model.json", "application/json"),
+    let (stem, ext, mime) = match format {
+        Format::Standard => ("model-standard", "glb", "model/gltf-binary"),
+        Format::Packed => ("model", "glb", "model/gltf-binary"),
+        Format::Json => ("model", "json", "application/json"),
+        Format::Exchange(f) => ("model", f.extension(), f.mime_type()),
     };
     let data = format.encode(s)?;
     let mut artifact = json!({
-        "filename":filename, "mimeType":mime, "bytes":data.len(), "revision":s.revision
+        "filename":format!("{stem}.{ext}"), "mimeType":mime, "bytes":data.len(), "revision":s.revision
     });
     artifact["dataBase64"] = Value::String(STANDARD.encode(data));
     Ok(artifact)
 }
 
-/// Export the full-detail Packed GLB or editable JSON according to the extension.
+/// Export a Packed GLB, editable JSON, STEP, OBJ or STL according to the extension.
 pub fn export(s: &Session, path: &str) -> Result<Value, Fault> {
     save(s, path, None)
 }
@@ -117,7 +122,7 @@ pub fn export_standard(s: &Session, path: &str) -> Result<Value, Fault> {
 }
 
 pub(super) fn save(s: &Session, path: &str, standard: Option<bool>) -> Result<Value, Fault> {
-    let ext = extension(path).ok_or("export path must end in .glb or .json")?;
+    let ext = extension(path).ok_or("export path needs a file extension")?;
     let format = Format::parse(ext, standard)?;
     let mut out = s.summary();
     let data = match format {

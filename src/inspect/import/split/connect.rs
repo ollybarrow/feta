@@ -1,23 +1,9 @@
 //! Connectivity by an exact position weld. Coincident UV seam vertices
 //! retain their distinct attributes and indices in the exported mesh.
 use super::{Document, MAX_NODES};
+use crate::model::Sets;
 use std::collections::HashMap;
 
-struct Sets(Vec<u32>);
-impl Sets {
-    fn root(&mut self, mut i: u32) -> u32 {
-        while self.0[i as usize] != i {
-            let parent = self.0[i as usize];
-            self.0[i as usize] = self.0[parent as usize];
-            i = parent;
-        }
-        i
-    }
-    fn join(&mut self, a: u32, b: u32) {
-        let (a, b) = (self.root(a), self.root(b));
-        self.0[a.max(b) as usize] = a.min(b);
-    }
-}
 pub struct Islands {
     pub vertices: usize,
     pub lists: Vec<Vec<u32>>,
@@ -39,7 +25,7 @@ pub fn components(data: &Document, mesh: usize) -> Result<Islands, String> {
         return Err("invalid island geometry".into());
     }
     let vertices = pos.count;
-    let mut sets = Sets((0..vertices as u32).collect());
+    let mut sets = Sets::new(vertices);
     let mut welded = HashMap::new();
     for i in 0..vertices {
         let key = [0, 1, 2].map(|k| {

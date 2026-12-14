@@ -4,7 +4,24 @@
 | --- | --- |
 | Packed, the native default | `feta build scene.json -o model.glb` |
 | Standard, for core glTF 2.0 viewers | `feta build scene.json --standard -o standard.glb` |
+| Faceted STEP for CAD, in millimetres | `feta build scene.json -o model.step` |
+| Binary STL for slicers, in millimetres | `feta build scene.json -o model.stl` |
+| Wavefront OBJ for mesh editors, in metres | `feta build scene.json -o model.obj` |
 | Editable source | `feta build scene.json -o copy.json` |
+
+The output extension selects the format. Use `--standard` only with GLB. Keep the scene JSON for edits and the GLB for materials and textures.
+
+## Send geometry to CAD, a slicer or a mesh editor
+
+All three formats keep Feta’s Y-up axes and part positions. They accept up to 2,000,000 triangles per scene and omit materials and textures.
+
+- **STEP** (`.step` or `.stp`) writes a named AP214 product for each part. Feta joins seams at identical positions within a part and orients the faces of each shell consistently. Closed shells become faceted solids, and open sheets remain surfaces. Nested shells become separate solids, so check cavities in CAD. Feta rejects ambiguous edges shared by more than two faces and skips self-intersection checks. Curves retain their facets and dense models can produce large files. The export contains no parametric feature history.
+- **STL** combines the parts into one triangle list without names. Feta leaves gaps and overlaps in place. Choose millimetres in the slicer and check scale, orientation and watertightness before printing.
+- **OBJ** keeps separate named objects, vertex normals and available UVs in one file. Feta replaces `#` and `\` in object names and resolves resulting name collisions. Choose metres on import.
+
+Use the same extensions for a [saved revision](model-history.md#start-a-design-branch), [team assembly](studio.md#build-with-an-agent-team) or [Studio checkpoint](live.md#work-without-a-display). Request bytes through [MCP or JSON Lines](agent-interfaces.md#mcp). In Rust, call `feta::exchange::Format::Step.encode(&session.meshes())` or select `Stl` or `Obj`.
+
+## Choose a GLB profile
 
 Packed keeps the original surface sampling and all named nodes. It repacks PNGs without reducing pixel precision, reuses identical streams, combines equivalent material definitions, removes unused UVs and cleans redundant geometry. Quantized attributes can change the surface slightly. The GLB requires `EXT_meshopt_compression` and typically `KHR_mesh_quantization`. Inspect the delivered file using `feta render` and `feta audit`. Use Standard for the original float attributes, viewers lacking those extensions and tools that need uncompressed input.
 

@@ -1,5 +1,5 @@
 use super::*;
-use feta::{inspect::import, model::Shape};
+use feta::{exchange::Format, inspect::import, model::Shape};
 
 const CUBE: &str = "o brick
 v 0 0 0
@@ -17,6 +17,20 @@ f 4 8 7 3
 f 1 5 8 4
 f -7 -6 -2 -3 # relative indices
 ";
+
+#[test]
+fn geometry_exports_round_trip_with_the_same_scale_and_winding() {
+    let cube = &obj::parse(CUBE.as_bytes()).unwrap()[0];
+    let from_obj = obj::parse(&Format::Obj.encode(&[cube]).unwrap()).unwrap();
+    let from_stl = stl::parse(&Format::Stl.encode(&[cube]).unwrap()).unwrap();
+    assert_eq!(from_obj[0].name, cube.name);
+    for meshes in [from_obj, from_stl] {
+        assert_eq!(meshes.len(), 1);
+        assert_eq!(meshes[0].positions, cube.positions);
+        assert_eq!(meshes[0].indices, cube.indices);
+        assert_eq!(meshes[0].normals, cube.normals);
+    }
+}
 
 #[test]
 fn obj_faces_recover_as_an_editable_metre_box() {

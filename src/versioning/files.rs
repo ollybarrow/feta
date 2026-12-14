@@ -1,5 +1,5 @@
 use feta::{
-    glb,
+    exchange, glb,
     operations::{write_new, Fault},
     project::{self, Edit, Snapshot},
     protocol::parse_unique,
@@ -56,6 +56,8 @@ pub fn export(
     flags: &[String],
     path: &str,
 ) -> Result<Value, Fault> {
+    const EXPECTED: &str =
+        "expected .glb [--standard], .json [--snapshot], .step, .stp, .obj or .stl";
     let file = Path::new(path);
     let ext = file.extension().and_then(|s| s.to_str());
     let session = project::session(model)?;
@@ -71,7 +73,10 @@ pub fn export(
             result["vertices"] = json!(verts);
             bytes
         }
-        _ => return Err("expected .glb [--standard] or .json [--snapshot]".into()),
+        (Some(ext), []) => exchange::Format::from_extension(ext)
+            .ok_or(EXPECTED)?
+            .encode(&session.meshes())?,
+        _ => return Err(EXPECTED.into()),
     };
     write_new(file, &data, |_| Ok(()))?;
     result["bytes"] = json!(data.len());

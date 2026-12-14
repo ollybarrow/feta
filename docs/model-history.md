@@ -38,6 +38,8 @@ feta render variant.glb -o views --camera benchmarks/meridian-650/camera.json
 
 The example illustrates assembly motion. Check the new mounting points before using a moved assembly. Views and measurements use the exported GLB. Use `feta schema` for shapes, materials and limits. Packed GLB is the default. Use `feta export bike variant --standard -o standard.glb` for clients without meshopt support.
 
+To send a branch or revision to CAD, run `feta export bike variant -o variant.step`. Choose a new output path. The [geometry exports](exports.md) also accept `.stp`, `.stl` and `.obj`. Omit both `--standard` and `--snapshot` for these formats.
+
 ## Select and edit
 
 Selectors accept an exact part name, a trailing wildcard such as `wheel.*`, a group such as `@tank`, or `role:closure` for every group with that role. Use `part:NAME` for a literal name containing special syntax. Quote selectors in the shell. Both group and role selectors include all descendant members exactly once. `show` returns named mesh statistics and a combined bounding box in metres. Supply no selector to see all parts. The counts in this view are before GLB cleanup.

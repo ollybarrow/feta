@@ -6,6 +6,7 @@ mod project;
 mod ui;
 use crate::studio;
 use feta::{
+    exchange::Format,
     operations::{self, Fault},
     session::Session,
 };
@@ -15,13 +16,14 @@ use std::path::{Path, PathBuf};
 
 pub const HELP: &str = r#"Add --live to feta studio to open the native viewport at startup.
 feta live PROJECT [--candidate ID] [--frame N] [--owners | --defects | --select PART]
-    [--compare] [--snapshot NEW.png] | --json | --export NEW.glb
+    [--compare] [--snapshot NEW.png] | --json | --export NEW_FILE
 feta live PROJECT [--candidate ID] [--frame N] --swarm [--snapshot NEW.png | --movie NEW.mp4]
 feta live PROJECT pause | resume | redirect "DESIGN CHANGE" | cancel
 
 Frames start at 1 and default to the latest checkpoint. The desktop window needs
-cargo build --release --locked --features live. Control commands, JSON and GLB
-export also work with the default headless build.
+cargo build --release --locked --features live. Control commands, JSON and file
+exports also work with the default headless build. Use .glb for overlays.
+For geometry only, choose faceted .step or .stp, binary .stl or .obj.
 --swarm stages a 10-second reconstruction of the checkpoint with animated cursors.
 The optional MP4 export uses ffmpeg. Add --swarm to studio --live to follow builds."#;
 
@@ -128,12 +130,26 @@ pub fn run(args: &[String]) -> Result<Value, Fault> {
         let f = &mut state.frames[n.ok_or("no frame yet")?];
         f.inspect()?;
         let paint = view.paint.unwrap_or(Paint::Original);
-        let bytes = if let (Paint::Original, Some(glb)) = (&paint, &f.glb) {
+        let extension = path
+            .extension()
+            .and_then(|s| s.to_str())
+            .unwrap_or_default();
+        let format = Format::from_extension(extension);
+        if format.is_none() && !extension.eq_ignore_ascii_case("glb") {
+            return Err("checkpoint export expects .glb, .step, .stp, .obj or .stl".into());
+        }
+        if format.is_some() && paint != Paint::Original {
+            return Err("use .glb to keep checkpoint overlay colours".into());
+        }
+        let bytes = if let (None, Paint::Original, Some(glb)) = (format, &paint, &f.glb) {
             std::fs::read(glb)?
         } else {
             let mut session = Session::default();
             session.load(f.scene(paint)?)?;
-            feta::glb::packed(&session.meshes())?
+            match format {
+                Some(format) => format.encode(&session.meshes())?,
+                None => feta::glb::packed(&session.meshes())?,
+            }
         };
         operations::write_new(&path, &bytes, |_| Ok(()))?;
         return Ok(json!({"path":path,"frame":f.id,"bytes":bytes.len()}));

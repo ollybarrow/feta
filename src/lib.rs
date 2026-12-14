@@ -1,6 +1,7 @@
 pub mod animation;
 pub mod audit;
 pub mod collision;
+pub mod exchange;
 pub mod glb;
 pub mod history;
 pub mod inspect;

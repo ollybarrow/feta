@@ -12,6 +12,10 @@ fn returns_the_export_bytes_in_both_transports() {
         ("glb", "model/gltf-binary", "model.glb", Some(false)),
         ("glb", "model/gltf-binary", "model-standard.glb", Some(true)),
         ("json", "application/json", "model.json", None),
+        ("step", "model/step", "model.step", None),
+        ("stp", "model/step", "model.step", None),
+        ("obj", "model/obj", "model.obj", None),
+        ("stl", "model/stl", "model.stl", None),
     ] {
         let path = dir.path().join(filename);
         let mut args = json!({"format":format, "ifRevision":1});
@@ -44,9 +48,11 @@ fn returns_the_export_bytes_in_both_transports() {
                     .iter()
                     .any(|name| name == "EXT_meshopt_compression"));
             }
-        } else {
+        } else if format == "json" {
             let scene: Value = serde_json::from_slice(&expected).unwrap();
             assert_eq!(scene["parts"][0]["name"], "lamp dome");
+        } else {
+            assert!(!expected.is_empty());
         }
         let metadata =
             json!({"bytes":expected.len(),"filename":filename,"mimeType":mime,"revision":1});
@@ -92,7 +98,10 @@ fn rejects_invalid_export_modes_and_stale_revisions() {
     std::fs::write(&source, b"preserved").unwrap();
     let invalid = [
         json!({}),
-        json!({"format":"stl"}),
+        json!({"format":"unknown"}),
+        json!({"format":"step","standard":false}),
+        json!({"format":"obj","standard":true}),
+        json!({"format":"stl","standard":false}),
         json!({"format":42}),
         json!({"format":null}),
         json!({"path":path,"format":"glb"}),
@@ -109,7 +118,7 @@ fn rejects_invalid_export_modes_and_stale_revisions() {
     requests.push(call(
         stale as u32,
         "export",
-        json!({"format":"glb","ifRevision":0}),
+        json!({"format":"step","ifRevision":0}),
     ));
     requests.push(call(stale as u32 + 1, "inspect", json!({})));
     let replies = exchange(true, &requests);
@@ -133,11 +142,15 @@ fn rejects_invalid_export_modes_and_stale_revisions() {
 }
 
 #[test]
-fn schema_describes_the_standard_glb_option() {
+fn schema_describes_export_formats_and_the_standard_glb_option() {
     let replies = exchange(true, &[hello(), ready(), method(1, "tools/list")]);
     let tools = replies[1]["result"]["tools"].as_array().unwrap();
     let export = tools.iter().find(|tool| tool["name"] == "export").unwrap();
     let schema = &export["inputSchema"];
+    assert_eq!(
+        schema["properties"]["format"]["enum"],
+        json!(["glb", "json", "step", "stp", "obj", "stl"])
+    );
     assert_eq!(schema["properties"]["standard"]["type"], "boolean");
     assert_eq!(schema["if"]["required"], json!(["standard"]));
     assert_eq!(schema["then"]["properties"]["format"]["const"], "glb");

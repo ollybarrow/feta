@@ -20,11 +20,42 @@ fn portable_snapshots_keep_roles_and_locks_without_requiring_the_old_history() {
 }
 
 #[test]
+fn geometry_exports_match_build_at_the_selected_revision() {
+    let p = Project::new();
+    p.edit("main", json!([{"op":"remove","select":"arm"}]), true);
+    for ext in ["step", "STP", "obj", "stl"] {
+        let file = format!("built.{ext}");
+        let old = format!("original.{ext}");
+        let built = p.run(&["build", "original.json", "-o", &file]);
+        let exported = p.run(&["export", "design", "1", "-o", &old]);
+        let bytes = fs::read(p.file(&old)).unwrap();
+        assert_eq!(exported["revision"], 1);
+        assert_eq!(exported["parts"], 3);
+        assert_eq!(exported["bytes"], bytes.len());
+        assert_eq!(built["bytes"], bytes.len());
+        assert_eq!(fs::read(p.file(&file)).unwrap(), bytes);
+        // A later branch head cannot overwrite the saved revision.
+        p.invoke(&["export", "design", "main", "-o", &old], false);
+        assert_eq!(fs::read(p.file(&old)).unwrap(), bytes);
+    }
+    p.invoke(
+        &["build", "original.json", "--standard", "-o", "bad.step"],
+        false,
+    );
+    p.invoke(
+        &["export", "design", "main", "--snapshot", "-o", "bad.step"],
+        false,
+    );
+    assert!(!p.file("bad.step").exists());
+}
+
+#[test]
 fn scene_exports_cannot_pollute_the_event_log_or_the_object_store() {
     let p = Project::new();
     for file in [
         "design/events/v1-2.json",
         "design/objects/part.json",
+        "design/objects/model.step",
         "design/objects/../events/next.json",
     ] {
         p.invoke(&["export", "design", "main", "-o", file], false);
