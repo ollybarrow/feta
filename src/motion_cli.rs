@@ -1,7 +1,7 @@
 use crate::versioning::files;
 use feta::{
     animation,
-    motion::{self, Bindings},
+    motion::{self, Bindings, ClipFormat},
     operations::{output_directory, write_new, Fault},
     params,
     protocol::parse_unique,
@@ -10,7 +10,8 @@ use serde_json::{json, Value};
 use std::{fs, path::Path};
 pub const COMMANDS: &[&str] = &["motion", "parametric", "animate", "pose"];
 const HELP: &str = "feta parametric SOURCE.json PLAN.json [--set name=value]... -o NEW.json
-feta animate SOURCE.json|MODEL.glb PLAN.json [--set name=value]... [--repair] [--standard] -o NEW_DIR
+feta animate SOURCE.json|MODEL.glb PLAN.json [--set name=value]... [--repair] [--standard | --fbx] -o NEW_DIR
+Use --fbx on a native scene or snapshot to create an animated FBX.
 feta pose ANIMATED.glb --time SECONDS -o NEW.glb
 Pass a scene or semantic snapshot as SOURCE. See docs/motion.md and docs/parameters.md.";
 
@@ -49,12 +50,15 @@ pub fn run(cmd: &str, args: &[String]) -> Result<Value, Fault> {
     }
     let mut flags = mut_flags;
     let mut bindings = Bindings::new();
-    let (mut repair, mut standard) = (false, false);
+    let (mut repair, mut format) = (false, ClipFormat::Packed);
     while let Some((flag, rest)) = flags.split_first() {
         flags = rest;
         match flag.as_str() {
             "--repair" if cmd == "animate" && !repair => repair = true,
-            "--standard" if cmd == "animate" && !standard => standard = true,
+            "--standard" if cmd == "animate" && format == ClipFormat::Packed => {
+                format = ClipFormat::Standard
+            }
+            "--fbx" if cmd == "animate" && format == ClipFormat::Packed => format = ClipFormat::Fbx,
             "--set" => {
                 let (binding, rest) = flags.split_first().ok_or(HELP)?;
                 let (key, value) = binding.split_once('=').ok_or(HELP)?;
@@ -76,7 +80,10 @@ pub fn run(cmd: &str, args: &[String]) -> Result<Value, Fault> {
     }
     let spec = parse_unique(&files::input(plan)?)?;
     if cmd == "animate" && file.to_ascii_lowercase().ends_with(".glb") {
-        if standard {
+        if format == ClipFormat::Fbx {
+            return Err("animated FBX needs a native scene or snapshot".into());
+        }
+        if format == ClipFormat::Standard {
             return Err("GLB animation preserves the input profile. Supply an uncompressed input for Standard.".into());
         }
         let imported = feta::inspect::import::glb(&crate::mechanical_cli::read(file)?)?;
@@ -97,7 +104,7 @@ pub fn run(cmd: &str, args: &[String]) -> Result<Value, Fault> {
         save(path, &bytes)?;
         return Ok(json!({"path":out,"parts":model.scene.parts.len(),"parameters":values}));
     }
-    let result = motion::animate(&source, &spec, &bindings, repair, standard)?;
+    let result = motion::animate_as(&source, &spec, &bindings, repair, format)?;
     fs::create_dir(path)?;
     save(
         &path.join("report.json"),
@@ -119,9 +126,14 @@ pub fn run(cmd: &str, args: &[String]) -> Result<Value, Fault> {
         &path.join("snapshot.json"),
         &serde_json::to_vec(&result.snapshot)?,
     )?;
-    save(&path.join("model.glb"), &bytes)?;
+    let model = path.join(if format == ClipFormat::Fbx {
+        "model.fbx"
+    } else {
+        "model.glb"
+    });
+    save(&model, &bytes)?;
     Ok(
-        json!({"path":path.join("model.glb"),"bytes":bytes.len(),"repaired":result.report["repaired"],
+        json!({"path":model,"bytes":bytes.len(),"repaired":result.report["repaired"],
         "triangles":result.report["triangles"],"report":path.join("report.json")}),
     )
 }

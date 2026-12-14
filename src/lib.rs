@@ -1,10 +1,12 @@
 pub mod animation;
 pub mod audit;
 pub mod collision;
+pub mod drawing;
 pub mod exchange;
 pub mod glb;
 pub mod history;
 pub mod inspect;
+pub mod manufacture;
 pub mod mechanics;
 pub mod model;
 pub mod motion;

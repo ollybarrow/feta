@@ -1,3 +1,5 @@
+mod cad;
+mod delivery_cli;
 mod live;
 mod lod;
 mod mechanical_cli;
@@ -21,7 +23,7 @@ use std::{
     path::Path,
 };
 
-const USAGE: &str = "feta reverse MODEL.glb|MODEL.obj|MODEL.stl [--split] [--tolerance-mm N] -o NEW_DIR | feta understand MODEL.glb|SOURCE.json [--split] [--analysis-only] -o NEW_DIR | feta motion (parameters, joints, tests and animation help) | feta history (model versioning help) | feta live PROJECT [--swarm [--movie NEW.mp4] | --json | pause | resume | cancel | redirect TEXT] | feta studio BRIEF -o NEW_DIR [--live [--swarm]] [--mode sketch|studio|professional|masterpiece] [--parallel 2..4] [--reference IMAGE]... [--style IMAGE] [--research | --blender PATH] | lod SCENE.json --triangles N --bytes N [--levels 1..4] [--bake-size N] [--audit PLAN.json] -o DIR | optimize MODEL.glb [--meshopt [--keep-positions NAME]...] -o NEW.glb | simplify SCENE.json --chord-mm NUMBER [--keep NAME]... -o NEW.json | audit MODEL.glb PLAN.json | render MODEL.glb -o DIR [--camera FILE] | render MODEL.glb --studio [--photoreal --4k | --gpu | --interactive] [-o IMAGE.png] (render --help for options) | project SCENE.json PLAN.json -o RESULT.json | team BRIEF -o NEW_DIR [-- WORKER ARG...] | assemble TEAM_DIR -o FILE.glb|FILE.png|FILE.step|FILE.stp|FILE.obj|FILE.stl | build SCENE.json -o MODEL.glb|MODEL.json|MODEL.step|MODEL.stp|MODEL.obj|MODEL.stl | build SCENE.json --standard -o MODEL.glb | inspect SCENE.json | preview SCENE.json -o VIEW.png | schema | serve | mcp | version";
+const USAGE: &str = "feta cad (precision STEP, IGES, booleans and import help) | feta reverse MODEL.glb|MODEL.obj|MODEL.stl|MODEL.step|MODEL.iges [--split] [--tolerance-mm N] -o NEW_DIR | feta understand MODEL.glb|SOURCE.json [--split] [--analysis-only] -o NEW_DIR | feta motion (parameters, joints, tests and animation help) | feta history (model versioning help) | feta live PROJECT [--swarm [--movie NEW.mp4] | --json | pause | resume | cancel | redirect TEXT] | feta studio BRIEF -o NEW_DIR [--live [--swarm]] [--mode sketch|studio|professional|masterpiece] [--parallel 2..4] [--reference IMAGE]... [--style IMAGE] [--research | --blender PATH] | lod SCENE.json --triangles N --bytes N [--levels 1..4] [--bake-size N] [--audit PLAN.json] -o DIR | optimize MODEL.glb [--meshopt [--keep-positions NAME]...] -o NEW.glb | simplify SCENE.json --chord-mm NUMBER [--keep NAME]... -o NEW.json | audit MODEL.glb PLAN.json | render MODEL.glb -o DIR [--camera FILE] | render MODEL.glb --studio [--photoreal --4k | --gpu | --interactive] [-o IMAGE.png] (render --help for options) | project SCENE.json PLAN.json -o RESULT.json | team BRIEF -o NEW_DIR [-- WORKER ARG...] | assemble TEAM_DIR -o MODEL.ext | build SCENE.json [--standard] -o MODEL.ext (build --help for formats) | batch SCENE.json --formats glb,step,3mf -o NEW_DIR | draw SCENE.json [--view VIEW] [--section-mm N] -o NEW.svg|NEW.pdf|NEW.dxf | manufacture SCENE.json [--wall-mm N] [--overhang-deg N] [--repair NEW.json] | inspect SCENE.json | preview SCENE.json -o VIEW.png | schema | serve | mcp | version";
 
 const BUILD_HELP: &str = r#"feta build SCENE.json -o MODEL.ext
 feta build SCENE.json --standard -o MODEL.glb
@@ -32,11 +34,21 @@ The output extension selects the format.
   .step, .stp  Faceted STEP in millimetres
   .obj         Wavefront OBJ in metres
   .stl         Binary STL in millimetres
-STEP, OBJ and STL keep the Y-up geometry and omit materials."#;
+  .3mf         Printable assembly with base colours, Z up, millimetres
+  .ply         Binary PLY with vertex colours, metres
+  .usdz        Static USD package, metres
+  .fbx         Static ASCII FBX 7.4, centimetres
+  .iges, .igs  IGES triangle surfaces in millimetres
+  .dxf         Front projection at 1:1 in millimetres
+  .pdf, .svg   Dimensioned drawing sheet
+See cad --help for precision solids, draw --help for sections, batch --help for multiple files."#;
 
 fn run(args: &[String]) -> Result<(), Fault> {
     let result: Value = match args {
+        [cmd, opts @ ..] if cmd == "cad" => cad::run(opts)?,
         [cmd] if cmd == "serve" || cmd == "mcp" => return Ok(protocol::serve(cmd == "mcp")?),
+        [cmd, options @ ..] if cmd == "draw" || cmd == "batch" => delivery_cli::run(cmd, options)?,
+        [cmd, options @ ..] if cmd == "manufacture" => feta::manufacture::run(options)?,
         [cmd, options @ ..] if cmd == "reverse" => reverse_cli::run(options)?,
         [cmd, options @ ..] if cmd == "understand" => mechanical_cli::analyze(options)?,
         [cmd, options @ ..] if motion_cli::COMMANDS.contains(&cmd.as_str()) => {

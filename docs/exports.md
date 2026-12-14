@@ -7,19 +7,37 @@
 | Faceted STEP for CAD, in millimetres | `feta build scene.json -o model.step` |
 | Binary STL for slicers, in millimetres | `feta build scene.json -o model.stl` |
 | Wavefront OBJ for mesh editors, in metres | `feta build scene.json -o model.obj` |
+| [3MF assembly](printing-formats.md) with base colours, Z up, millimetres | `feta build scene.json -o model.3mf` |
+| [Binary PLY](printing-formats.md) with vertex colours, metres | `feta build scene.json -o model.ply` |
+| [USDZ](asset-formats.md) for AR viewers | `feta build scene.json -o model.usdz` |
+| [ASCII FBX](asset-formats.md) for static assets | `feta build scene.json -o model.fbx` |
+| [Animated FBX](asset-formats.md#include-motion) for motion plans | `feta animate scene.json plan.json --fbx -o clip` |
+| IGES triangle surfaces, millimetres | `feta build scene.json -o model.iges` |
+| [Front view at 1:1](drawings.md), millimetres | `feta build scene.json -o front.dxf` |
+| [Dimensioned A3 sheet](drawings.md) | `feta build scene.json -o sheet.pdf` or `-o sheet.svg` |
+| [Precision STEP or IGES](cad.md) for supported shapes | `feta cad build scene.json -o part.step` |
 | Editable source | `feta build scene.json -o copy.json` |
 
 The output extension selects the format. Use `--standard` only with GLB. Keep the scene JSON for edits and the GLB for materials and textures.
 
+## Export several formats together
+
+```sh
+feta batch examples/cart.json --formats glb,json,3mf,ply,usdz,fbx,dxf,svg,pdf,iges,step,stl,obj -o cart-files
+```
+
+Choose a new directory. Feta loads the scene once, encodes each requested format using the default `build` settings and publishes the directory with a `manifest.json` listing file names, MIME types and byte counts. A failed encoder leaves the destination unpublished. Aliases use the canonical file name, so choose only one of `igs` and `iges`, or `stp` and `step`. To make a dimensioned DXF sheet or a cut through the model, use [draw](drawings.md). For solid operations and analytic surfaces use [cad build](cad.md).
+
 ## Send geometry to CAD, a slicer or a mesh editor
 
-All three formats keep Feta’s Y-up axes and part positions. They accept up to 2,000,000 triangles per scene and omit materials and textures.
+The exchange writers accept up to 2,000,000 source triangles per scene, subject to individual file limits. STEP, IGES, STL and OBJ preserve Y-up axes and part positions and omit materials and textures.
 
 - **STEP** (`.step` or `.stp`) writes a named AP214 product for each part. Feta joins seams at identical positions within a part and orients the faces of each shell consistently. Closed shells become faceted solids, and open sheets remain surfaces. Nested shells become separate solids, so check cavities in CAD. Feta rejects ambiguous edges shared by more than two faces and skips self-intersection checks. Curves retain their facets and dense models can produce large files. The export contains no parametric feature history.
+- **IGES** (`.iges` or `.igs`) writes each triangle as a bilinear type 128 surface, with a separate level for each part. The seven-digit parameter sequence limit allows 1,428,571 triangles. Use [precision CAD](cad.md) for smooth surfaces.
 - **STL** combines the parts into one triangle list without names. Feta leaves gaps and overlaps in place. Choose millimetres in the slicer and check scale, orientation and watertightness before printing.
 - **OBJ** keeps separate named objects, vertex normals and available UVs in one file. Feta replaces `#` and `\` in object names and resolves resulting name collisions. Choose metres on import.
 
-Use the same extensions for a [saved revision](model-history.md#start-a-design-branch), [team assembly](studio.md#build-with-an-agent-team) or [Studio checkpoint](live.md#work-without-a-display). Request bytes through [MCP or JSON Lines](agent-interfaces.md#mcp). In Rust, call `feta::exchange::Format::Step.encode(&session.meshes())` or select `Stl` or `Obj`.
+Use the same extensions for a [saved revision](model-history.md#start-a-design-branch), [team assembly](studio.md#build-with-an-agent-team) or [Studio checkpoint](live.md#work-without-a-display). Request bytes through [MCP or JSON Lines](agent-interfaces.md#mcp). In Rust, call `feta::exchange::Format::Step.encode(&session.meshes())` or use `Format::from_extension` to choose a writer.
 
 ## Choose a GLB profile
 

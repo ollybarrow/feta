@@ -77,7 +77,7 @@ $F live out/radio redirect "Change the cabinet to ocean teal. Keep the grille an
 $F live out/radio resume
 ```
 
-Use `feta live PROJECT cancel` to stop the run. The JSON response includes project state, candidates, control state, job statuses and frames. Frame numbers start at 1. Detailed partial measurements and repair counts are computed for the requested frame, which defaults to the latest. Use `--select 'part.*'` to inspect a part group. A plain `--export` to `.glb` copies the original checkpoint GLB when available. Overlays require GLB and produce a separate, recolored model. Use `.step`, `.stp`, `.obj` or `.stl` to export [geometry](exports.md) from the selected checkpoint. A draft or rejected checkpoint is never an approved handoff just because you exported it.
+Use `feta live PROJECT cancel` to stop the run. The JSON response includes project state, candidates, control state, job statuses and frames. Frame numbers start at 1. Detailed partial measurements and repair counts are computed for the requested frame, which defaults to the latest. Use `--select 'part.*'` to inspect a part group. A plain `--export` to `.glb` copies the original checkpoint GLB when available. Overlays require GLB and produce a separate, recolored model. Choose any [exchange or drawing format](exports.md) such as `.step`, `.3mf` or `.pdf` to export the selected checkpoint. A draft or rejected checkpoint is never an approved handoff just because you exported it.
 
 ## Try a 64-bit Raspberry Pi
 

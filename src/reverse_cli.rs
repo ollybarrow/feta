@@ -6,7 +6,7 @@ use feta::{
 use serde_json::{json, Value};
 use std::{fs, path::Path};
 const HELP: &str =
-    "feta reverse MODEL.glb|MODEL.obj|MODEL.stl [--split] [--tolerance-mm N] -o NEW_DIR";
+    "feta reverse MODEL.glb|MODEL.obj|MODEL.stl|MODEL.step|MODEL.iges [--split] [--tolerance-mm N] -o NEW_DIR";
 pub fn run(args: &[String]) -> Result<Value, Fault> {
     if args.is_empty() || args == ["--help"] {
         return Ok(json!({"usage":HELP,"guide":"docs/reverse.md"}));
@@ -37,7 +37,14 @@ pub fn run(args: &[String]) -> Result<Value, Fault> {
     if path.try_exists()? {
         return Err("choose a new output".into());
     }
-    let out = reverse::reconstruct_glb(&read(file)?, mm.unwrap_or(reverse::DEFAULT_MM), split)?;
+    let tolerance = mm.unwrap_or(reverse::DEFAULT_MM);
+    let data = if crate::cad::format(file).is_some() {
+        let session = crate::cad::import(file, tolerance)?;
+        feta::glb::standard(&session.meshes())?
+    } else {
+        read(file)?
+    };
+    let out = reverse::reconstruct_glb(&data, tolerance, split)?;
     fs::create_dir(path)?;
     save(
         &path.join("scene.json"),

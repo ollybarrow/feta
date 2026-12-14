@@ -23,7 +23,7 @@ feta live PROJECT pause | resume | redirect "DESIGN CHANGE" | cancel
 Frames start at 1 and default to the latest checkpoint. The desktop window needs
 cargo build --release --locked --features live. Control commands, JSON and file
 exports also work with the default headless build. Use .glb for overlays.
-For geometry only, choose faceted .step or .stp, binary .stl or .obj.
+Choose a build format except JSON for geometry or drawing exports.
 --swarm stages a 10-second reconstruction of the checkpoint with animated cursors.
 The optional MP4 export uses ffmpeg. Add --swarm to studio --live to follow builds."#;
 
@@ -136,7 +136,7 @@ pub fn run(args: &[String]) -> Result<Value, Fault> {
             .unwrap_or_default();
         let format = Format::from_extension(extension);
         if format.is_none() && !extension.eq_ignore_ascii_case("glb") {
-            return Err("checkpoint export expects .glb, .step, .stp, .obj or .stl".into());
+            return Err("checkpoint export expects .glb, .step, .stp, .obj, .stl, .iges, .igs, .3mf, .usdz, .ply, .fbx, .dxf, .pdf or .svg".into());
         }
         if format.is_some() && paint != Paint::Original {
             return Err("use .glb to keep checkpoint overlay colours".into());

@@ -21,7 +21,7 @@ feta log DIR REF
 feta export DIR REF [--standard | --snapshot] -o NEW_FILE
 REF is a branch or decimal revision. SELECTOR is a name, prefix*, @group or role:ROLE.
 Use .glb for Packed or --standard GLB, .json for a scene, --snapshot for scene and groups.
-For geometry only, use faceted .step or .stp (mm), binary .stl (mm) or .obj (metres)."#;
+Geometry and drawing formats include STEP, STL, OBJ, IGES, 3MF, PLY, USDZ, FBX, DXF, PDF and SVG."#;
 
 pub fn run(cmd: &str, args: &[String]) -> Result<Value, Fault> {
     if cmd == "history" && args.is_empty() {

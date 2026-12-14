@@ -13,7 +13,7 @@ pub use graph::{select, validate};
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::BTreeSet;
-use transform::Transform;
+pub(crate) use transform::Transform;
 
 fn unit_scale() -> f64 {
     1.
@@ -161,6 +161,14 @@ fn execute(s: &mut Snapshot, op: Op, locked: &mut BTreeSet<String>) -> Result<()
 /// Resolve selectors in order on a private copy. A lock protects members for
 /// the rest of the batch, even if their group is removed or redefined.
 pub fn apply(base: &Snapshot, ops: &[Value]) -> Result<Snapshot, String> {
+    apply_with_locks(base, ops).map(|(next, _)| next)
+}
+
+/// Keep every lock encountered during the batch for dependent geometry updates.
+pub(crate) fn apply_with_locks(
+    base: &Snapshot,
+    ops: &[Value],
+) -> Result<(Snapshot, BTreeSet<String>), String> {
     validate(base)?;
     let mut next = base.clone();
     let mut locked = graph::protected(base);
@@ -170,5 +178,5 @@ pub fn apply(base: &Snapshot, ops: &[Value]) -> Result<Snapshot, String> {
             .and_then(|op| execute(&mut next, op, &mut locked))
             .map_err(|error| format!("operation {}: {error}", i + 1))?;
     }
-    Ok(next)
+    Ok((next, locked))
 }

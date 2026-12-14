@@ -1,6 +1,6 @@
 //! Editable scenes and generation of closed, indexed triangle meshes.
 mod buffer;
-mod caps;
+pub(crate) mod caps;
 mod finish;
 pub use buffer::MeshBuffer;
 pub use finish::{material, Detail, Preset};

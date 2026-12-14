@@ -1,6 +1,9 @@
 use super::{json, tool, Value};
 
 fn inputs(revision: &Value) -> Value {
+    let axis = json!({"enum":["x","y","z"]});
+    let anchor = json!({"enum":["min","center","max"]});
+    let number = json!({"type":["number","string","object"]});
     json!({
         "ifRevision": revision,
         "overrides":{"type":"object","additionalProperties":{"type":"number"},
@@ -25,7 +28,24 @@ fn inputs(revision: &Value) -> Value {
                 }
             }},
             "edits":{"type":"array","items":{"type":"object"},
-                "description":"Semantic operations after dimensions, e.g. transform(select,offset?,scale?,pivot?) or put(part)."}
+                "description":"Semantic operations after dimensions, e.g. transform(select,offset?,scale?,pivot?) or put(part)."},
+            "constraints":{"type":"array",
+                "description":"After edits, match sizes then align world bounds of exact part names. Dependencies must be acyclic. Offsets are signed metres.",
+                "items":{"type":"object","required":["type","target","reference","axis"],
+                    "additionalProperties":false,
+                    "properties":{
+                        "type":{"enum":["align","match_size"]},
+                        "target":{"type":"string"},"reference":{"type":"string"},
+                        "axis":axis,"offset":number,
+                        "anchor":anchor,"reference_anchor":anchor,
+                        "reference_axis":axis,"factor":number,
+                        "uniform":{"type":"boolean","description":"Scale the whole target proportionally. Required for lathe, loft and radial_pattern."}
+                    },
+                    "if":{"properties":{"type":{"const":"align"}}},
+                    "then":{"properties":{"reference_axis":false,"factor":false,"uniform":false}},
+                    "else":{"properties":{"anchor":false,"reference_anchor":false}}
+                }
+            }
         }}
     })
 }
@@ -40,6 +60,7 @@ pub(super) fn animate(revision: &Value) -> Value {
     let mut args = inputs(revision);
     args["repair"] =
         json!({"type":"boolean","description":"Try plan.repairs in order when checks fail."});
+    args["format"] = json!({"enum":["glb","fbx"],"default":"glb","description":"Select an animated GLB or ASCII FBX clip."});
     args["standard"] = json!({"type":"boolean","description":"Use uncompressed core glTF instead of full-detail Packed."});
     args["plan"]["required"] = json!(["name", "duration", "fps", "joints"]);
     let fields = &mut args["plan"]["properties"];
@@ -73,6 +94,6 @@ pub(super) fn animate(revision: &Value) -> Value {
         "items":{"type":"object","minProperties":1,"additionalProperties":{"type":"number"}},
         "description":"Alternative input overrides. Only key values and drive coefficients may change."});
     tool("animate",
-        "Test a motion plan on a copy of the session. Success returns an animated GLB resource, accepted plan and report. Failed checks return error.report without a GLB.",
+        "Test a motion plan on a copy of the session. Success returns an animated GLB or FBX resource, accepted plan and report. Failed checks return error.report without a clip.",
         args,&["plan"])
 }

@@ -114,7 +114,7 @@ impl Connection {
         Ok(json!({
             "protocolVersion":VERSION,"serverInfo":{"name":"feta","version":env!("CARGO_PKG_VERSION")},
             "capabilities":{"tools":{}},
-            "instructions":"One modeling session per connection. Put a named part or load a scene, edit parts by name, then call export with format glb, json, step, stp, obj or stl to receive the file. GLB defaults to Packed. Use history for shared branches and check out the desired revision before export."
+            "instructions":"One modeling session per connection. Put a named part or load a scene, edit parts by name, then call export with a format to receive the file or batch for multiple files in a new directory. GLB defaults to Packed. Use history for shared branches and check out the desired revision before export."
         }))
     }
 

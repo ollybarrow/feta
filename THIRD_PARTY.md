@@ -65,3 +65,12 @@ the selected build when redistributing a binary.
 The optional `live` window adds [eframe and egui](https://github.com/emilk/egui) (MIT or Apache-2.0). The bundled [default fonts](https://github.com/emilk/egui/tree/0.32.3/crates/epaint_default_fonts/fonts) include Hack, Ubuntu Light, Noto Emoji and emoji-icon-font. Their license texts ship in the `epaint_default_fonts` crate.
 
 The studio renderers implement the [Khronos PBR Neutral tone mapper](https://github.com/KhronosGroup/ToneMapping).
+
+## Optional CAD tools
+
+[Precision CAD and CAD import](docs/cad.md) use the separately installed
+[cadquery-ocp](https://pypi.org/project/cadquery-ocp/7.8.1.1.post1/) Python
+bindings for [Open CASCADE Technology](https://dev.opencascade.org/license).
+Feta ships the bridge scripts. If you distribute the optional Python environment
+alongside Feta, review the license terms and notices for the bindings, CAD kernel
+and their dependencies.

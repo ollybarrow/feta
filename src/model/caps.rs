@@ -44,7 +44,7 @@ fn project(points: &[V]) -> Result<(Vec<Point>, V), String> {
     Ok((projected, normal))
 }
 
-pub(super) fn append(mesh: &mut Mesh, points: &[V], start: bool) -> Result<(), String> {
+pub(crate) fn append(mesh: &mut Mesh, points: &[V], start: bool) -> Result<(), String> {
     let (p, normal) = project(points)?;
     let n = p.len();
     for i in 0..n {

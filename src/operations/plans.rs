@@ -4,7 +4,7 @@ use crate::{
     glb,
     inspect::import,
     mechanics,
-    motion::{self, Bindings},
+    motion::{self, Bindings, ClipFormat},
     params,
     project::{Group, Snapshot},
     session::Session,
@@ -29,6 +29,7 @@ struct Request {
     repair: bool,
     #[serde(default)]
     standard: bool,
+    format: Option<String>,
 }
 
 pub(super) fn run(s: &Session, op: &str, args: Map<String, Value>) -> Result<Value, Fault> {
@@ -47,7 +48,14 @@ pub(super) fn run(s: &Session, op: &str, args: Map<String, Value>) -> Result<Val
         return Ok(json!({"revision":s.revision,"parameters":values,
             "scene":model.scene,"groups":model.groups}));
     }
-    let out = motion::animate(&source, &req.plan, &req.overrides, req.repair, req.standard)?;
+    let format = match (req.format.as_deref().unwrap_or("glb"), req.standard) {
+        ("glb", false) => ClipFormat::Packed,
+        ("glb", true) => ClipFormat::Standard,
+        ("fbx", false) => ClipFormat::Fbx,
+        ("fbx", true) => return Err("standard is only valid for GLB animation".into()),
+        _ => return Err("animation format must be glb or fbx".into()),
+    };
+    let out = motion::animate_as(&source, &req.plan, &req.overrides, req.repair, format)?;
     clip(s, out, None)
 }
 
@@ -111,8 +119,16 @@ fn clip<T>(
     let mut hash = DefaultHasher::new();
     hash.write(&bytes);
     let profile = result["report"]["profile"].as_str().unwrap_or("source");
-    result["filename"] = json!(format!("animation-{profile}-{:016x}.glb", hash.finish()));
-    result["mimeType"] = json!("model/gltf-binary");
+    let (extension, mime) = if profile == "fbx" {
+        ("fbx", crate::exchange::Format::Fbx.mime_type())
+    } else {
+        ("glb", "model/gltf-binary")
+    };
+    result["filename"] = json!(format!(
+        "animation-{profile}-{:016x}.{extension}",
+        hash.finish()
+    ));
+    result["mimeType"] = json!(mime);
     result["bytes"] = json!(bytes.len());
     result["plan"] = out.plan;
     result["dataBase64"] = Value::String(STANDARD.encode(bytes));

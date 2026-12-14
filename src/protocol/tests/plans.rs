@@ -63,6 +63,44 @@ fn preview_variant_without_modifying_session_in_both_transports() {
 }
 
 #[test]
+fn constraints_are_advertised_and_applied_in_both_transports() {
+    let mut request = variant();
+    request["plan"]["edits"] = json!([{"op":"put","part":{
+        "name":"end cap","shape":{"type":"box","size":[0.5,0.5,0.5]}
+    }}]);
+    request["plan"]["constraints"] = json!([
+        {"type":"align","axis":"x","target":"end cap","anchor":"min",
+            "reference":"bar","reference_anchor":"max","offset":"$radius"}
+    ]);
+    let replies = exchange(
+        true,
+        &[
+            hello(),
+            ready(),
+            method(1, "tools/list"),
+            call(2, "put", put()),
+            call(3, "parametric", request.clone()),
+        ],
+    );
+    let tools = replies[1]["result"]["tools"].as_array().unwrap();
+    for name in ["parametric", "animate"] {
+        let tool = tools.iter().find(|tool| tool["name"] == name).unwrap();
+        let plan = &tool["inputSchema"]["properties"]["plan"];
+        assert_eq!(plan["properties"]["constraints"]["type"], "array");
+    }
+    let result = &replies[3]["result"]["structuredContent"];
+    assert_eq!(result["scene"]["parts"][1]["shape"]["center"][0], 1.75);
+    let lines = exchange(
+        false,
+        &[
+            json!({"op":"put","args":put()}),
+            json!({"op":"parametric","args":request}),
+        ],
+    );
+    assert_eq!(&lines[1]["result"], result);
+}
+
+#[test]
 fn failed_motion_returns_evidence_and_success_replays_the_same_glb() {
     for standard in [false, true] {
         let mut repair = spin();
@@ -157,4 +195,48 @@ fn rejects_stale_revisions_unknown_fields_and_locked_edits() {
             .contains("locked"));
         assert_eq!(replies[6]["result"]["revision"], 1);
     }
+}
+
+#[test]
+fn both_transports_deliver_the_same_accepted_fbx_animation() {
+    let mut req = spin();
+    req["format"] = json!("fbx");
+    let mut good = req.clone();
+    good["repair"] = json!(true);
+    let rpc = exchange(
+        true,
+        &[
+            hello(),
+            ready(),
+            call(1, "put", put()),
+            call(2, "animate", req.clone()),
+            call(3, "animate", good.clone()),
+        ],
+    );
+    assert_eq!(
+        rpc[2]["result"]["structuredContent"]["error"]["code"],
+        "motion_failed"
+    );
+    let success = &rpc[3]["result"];
+    let file = &success["content"][0]["resource"];
+    let result = &success["structuredContent"];
+    assert_eq!(result["report"]["profile"], "fbx");
+    assert_eq!(result["plan"]["parameters"]["angle"], 360.);
+    assert!(file["uri"].as_str().unwrap().ends_with(".fbx"));
+    assert_eq!(file["mimeType"], "application/octet-stream");
+    let data = STANDARD.decode(file["blob"].as_str().unwrap()).unwrap();
+    assert_eq!(result["bytes"], data.len());
+    assert!(String::from_utf8(data).unwrap().contains("AnimationStack:"));
+    let mut invalid = good.clone();
+    invalid["standard"] = json!(true);
+    let lines = exchange(
+        false,
+        &[
+            json!({"op":"put","args":put()}),
+            json!({"op":"animate","args":good}),
+            json!({"op":"animate","args":invalid}),
+        ],
+    );
+    assert_eq!(lines[1]["result"]["dataBase64"], file["blob"]);
+    assert_eq!(lines[2]["ok"], false);
 }

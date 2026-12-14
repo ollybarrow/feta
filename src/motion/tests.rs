@@ -106,3 +106,26 @@ fn limit_breach_between_regular_frames_and_spin_alias() {
     p["joints"][0]["keys"] = json!([[0, 0], [0.05, 360]]);
     assert!(animate(&scene(), &p, &Bindings::new(), false, false).is_err());
 }
+
+#[test]
+fn constraints_set_native_rest_geometry_and_replay_under_the_same_repair_policy() {
+    let mut plan = slide();
+    plan["constraints"] = json!([
+        {"type":"align","target":"pin","reference":"stop","axis":"x"}
+    ]);
+    let out = animate(&scene(), &plan, &Bindings::new(), true, false).unwrap();
+    assert!(out.model.is_some());
+    assert_eq!(out.plan["constraints"], plan["constraints"]);
+    let crate::model::Shape::Box { center, .. } = out.snapshot.scene.parts[2].shape else {
+        panic!()
+    };
+    assert!((center[0] - 1.).abs() < 1e-6);
+    let replay = animate(&scene(), &out.plan, &Bindings::new(), false, false).unwrap();
+    assert_eq!(out.model, replay.model);
+    assert!(animate_glb(&[], &[], &plan, &Bindings::new(), false).is_err());
+    plan["constraints"][0]["offset"] = json!("$stroke");
+    assert!(animate(&scene(), &plan, &Bindings::new(), true, false)
+        .err()
+        .unwrap()
+        .contains("repair 1"));
+}

@@ -82,6 +82,16 @@ An accepted run leaves `model.glb`, `preview.png` and `source/scene.json` in `ou
 
 To send the same model to CAD, run `target/release/feta build out/nautilus/source/scene.json -o out/nautilus/model.step`. The [export guide](docs/exports.md) covers faceted STEP, binary STL for slicers and OBJ for mesh editors.
 
+## From a scene to CAD and print
+
+```sh
+target/release/feta batch examples/cart.json --formats glb,3mf,usdz,fbx,ply,iges,pdf -o cart-files
+target/release/feta draw examples/cart.json --view front --section-mm 0 -o section.dxf
+target/release/feta manufacture examples/cart.json --wall-mm 1.2
+```
+
+Use [drawings](docs/drawings.md) for dimensioned views and sections, [manufacturing checks](docs/manufacturing.md) for wall thickness and repair, and [constraints](docs/parameters.md) to keep related parts aligned. The optional [Open CASCADE tools](docs/cad.md) build precision STEP and IGES solids, perform booleans, round edges and hollow parts. [Import an existing CAD file](docs/cad-import.md) to recover editable geometry.
+
 ## Watch the team work
 
 [![The Studio timeline shows the modelers’ contributions, a rejected assembly and its repair.](docs/images/gallery/live.gif)](docs/live.md)
@@ -106,7 +116,7 @@ target/release/feta studio "A red enamel mushroom lamp with ivory spots and a br
   --mode masterpiece --lanes 2 --max-calls 13 --max-seconds 650 --live -o out/lamp
 ```
 
-For a [headless machine](docs/live.md#work-without-a-display), the default build can inspect a timeline with `feta live out/nautilus --json` and export any checkpoint to GLB, STEP, STL or OBJ.
+For a [headless machine](docs/live.md#work-without-a-display), the default build can inspect a timeline with `feta live out/nautilus --json` and export a checkpoint in the [supported model and drawing formats](docs/exports.md).
 
 ## Take the bike further
 

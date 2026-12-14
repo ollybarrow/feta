@@ -2,6 +2,8 @@
 
 `feta reverse` converts a mesh file to a self-contained, editable Feta scene. It infers geometry directly from triangle positions and connectivity. Part names are handles only. You can edit a profile, change a repetition count or transform a retained mesh. The result is one possible construction of the shape. The original design history and manufacturing constraints cannot be deduced uniquely.
 
+For STEP or IGES input use [the optional CAD bridge](cad-import.md). For example, `feta reverse part.step --tolerance-mm 0.1 -o recovered` converts the geometry before fitting. Use `feta cad import part.step -o scene.json` to skip the extra fitting pass.
+
 ## Change eight repeated heads to twelve
 
 From a release build, generate a small pulley and pass only the exported triangles to the reverse engineer.

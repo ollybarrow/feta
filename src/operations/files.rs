@@ -76,7 +76,7 @@ impl Format {
             ("json", None) => Ok(Self::Json),
             (ext, None) => exchange::Format::from_extension(ext)
                 .map(Self::Exchange)
-                .ok_or_else(|| "export format must be glb, json, step, stp, obj or stl".into()),
+                .ok_or_else(|| "expected glb, json, step, stp, obj, stl, 3mf, ply, usdz, fbx, iges, igs, dxf, svg or pdf".into()),
         }
     }
 
@@ -92,26 +92,72 @@ impl Format {
             }
         }
     }
+
+    fn metadata(&self) -> (String, &'static str) {
+        let (stem, ext, mime) = match self {
+            Self::Standard => ("model-standard", "glb", "model/gltf-binary"),
+            Self::Packed => ("model", "glb", "model/gltf-binary"),
+            Self::Json => ("model", "json", "application/json"),
+            Self::Exchange(f) => ("model", f.extension(), f.mime_type()),
+        };
+        (format!("{stem}.{ext}"), mime)
+    }
+}
+
+/// Write one immutable revision to a new directory. A failed encoder must
+/// never leave a published directory containing only part of the requested set.
+pub fn batch(s: &Session, formats: &[String], dir: &str) -> Result<Value, Fault> {
+    if formats.is_empty() {
+        return Err("batch requires at least one format".into());
+    }
+    let dest = Path::new(dir);
+    let parent = output_directory(dest)?;
+    if dest.try_exists()? {
+        return Err("choose a new batch output directory".into());
+    }
+    let mut names = std::collections::HashSet::new();
+    let mut outputs = Vec::new();
+    for ext in formats {
+        let format = Format::parse(ext, None)?;
+        let (name, mime) = format.metadata();
+        if !names.insert(name.clone()) {
+            return Err(format!("duplicate batch output {name}").into());
+        }
+        outputs.push((format, name, mime));
+    }
+    let tmp = tempfile::Builder::new()
+        .prefix(".feta-batch-")
+        .tempdir_in(parent)?;
+    let mut files = Vec::new();
+    for (format, name, mime) in outputs {
+        let bytes = format.encode(s)?;
+        std::fs::write(tmp.path().join(&name), &bytes)?;
+        files.push(json!({"filename":name, "mimeType":mime,"bytes":bytes.len()}));
+    }
+    let manifest = json!({"revision":s.revision,"scene":s.summary()["name"],"files":files});
+    std::fs::write(
+        tmp.path().join("manifest.json"),
+        serde_json::to_vec_pretty(&manifest)?,
+    )?;
+    if dest.try_exists()? {
+        return Err("batch output appeared during export".into());
+    }
+    std::fs::rename(tmp.path(), dest)?;
+    Ok(json!({"dir":dir,"revision":s.revision,"files":files}))
 }
 
 pub(super) fn inline(s: &Session, format: &str, standard: Option<bool>) -> Result<Value, Fault> {
     let format = Format::parse(format, standard)?;
-    // Keep both GLBs addressable as distinct resources on the same revision.
-    let (stem, ext, mime) = match format {
-        Format::Standard => ("model-standard", "glb", "model/gltf-binary"),
-        Format::Packed => ("model", "glb", "model/gltf-binary"),
-        Format::Json => ("model", "json", "application/json"),
-        Format::Exchange(f) => ("model", f.extension(), f.mime_type()),
-    };
+    let (filename, mime) = format.metadata();
     let data = format.encode(s)?;
     let mut artifact = json!({
-        "filename":format!("{stem}.{ext}"), "mimeType":mime, "bytes":data.len(), "revision":s.revision
+        "filename":filename, "mimeType":mime, "bytes":data.len(), "revision":s.revision
     });
     artifact["dataBase64"] = Value::String(STANDARD.encode(data));
     Ok(artifact)
 }
 
-/// Export a Packed GLB, editable JSON, STEP, OBJ or STL according to the extension.
+/// Export a scene in the format selected by its extension.
 pub fn export(s: &Session, path: &str) -> Result<Value, Fault> {
     save(s, path, None)
 }

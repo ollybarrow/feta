@@ -1,0 +1,7 @@
+{
+  "operations": [
+    {"op":"fillet","target":"plate","axis":"y","radius_mm":4},
+    {"op":"union","target":"plate","tool":"boss"},
+    {"op":"subtract","target":"plate","tool":"bore"}
+  ]
+}

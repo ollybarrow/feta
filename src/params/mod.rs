@@ -1,4 +1,5 @@
 //! Resolve numeric parameter dependencies in an otherwise ordinary Feta plan.
+mod constraints;
 mod dimensions;
 mod operators;
 #[cfg(test)]
@@ -19,11 +20,13 @@ pub fn variant(
     overrides: &Values,
 ) -> Result<(Snapshot, Values), String> {
     let (resolved, values) = resolve(plan, overrides)?;
-    if resolved
-        .as_object()
-        .is_none_or(|obj| obj.keys().any(|k| k != "dimensions" && k != "edits"))
-    {
-        return Err("parametric expects a plan with parameters, dimensions and/or edits".into());
+    if resolved.as_object().is_none_or(|obj| {
+        obj.keys()
+            .any(|k| !matches!(k.as_str(), "dimensions" | "edits" | "constraints"))
+    }) {
+        return Err(
+            "parametric expects a plan with parameters, dimensions, edits or constraints".into(),
+        );
     }
     let model = apply(source, &resolved)?;
     project::validate(&model)?;

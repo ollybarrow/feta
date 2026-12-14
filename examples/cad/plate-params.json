@@ -1,0 +1,19 @@
+{
+  "parameters": {
+    "width_mm": 80,
+    "boss_offset_mm": 0,
+    "bore_mm": 12,
+    "radius": {"$div":["$bore_mm",2000]}
+  },
+  "dimensions": [
+    {"part":"plate","path":"/shape/size/0","value":{"$div":["$width_mm",1000]}},
+    {"part":"bore","path":"/shape/profile/1/1","value":"$radius"},
+    {"part":"bore","path":"/shape/profile/2/1","value":"$radius"}
+  ],
+  "constraints": [
+    {"type":"align","target":"boss","reference":"plate","axis":"x","offset":{"$div":["$boss_offset_mm",1000]}},
+    {"type":"align","target":"boss","reference":"plate","axis":"z"},
+    {"type":"align","target":"bore","reference":"boss","axis":"x"},
+    {"type":"align","target":"bore","reference":"boss","axis":"z"}
+  ]
+}

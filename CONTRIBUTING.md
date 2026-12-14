@@ -9,6 +9,14 @@ cargo test --release --locked --all-targets
 cargo build --release --locked
 ```
 
+For the [optional CAD kernel](docs/cad.md), use a Python environment with `cadquery-ocp` installed. The following commands run the precision geometry, import and end-to-end CLI checks.
+
+```sh
+export FETA_CAD_PYTHON="$HOME/.local/share/feta/cad/bin/python"
+"$FETA_CAD_PYTHON" -IB -m unittest discover -s tests -p 'cad_*.py'
+cargo test --release --locked --test delivery -- --ignored
+```
+
 ## Find the implementation
 
 | Area | Source |
@@ -19,6 +27,7 @@ cargo build --release --locked
 | Agent teams and visual review | [team](src/team/) and [studio](src/studio/) |
 | Generation budgets and live controls | [quality](src/studio/quality.rs), [control](src/studio/control.rs) and [live view](src/live/) |
 | Rendering and measurements | [preview](src/preview/), [inspect](src/inspect/) and [audit](src/audit/) |
+| CAD, drawings and manufacturing | [CAD bridge](src/cad/), [exchange formats](src/exchange/), [drawings](src/drawing/) and [manufacturing checks](src/manufacture/) |
 | GLB encoding and optimization | [glb](src/glb/), [optimize](src/optimize/), [simplify](src/simplify/) and [lod](src/lod/) |
 
 ## Verify a change

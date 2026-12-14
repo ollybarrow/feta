@@ -1,6 +1,6 @@
 # Animate a model
 
-Feta builds one named glTF clip from a native scene or a semantic snapshot. Give the agent the original source, an animation brief and the Feta executable. Keep the plan beside the source. All motion, geometry, export and pose sampling run locally in Rust.
+Feta builds one named glTF or FBX clip from a native scene or a semantic snapshot. Give the agent the original source, an animation brief and the Feta executable. Keep the plan beside the source. All motion, geometry, export and pose sampling run locally in Rust.
 
 ## Try a repair
 
@@ -19,16 +19,17 @@ The first stroke hits the stop. Read the witness points in `out/slide/report.jso
 ## Plan and replay
 
 ```sh
-feta animate SOURCE.json PLAN.json [--set name=value]... [--repair] [--standard] -o NEW_DIR
+feta animate SOURCE.json PLAN.json [--set name=value]... [--repair] [--standard | --fbx] -o NEW_DIR
 feta pose NEW_DIR/model.glb --time 0.5 -o frame.glb
 feta render frame.glb -o views --camera camera.json
 feta animate SOURCE.json NEW_DIR/motion.json -o replay
 ```
 
 - The default is full-detail Packed. Add `--standard` for core glTF. The original named mesh nodes, materials and attributes are kept. Static readers see the first pose. Use `pose` on a Feta clip to freeze a time in seconds. Times beyond the end hold the last pose.
-- Success writes `model.glb`, `report.json`, the effective `motion.json` with accepted inputs and a static `snapshot.json` including any parametric edits. Replay against the **original** source with the same export profile. Keep the original plan for alternate repairs. Inputs are never overwritten.
+- Use `--fbx` with a native source to deliver [animated FBX](asset-formats.md#include-motion). Feta runs clearance checks on the unquantized geometry. Use GLB with `pose` or an imported GLB source.
+- Success writes `model.glb` or `model.fbx`, `report.json`, the effective `motion.json` with accepted inputs and a static `snapshot.json` including any parametric edits. Replay against the **original** source with the same export profile. Keep the original plan for alternate repairs. Inputs are never overwritten.
 - Failing tests return a nonzero exit code and write only the report. Invalid input returns a JSON error on stderr. Use new output paths for retries.
-- Required fields are `name`, `duration` in seconds (0.001–120), integer `fps` (1–120) and `joints` (1–120 entries). Optional fields include [parameters, dimensions and semantic edits](parameters.md), `checks` and `repairs`. All coordinates are in the rest model's world space, in metres, Y up.
+- Required fields are `name`, `duration` in seconds (0.001–120), integer `fps` (1–120) and `joints` (1–120 entries). Optional fields include [parameters, dimensions, semantic edits and constraints](parameters.md), `checks` and `repairs`. All coordinates are in the rest model's world space, in metres, Y up.
 
 ## Define a joint
 

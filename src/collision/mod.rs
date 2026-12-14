@@ -1,7 +1,7 @@
 //! Mesh surface clearance in a shared coordinate frame. Queries inspect triangle
 //! interiors as well as boundaries. A surface fully enclosed without touching
 //! another has a positive gap, since this is not a solid-volume test.
-mod bvh;
+pub(crate) mod bvh;
 mod point;
 #[cfg(test)]
 mod tests;

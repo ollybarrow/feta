@@ -4,7 +4,7 @@ type Point = [f64; 3];
 
 /// A uniform positive scale preserves every native shape and its normals.
 /// Positions change in world space, length fields in local space.
-pub(super) struct Transform {
+pub(crate) struct Transform {
     pub scale: f64,
     pub pivot: Point,
     pub offset: Point,
@@ -26,7 +26,7 @@ impl Transform {
         }
     }
 
-    pub(super) fn apply(&self, shape: &mut Shape) {
+    pub(crate) fn apply(&self, shape: &mut Shape) {
         match shape {
             Shape::MeshBuffer(buf) => {
                 let mut center = std::array::from_fn(|i| buf.origin[i] + buf.offset[i]);

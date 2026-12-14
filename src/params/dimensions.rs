@@ -19,7 +19,7 @@ fn array<'a>(plan: &'a Value, field: &str) -> Result<&'a [Value], String> {
     }
 }
 
-/// Apply dimensions before semantic edits, in the same lock-protected batch.
+/// Apply dimensions, semantic edits and constraints in one lock-protected batch.
 /// Call project::validate on the returned snapshot before publishing it.
 pub fn apply(source: &Snapshot, resolved: &Value) -> Result<Snapshot, String> {
     if !resolved.is_object() || resolved.get("parameters").is_some() {
@@ -67,5 +67,10 @@ pub fn apply(source: &Snapshot, resolved: &Value) -> Result<Snapshot, String> {
         .map(|part| json!({"op":"put","part":part}))
         .collect();
     ops.extend_from_slice(array(resolved, "edits")?);
-    semantic::apply(source, &ops)
+    let constraints = array(resolved, "constraints")?;
+    let (mut next, locked) = semantic::apply_with_locks(source, &ops)?;
+    if !constraints.is_empty() {
+        super::constraints::solve(&mut next, &locked, constraints)?;
+    }
+    Ok(next)
 }

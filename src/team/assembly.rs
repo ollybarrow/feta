@@ -106,7 +106,7 @@ impl Assembly {
                 Some("png") => preview::png(&meshes, "iso", 384)?,
                 _ => ext
                     .and_then(exchange::Format::from_extension)
-                    .ok_or("assembly output must end in .glb, .png, .step, .stp, .obj or .stl")?
+                    .ok_or("assembly output must end in .glb, .png, .step, .stp, .obj, .stl, .iges, .igs, .3mf, .usdz, .ply, .fbx, .dxf, .pdf or .svg")?
                     .encode(&meshes)?,
             };
             (

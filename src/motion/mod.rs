@@ -33,8 +33,17 @@ fn motion(mut resolved: Value) -> Result<Plan, String> {
     let obj = resolved.as_object_mut().ok_or("expected plan object")?;
     obj.remove("dimensions");
     obj.remove("edits");
+    obj.remove("constraints");
     serde_json::from_value(resolved).map_err(|e| format!("motion plan: {e}"))
 }
+/// Delivery profile for an animated native scene.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ClipFormat {
+    Packed,
+    Standard,
+    Fbx,
+}
+
 /// Try the requested bindings, then explicit alternatives in author order.
 /// Failed motion tests publish diagnostics without a deliverable GLB.
 pub fn animate(
@@ -44,11 +53,31 @@ pub fn animate(
     repair: bool,
     standard: bool,
 ) -> Result<Output, String> {
+    let format = if standard {
+        ClipFormat::Standard
+    } else {
+        ClipFormat::Packed
+    };
+    animate_as(source, spec, inputs, repair, format)
+}
+
+/// Share the same joint evaluation, checks and repair policy across formats.
+pub fn animate_as(
+    source: &Snapshot,
+    spec: &Value,
+    inputs: &Bindings,
+    repair: bool,
+    format: ClipFormat,
+) -> Result<Output, String> {
     let (initial, _) = params::resolve(spec, inputs)?;
     let snapshot = params::apply(source, &initial)?;
     let session = project::portable_session(&snapshot)?;
     let meshes = session.meshes();
-    let (base, triangles) = if standard {
+    if format == ClipFormat::Fbx {
+        crate::exchange::check_size(&meshes)?;
+    }
+    // Surface checks for FBX use the same unquantized source vertices.
+    let (base, triangles) = if format != ClipFormat::Packed {
         (
             glb::standard(&meshes)?,
             meshes.iter().map(|m| m.indices.len() / 3).sum(),
@@ -62,7 +91,12 @@ pub fn animate(
         base: &base,
         triangles,
         count: meshes.len(),
-        profile: if standard { "standard" } else { "packed" },
+        profile: match format {
+            ClipFormat::Packed => "packed",
+            ClipFormat::Standard => "standard",
+            ClipFormat::Fbx => "fbx",
+        },
+        fbx_meshes: (format == ClipFormat::Fbx).then_some(&meshes),
     };
     let Output {
         report,
@@ -84,6 +118,7 @@ struct Input<'a> {
     triangles: usize,
     count: usize,
     profile: &'static str,
+    fbx_meshes: Option<&'a [&'a crate::model::Mesh]>,
 }
 
 /// Animate imported geometry without changing its vertex data, materials or UVs.
@@ -94,7 +129,10 @@ pub fn animate_glb(
     inputs: &Bindings,
     repair: bool,
 ) -> Result<Output<()>, String> {
-    if spec.get("dimensions").is_some() || spec.get("edits").is_some() {
+    if ["dimensions", "edits", "constraints"]
+        .iter()
+        .any(|k| spec.get(*k).is_some())
+    {
         return Err("geometry edits need an editable native source".into());
     }
     let input = Input {
@@ -103,6 +141,7 @@ pub fn animate_glb(
         triangles: meshes.iter().map(|m| m.indices.len() / 3).sum(),
         count: meshes.len(),
         profile: "source",
+        fbx_meshes: None,
     };
     solve(input, spec, inputs, repair)
 }
@@ -119,6 +158,7 @@ fn solve(
         triangles,
         count,
         profile,
+        fbx_meshes,
     } = input;
     let mut raw = spec.clone();
     let obj = raw.as_object_mut().ok_or("expected plan object")?;
@@ -157,7 +197,10 @@ fn solve(
         if ok {
             let times = rig.times.iter().map(|&t| t as f32).collect::<Vec<_>>();
             let tracks = rig.states.into_iter().map(|s| s.track).collect::<Vec<_>>();
-            model = Some(animation::encode(base, &p.name, &times, &tracks)?);
+            model = Some(match fbx_meshes {
+                Some(meshes) => crate::exchange::animated_fbx(meshes, &p.name, &times, &tracks)?,
+                None => animation::encode(base, &p.name, &times, &tracks)?,
+            });
             for (k, v) in args {
                 plan["parameters"][k] = json!(v);
             }

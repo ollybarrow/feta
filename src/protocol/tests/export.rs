@@ -16,6 +16,15 @@ fn returns_the_export_bytes_in_both_transports() {
         ("stp", "model/step", "model.step", None),
         ("obj", "model/obj", "model.obj", None),
         ("stl", "model/stl", "model.stl", None),
+        ("3mf", "model/3mf", "model.3mf", None),
+        ("ply", "application/octet-stream", "model.ply", None),
+        ("usdz", "model/vnd.usdz+zip", "model.usdz", None),
+        ("fbx", "application/octet-stream", "model.fbx", None),
+        ("iges", "model/iges", "model.iges", None),
+        ("igs", "model/iges", "model.iges", None),
+        ("dxf", "image/vnd.dxf", "model.dxf", None),
+        ("svg", "image/svg+xml", "model.svg", None),
+        ("pdf", "application/pdf", "model.pdf", None),
     ] {
         let path = dir.path().join(filename);
         let mut args = json!({"format":format, "ifRevision":1});
@@ -149,7 +158,10 @@ fn schema_describes_export_formats_and_the_standard_glb_option() {
     let schema = &export["inputSchema"];
     assert_eq!(
         schema["properties"]["format"]["enum"],
-        json!(["glb", "json", "step", "stp", "obj", "stl"])
+        json!([
+            "glb", "json", "step", "stp", "obj", "stl", "3mf", "ply", "usdz", "fbx", "iges", "igs",
+            "dxf", "svg", "pdf"
+        ])
     );
     assert_eq!(schema["properties"]["standard"]["type"], "boolean");
     assert_eq!(schema["if"]["required"], json!(["standard"]));
@@ -179,4 +191,50 @@ fn disk_summary_counts_packed_geometry_without_mutating_source() {
         assert_eq!(reply["result"]["triangles"], triangles);
         assert_eq!(reply["result"]["vertices"], vertices);
     }
+}
+
+#[test]
+fn batch_exports_are_guarded_and_published_together() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dest = tmp.path().join("assets");
+    let args = json!({"dir":dest,"formats":["3mf","ply","igs","svg"],"ifRevision":1});
+    let replies = exchange(
+        true,
+        &[
+            hello(),
+            ready(),
+            call(1, "put", part_args()),
+            call(2, "batch", args.clone()),
+            call(3, "batch", args),
+        ],
+    );
+    assert_eq!(
+        replies[2]["result"]["structuredContent"]["files"]
+            .as_array()
+            .unwrap()
+            .len(),
+        4
+    );
+    assert_eq!(replies[3]["result"]["isError"], true);
+    assert!(dest.join("model.iges").is_file());
+    let manifest: Value =
+        serde_json::from_slice(&std::fs::read(dest.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest["revision"], 1);
+    assert_eq!(
+        manifest["files"],
+        replies[2]["result"]["structuredContent"]["files"]
+    );
+    let bad = tmp.path().join("partial");
+    let responses = exchange(
+        false,
+        &[
+            json!({"op":"batch","args":{"dir":bad,"formats":["json","3mf"]}}),
+            json!({"op":"batch","args":{"dir":bad,"formats":["igs","iges"]}}),
+            json!({"op":"batch","args":{"dir":bad,"formats":["../outside"]}}),
+            json!({"op":"batch","args":{"dir":bad,"formats":["json"],"ifRevision":1}}),
+        ],
+    );
+    assert!(responses.iter().all(|r| r["ok"] == false));
+    assert!(!bad.exists());
+    assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 1);
 }

@@ -14,12 +14,17 @@ fn tool(name: &str, description: &str, properties: Value, required: &[&str]) -> 
     json!({"name":name,"description":description,"inputSchema":input})
 }
 
+const FORMATS: &[&str] = &[
+    "glb", "json", "step", "stp", "obj", "stl", "3mf", "ply", "usdz", "fbx", "iges", "igs", "dxf",
+    "svg", "pdf",
+];
+
 fn export_tool(revision: &Value) -> Value {
     let mut descriptor = tool(
         "export",
-        "Choose format to receive bytes or path to write a server file. Use GLB for materials or JSON for editable source. Packed GLBs need meshopt and mesh quantization support. Geometry exports include faceted STEP (step or stp, mm), binary STL (mm) and OBJ (metres).",
+        "Choose format to receive bytes or path to write a server file. Use GLB for materials or JSON for editable source. Packed GLBs need meshopt and mesh quantization support. Use faceted STEP or IGES, binary STL or 3MF for millimetres. OBJ and PLY use metres. USDZ and FBX are static here. Use animate for FBX motion. DXF gives a 1:1 front view, PDF and SVG give dimensioned sheets.",
         json!({
-            "format":{"type":"string","enum":["glb","json","step","stp","obj","stl"]},
+            "format":{"type":"string","enum":FORMATS},
             "path":{"type":"string","minLength":1},
             "standard":{"type":"boolean","description":"GLB only. Set true for an uncompressed file compatible with core glTF 2.0 viewers."},
             "ifRevision":revision
@@ -83,6 +88,14 @@ pub(super) fn descriptors() -> Vec<Value> {
             &[],
         ),
         export_tool(&revision),
+        tool(
+            "batch",
+            "Export one revision into a new server directory with a manifest. Choose distinct formats.",
+            json!({"dir":{"type":"string","minLength":1},
+            "formats":{"type":"array","uniqueItems":true,"minItems":1,"items":{"type":"string","enum":FORMATS}},
+            "ifRevision":revision}),
+            &["dir","formats"],
+        ),
         history_tool(&revision),
         plans::parametric(&revision),
         plans::animate(&revision),

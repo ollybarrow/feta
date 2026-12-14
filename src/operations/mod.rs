@@ -4,8 +4,8 @@ mod plans;
 mod render;
 mod reverse;
 pub use files::{
-    atomic_write, export, export_standard, output_directory, read_scene, save_preview, write_new,
-    MAX_SCENE_BYTES,
+    atomic_write, batch, export, export_standard, output_directory, read_scene, save_preview,
+    write_new, MAX_SCENE_BYTES,
 };
 
 use crate::{model, protocol, session::Session};
@@ -66,6 +66,7 @@ pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
             "groups",
             "overrides",
             "repair",
+            "format",
             "standard",
             "ifRevision",
         ],
@@ -86,6 +87,7 @@ pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
         "remove" => &["name", "ifRevision"],
         "inspect" => &["name"],
         "preview" => &["view", "size", "studio", "samples", "exposure"],
+        "batch" => &["dir", "formats", "ifRevision"],
         "export" => &["path", "format", "standard", "ifRevision"],
         _ => {
             return Err(Fault {
@@ -153,6 +155,11 @@ pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
             s.inspect(name.as_deref())?
         }
         "preview" => render::run(s, fields)?,
+        "batch" => files::batch(
+            s,
+            &required::<Vec<String>>(&mut fields, "formats")?,
+            &required::<String>(&mut fields, "dir")?,
+        )?,
         "export" => {
             let standard = fields
                 .remove("standard")

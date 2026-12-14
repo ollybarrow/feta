@@ -2,17 +2,17 @@
 use super::{Positions, V};
 use std::ops::Range;
 
-pub(super) enum Node {
+pub(crate) enum Node {
     Leaf(Range<usize>),
     Branch(usize, usize),
 }
 
-pub(super) type Face = [u32; 3];
+pub(crate) type Face = [u32; 3];
 
 #[derive(Copy, Clone)]
-pub(super) struct Bounds {
-    low: V,
-    high: V,
+pub(crate) struct Bounds {
+    pub(crate) low: V,
+    pub(crate) high: V,
 }
 
 impl Bounds {
@@ -53,7 +53,7 @@ impl Bounds {
 }
 
 // The root is always last, allowing a single forward pass for refitting.
-pub(super) fn build(
+pub(crate) fn build(
     nodes: &mut Vec<Node>,
     start: usize,
     faces: &mut [Face],
@@ -81,7 +81,7 @@ pub(super) fn build(
     nodes.len() - 1
 }
 
-pub(super) fn refit(nodes: &[Node], faces: &[Face], points: &Positions) -> Vec<Bounds> {
+pub(crate) fn refit(nodes: &[Node], faces: &[Face], points: &Positions) -> Vec<Bounds> {
     let mut bounds: Vec<Bounds> = Vec::with_capacity(nodes.len());
     for node in nodes {
         let area = match node {

@@ -8,6 +8,14 @@ In MCP and JSON Lines, `{"format":"glb"}` returns Packed bytes. Request `{"forma
 
 For [geometry exports](exports.md), call `export` with `{"format":"step"}` for faceted STEP (`model/step`), `{"format":"stl"}` for binary STL (`model/stl`) or `{"format":"obj"}` for OBJ (`model/obj`). The `stp` alias also returns `model.step`. For large files, use a shared path such as `{"path":"lamp.stp"}` to avoid sending the base64 payload.
 
+Also supported by `export` are `3mf`, `ply`, `usdz`, `fbx`, `iges` (alias `igs`), `dxf`, `svg` and `pdf`. See [export formats](exports.md) for units, axes, drawing views and material support. Precision CAD commands run separately through the CLI.
+
+Use `batch` to publish several files from the same revision to a new server directory. The response gives the directory, revision and entries from the manifest. For example, send this line to an existing JSON Lines session.
+
+```jsonl
+{"op":"batch","args":{"formats":["glb","3mf","step","pdf"],"dir":"parts","ifRevision":2}}
+```
+
 Launch `feta mcp` as a stdio server through your MCP host. Substitute the absolute path of the built executable.
 
 ```json
@@ -47,7 +55,7 @@ Check `ok` on each response. Decode `result.dataBase64` from the final response 
 
 ## Parametric variants and animation
 
-Both transports can build a variant or an animated GLB from a **copy** of the current session. Neither operation edits the live scene, increments its revision or writes files. Each takes a `plan` object, optional numeric `overrides`, optional semantic `groups` and an optional `ifRevision` guard. After a history checkout, pass back its `groups` map and use its `sessionRevision` for the guard. Groups and locks apply only when supplied. The live session holds the scene alone.
+Both transports can build a variant or an animated GLB or FBX from a **copy** of the current session. Neither operation edits the live scene, increments its revision or writes files. Each takes a `plan` object, optional numeric `overrides`, optional semantic `groups` and an optional `ifRevision` guard. After a history checkout, pass back its `groups` map and use its `sessionRevision` for the guard. Groups and locks apply only when supplied. The live session holds the scene alone.
 
 Try these JSON Lines requests in a fresh `feta serve` session. For MCP, use each `op` as the tool name and its `args` as the tool arguments.
 
@@ -58,9 +66,9 @@ Try these JSON Lines requests in a fresh `feta serve` session. For MCP, use each
 ```
 
 - [Parametric](parameters.md) returns the variant as `scene` and `groups`, its resolved `parameters` and the source `revision`. Here the variant is 1.5 m wide. To adopt it, call `load` with the returned `scene` and current `ifRevision`. Otherwise the next request still sees the original 1 m bar.
-- [Animate](motion.md) accepts the same parameter, dimension and edit fields **inside** the motion plan. It applies them before rigging. Add `repair: true` to try declared alternatives if the first attempt fails. The example rejects a 720° turn and accepts one 360° turn. Set `standard: true` for uncompressed GLB. Both flags default to false.
-- Success returns `report`, the accepted `plan` and file metadata alongside the GLB. Read `result.dataBase64` in JSON Lines. In MCP, read the embedded resource as for `export` and inspect `structuredContent` for the report and plan. To replay, submit that accepted plan against the original session scene with the same groups and export profile, omitting overrides and repair.
-- When no attempt passes, both transports return `motion_failed` without GLB bytes. In JSON Lines, check `ok: false` and inspect `error.report.attempts`. In MCP, check `isError: true` and inspect `structuredContent.error.report.attempts`. Invalid requests and stale revisions return the usual error without a motion report.
+- [Animate](motion.md) accepts the same parameter, dimension, edit and constraint fields **inside** the motion plan. It applies them before rigging. Add `repair: true` to try declared alternatives if the first attempt fails. The example rejects a 720° turn and accepts one 360° turn. The default clip is Packed GLB. Set `"standard":true` for uncompressed GLB or `"format":"fbx"` for [animated FBX](asset-formats.md#include-motion).
+- Success returns `report`, the accepted `plan` and file metadata alongside the clip. Read `result.dataBase64` in JSON Lines. In MCP, read the embedded resource as for `export` and inspect `structuredContent` for the report and plan. To replay, submit that accepted plan against the original session scene with the same groups and export profile, omitting overrides and repair.
+- When no attempt passes, both transports return `motion_failed` without a clip. In JSON Lines, check `ok: false` and inspect `error.report.attempts`. In MCP, check `isError: true` and inspect `structuredContent.error.report.attempts`. Invalid requests and stale revisions return the usual error without a motion report.
 
 ## Infer mechanical assemblies
 

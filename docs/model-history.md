@@ -38,7 +38,7 @@ feta render variant.glb -o views --camera benchmarks/meridian-650/camera.json
 
 The example illustrates assembly motion. Check the new mounting points before using a moved assembly. Views and measurements use the exported GLB. Use `feta schema` for shapes, materials and limits. Packed GLB is the default. Use `feta export bike variant --standard -o standard.glb` for clients without meshopt support.
 
-To send a branch or revision to CAD, run `feta export bike variant -o variant.step`. Choose a new output path. The [geometry exports](exports.md) also accept `.stp`, `.stl` and `.obj`. Omit both `--standard` and `--snapshot` for these formats.
+To send a branch or revision to CAD, run `feta export bike variant -o variant.step`. Choose a new output path. Use [exchange or drawing formats](exports.md) such as `.3mf`, `.stl`, `.obj` and `.pdf` for other workflows. Omit both `--standard` and `--snapshot` for these formats.
 
 ## Select and edit
 
@@ -93,7 +93,7 @@ Use the `history` tool with a server-side directory. Every connection has an ind
 
 The following requests start in a new JSON Lines session. In MCP send the same `args` objects as tool arguments.
 
-```json
+```jsonl
 {"op":"put","args":{"part":{"name":"base","shape":{"type":"box","size":[0.8,0.1,0.4]}}}}
 {"op":"history","args":{"dir":"sample","action":"init","ifRevision":1}}
 {"op":"history","args":{"dir":"sample","action":"branch","branch":"finish"}}

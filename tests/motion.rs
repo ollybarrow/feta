@@ -106,3 +106,77 @@ fn overrides_regenerate_bare_scene_or_snapshot_and_validate_duplicates() {
     );
     assert!(!d.join("bad-out.json").exists());
 }
+
+#[test]
+fn animated_fbx_honours_repair_and_replays_the_resolved_plan() {
+    let tmp = tempfile::tempdir().unwrap();
+    let d = tmp.path();
+    fs::write(
+        d.join("source.json"),
+        include_bytes!("../examples/motion/scene.json"),
+    )
+    .unwrap();
+    fs::write(
+        d.join("plan.json"),
+        include_bytes!("../examples/motion/plan.json"),
+    )
+    .unwrap();
+    let run = |args: &[&str], ok| invoke(d, args, ok);
+    run(
+        &[
+            "animate",
+            "source.json",
+            "plan.json",
+            "--fbx",
+            "-o",
+            "failed",
+        ],
+        false,
+    );
+    assert!(d.join("failed/report.json").is_file());
+    assert!(!d.join("failed/model.fbx").exists());
+    let args = [
+        "animate",
+        "source.json",
+        "plan.json",
+        "--fbx",
+        "--repair",
+        "-o",
+        "fixed",
+    ];
+    let report = run(&args, true);
+    assert_eq!(report["repaired"], true);
+    assert_eq!(report["path"], json!(Path::new("fixed").join("model.fbx")));
+    run(&args, false);
+    let file = fs::read_to_string(d.join("fixed/model.fbx")).unwrap();
+    assert!(file.contains("AnimationCurve:") && file.contains("Model::slide"));
+    assert!(!d.join("fixed/model.glb").exists());
+    run(
+        &[
+            "animate",
+            "source.json",
+            "fixed/motion.json",
+            "--fbx",
+            "-o",
+            "replay",
+        ],
+        true,
+    );
+    assert_eq!(
+        file,
+        fs::read_to_string(d.join("replay/model.fbx")).unwrap()
+    );
+    run(
+        &[
+            "animate",
+            "source.json",
+            "plan.json",
+            "--standard",
+            "--fbx",
+            "-o",
+            "invalid",
+        ],
+        false,
+    );
+    assert!(!d.join("invalid").exists());
+}

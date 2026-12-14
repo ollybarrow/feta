@@ -57,7 +57,7 @@ pub fn export(
     path: &str,
 ) -> Result<Value, Fault> {
     const EXPECTED: &str =
-        "expected .glb [--standard], .json [--snapshot], .step, .stp, .obj or .stl";
+        "expected .glb [--standard], .json [--snapshot], .step, .stp, .obj, .stl, .iges, .igs, .3mf, .usdz, .ply, .fbx, .dxf, .pdf or .svg";
     let file = Path::new(path);
     let ext = file.extension().and_then(|s| s.to_str());
     let session = project::session(model)?;

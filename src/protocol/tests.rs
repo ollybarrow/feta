@@ -94,6 +94,7 @@ fn mcp_tool_lifecycle() {
             "inspect",
             "preview",
             "export",
+            "batch",
             "history",
             "parametric",
             "animate",

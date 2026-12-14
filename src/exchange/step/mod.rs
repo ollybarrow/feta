@@ -2,7 +2,7 @@
 //! coordinates are already in the common world frame.
 #[cfg(test)]
 mod tests;
-mod topology;
+use super::topology;
 
 use crate::model::{
     math::{cross, sub, unit, V},

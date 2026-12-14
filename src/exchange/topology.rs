@@ -32,7 +32,7 @@ pub(super) fn sew(mesh: &Mesh) -> Result<Part, String> {
         });
         let [a, b, c] = face.map(|v| points[v as usize]);
         if cross(sub(b, a), sub(c, a)) == [0.; 3] {
-            return Err(format!("degenerate STEP triangle {}", faces.len()));
+            return Err(format!("degenerate triangle {}", faces.len()));
         }
         faces.push(face);
     }
@@ -62,7 +62,7 @@ pub(super) fn sew(mesh: &Mesh) -> Result<Part, String> {
                 };
                 let required = flip ^ opposite;
                 match flipped[next] {
-                    Some(f) if f != required => return Err("non-orientable STEP shell".into()),
+                    Some(f) if f != required => return Err("non-orientable shell".into()),
                     Some(_) => (),
                     None => {
                         flipped[next] = Some(required);
@@ -83,7 +83,7 @@ pub(super) fn sew(mesh: &Mesh) -> Result<Part, String> {
                 })
                 .sum();
             if volume6 == 0. {
-                return Err("closed STEP shell encloses zero volume".into());
+                return Err("closed shell encloses zero volume".into());
             }
             if volume6 < 0. {
                 for f in &mut component {
