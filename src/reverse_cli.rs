@@ -6,7 +6,7 @@ use feta::{
 use serde_json::{json, Value};
 use std::{fs, path::Path};
 const HELP: &str =
-    "feta reverse MODEL.glb|MODEL.obj|MODEL.stl|MODEL.step|MODEL.iges [--split] [--tolerance-mm N] -o NEW_DIR";
+    "feta reverse MODEL.glb|MODEL.obj|MODEL.stl|MODEL.3mf|MODEL.step|MODEL.iges [--split] [--tolerance-mm N] -o NEW_DIR";
 pub fn run(args: &[String]) -> Result<Value, Fault> {
     if args.is_empty() || args == ["--help"] {
         return Ok(json!({"usage":HELP,"guide":"docs/reverse.md"}));

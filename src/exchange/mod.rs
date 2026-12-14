@@ -103,36 +103,7 @@ impl Format {
 
     /// Encode self-contained geometry. Keep the scene for editing or GLB for materials.
     pub fn encode(self, meshes: &[&Mesh]) -> Result<Vec<u8>, String> {
-        if meshes.is_empty() {
-            return Err("no meshes to export".into());
-        }
-        check_size(meshes)?;
-        for mesh in meshes {
-            if !valid_name(&mesh.name) {
-                return Err("invalid part name".into());
-            }
-            if !mesh.color.iter().all(|v| (0.0..=1.0).contains(v))
-                || (!mesh.normals.is_empty()
-                    && (mesh.normals.len() != mesh.positions.len()
-                        || !mesh.normals.iter().flatten().all(|v| v.is_finite())))
-            {
-                return Err(format!("part {:?}: invalid colour or normals", mesh.name));
-            }
-            crate::model::surface::check(mesh).map_err(|e| format!("part {:?}: {e}", mesh.name))?;
-            if mesh.indices.is_empty()
-                || !mesh.indices.len().is_multiple_of(3)
-                || mesh
-                    .indices
-                    .iter()
-                    .any(|&i| i as usize >= mesh.positions.len())
-                || !mesh.positions.iter().flatten().all(|v| v.is_finite())
-            {
-                return Err(format!(
-                    "part {:?}: expected finite positions and valid triangle indices",
-                    mesh.name
-                ));
-            }
-        }
+        validate(meshes)?;
         match self {
             Self::Step => step::encode(meshes),
             Self::Obj => obj::encode(meshes),
@@ -147,6 +118,46 @@ impl Format {
             Self::Ply => ply::encode(meshes),
         }
     }
+}
+
+/// Emit each independently placed group as a separate 3MF build item.
+pub(crate) fn plate_3mf(meshes: &[&Mesh], group_size: usize) -> Result<Vec<u8>, String> {
+    validate(meshes)?;
+    three_mf::grouped(meshes, group_size)
+}
+
+fn validate(meshes: &[&Mesh]) -> Result<(), String> {
+    if meshes.is_empty() {
+        return Err("no meshes to export".into());
+    }
+    check_size(meshes)?;
+    for mesh in meshes {
+        if !valid_name(&mesh.name) {
+            return Err("invalid part name".into());
+        }
+        if !mesh.color.iter().all(|v| (0.0..=1.0).contains(v))
+            || (!mesh.normals.is_empty()
+                && (mesh.normals.len() != mesh.positions.len()
+                    || !mesh.normals.iter().flatten().all(|v| v.is_finite())))
+        {
+            return Err(format!("part {:?}: invalid colour or normals", mesh.name));
+        }
+        crate::model::surface::check(mesh).map_err(|e| format!("part {:?}: {e}", mesh.name))?;
+        if mesh.indices.is_empty()
+            || !mesh.indices.len().is_multiple_of(3)
+            || mesh
+                .indices
+                .iter()
+                .any(|&i| i as usize >= mesh.positions.len())
+            || !mesh.positions.iter().flatten().all(|v| v.is_finite())
+        {
+            return Err(format!(
+                "part {:?}: expected finite positions and valid triangle indices",
+                mesh.name
+            ));
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

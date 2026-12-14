@@ -88,6 +88,7 @@ pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
         "inspect" => &["name"],
         "preview" => &["view", "size", "studio", "samples", "exposure"],
         "batch" => &["dir", "formats", "ifRevision"],
+        "print" => &["dir", "settings", "ifRevision"],
         "export" => &["path", "format", "standard", "ifRevision"],
         _ => {
             return Err(Fault {
@@ -123,6 +124,14 @@ pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
     }
     Ok(match op {
         "schema" => protocol::schema(),
+        "print" => {
+            let dir = fields
+                .remove("dir")
+                .map(serde_json::from_value)
+                .transpose()?;
+            let settings = fields.remove("settings").unwrap_or_else(|| json!({}));
+            crate::printing::session(s, settings, dir)?
+        }
         "reverse" => reverse::run(s, fields)?,
         "understand" => plans::understand(s, fields)?,
         "parametric" | "animate" => plans::run(s, op, fields)?,

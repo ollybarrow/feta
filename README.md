@@ -92,6 +92,17 @@ target/release/feta manufacture examples/cart.json --wall-mm 1.2
 
 Use [drawings](docs/drawings.md) for dimensioned views and sections, [manufacturing checks](docs/manufacturing.md) for wall thickness and repair, and [constraints](docs/parameters.md) to keep related parts aligned. The optional [Open CASCADE tools](docs/cad.md) build precision STEP and IGES solids, perform booleans, round edges and hollow parts. [Import an existing CAD file](docs/cad-import.md) to recover editable geometry.
 
+## Prepare a 3D print
+
+Start with the [calibration models](docs/print-calibration.md) or open a Feta scene, STL, 3MF, OBJ, static GLB, STEP or IGES file. Use `print estimate` for a quick material quote. Use `print prepare` to arrange a plate, check the mesh and preview each layer offline.
+
+```sh
+target/release/feta print estimate examples/printing/calibration/cube.json --material petg
+target/release/feta print prepare examples/printing/calibration/pins.json --copies 4 -o pin-plate
+```
+
+Open `pin-plate/layers.html` to rotate the plate, highlight overhangs and step through the layers. Review `report.json` for checks and estimates. The directory also contains a Z-up 3MF and STL for your slicer. With [PrusaSlicer installed locally](docs/printing.md#slice-locally), `print slice` adds FDM G-code or resin SL1 masks and an interactive viewer. `print inspect` reads existing jobs. [Choose a profile](docs/printing.md) for your printer and verify the resulting file before use. Feta never sends a job to a printer.
+
 ## Watch the team work
 
 [![The Studio timeline shows the modelers’ contributions, a rejected assembly and its repair.](docs/images/gallery/live.gif)](docs/live.md)

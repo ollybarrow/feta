@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Feta · Resin masks</title>
+<style>
+:root {color:#192e37;background:#eaf0f2;font:14px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;--accent:#c6421b;--edge:#d6e0e3}
+* {box-sizing:border-box}
+body {margin:0}
+header,footer,.controls,.readout {background:white;display:flex;align-items:center;gap:14px}
+header {height:64px;border-bottom:1px solid var(--edge);padding:0 24px}
+strong {font-size:23px;letter-spacing:-1px;font-weight:780}
+h1 {font-size:17px;font-weight:600;letter-spacing:-.4px;border-left:1px solid var(--edge);padding-left:16px}
+header span {margin-left:auto;background:#e5edef;border-radius:5px;padding:5px 9px;font:bold 12px ui-monospace,monospace}
+main {display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:calc(100dvh - 64px)}
+article {display:grid;grid-template-rows:1fr auto}
+figure {margin:0;padding:28px;display:grid;place-items:center;position:relative;min-height:340px;background:#233640}
+img {position:absolute;max-width:93%;max-height:90%;box-shadow:0 0 0 1px #5e747d,0 8px 30px #0004;image-rendering:pixelated;width:93%;height:90%;object-fit:contain;background:black}
+#status {color:white}
+footer {padding:20px 24px;align-items:stretch;flex-direction:column}
+.readout {gap:8px;font-weight:600}
+#pixels {margin-left:auto;font:600 14px ui-monospace,monospace}
+input, button {font:inherit;border:1px solid #bcccd1;border-radius:6px;color:inherit;padding:6px}
+#slider {flex:1;min-width:0;accent-color:var(--accent);cursor:pointer;padding:0;height:32px}
+#number {width:81px}
+button {cursor:pointer;width:38px;height:36px;background:#f1f5f6;display:grid;place-items:center}
+button:hover {background:#e1eaed}
+button:disabled {cursor:default;opacity:.4}
+:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+aside {padding:24px;background:white;border-left:1px solid var(--edge)}
+h2 {margin:0;font-size:16px}
+dl {display:grid;grid-template-columns:auto auto;gap:12px 8px;border-bottom:1px solid var(--edge);padding:0 0 24px;margin:15px 0 22px}
+dt,p {color:#526772}
+dd {text-align:right;margin:0;font-weight:610;overflow-wrap:anywhere}
+p {font-size:13px;margin:12px 0}
+@media(max-width:720px) {
+  header {height:54px;padding:0 14px}
+  main {display:block}
+  figure {height:52dvh;min-height:230px}
+  footer,aside {padding:16px;border:0;border-bottom:1px solid var(--edge)}
+  #pixels {font-size:12px}
+}
+</style>
+</head>
+<body>
+<header><strong>Feta</strong><h1>Resin masks</h1><span>SL1</span></header>
+<main>
+  <article>
+    <figure><img id="mask" alt="Layer exposure mask"><span id="status" role="alert"></span></figure>
+    <footer>
+      <div class="readout">
+        <label for="number">Layer</label>
+        <input id="number" type="number" min="1" value="1">
+        <span id="total"></span>
+        <span id="pixels"></span>
+      </div>
+      <div class="controls">
+        <button id="prev" aria-label="Previous layer" title="Previous layer"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M11 3L5 9l6 6" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
+        <input type="range" min="1" value="1" id="slider" aria-label="Layer">
+        <button id="next" aria-label="Next layer" title="Next layer"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M6 3l6 6-6 6" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
+      </div>
+    </footer>
+  </article>
+  <aside>
+    <h2>Sliced job</h2>
+    <dl>
+      <dt>Layer height</dt><dd id="thickness"></dd>
+      <dt>Initial exposure</dt><dd id="initial"></dd>
+      <dt>Normal exposure</dt><dd id="normal"></dd>
+      <dt>Estimated time</dt><dd id="time"></dd>
+    </dl>
+    <h2>Resin estimate</h2>
+    <dl>
+      <dt>Volume</dt><dd id="volume"></dd>
+      <dt>Mass</dt><dd id="mass"></dd>
+      <dt>Material cost</dt><dd id="cost"></dd>
+    </dl>
+    <p>White pixels receive full exposure. Grey pixels receive partial exposure. The masks retain the printer’s image orientation.</p>
+    <p>Check each new island for support from the previous layer. Verify exposure and resin settings on your printer.</p>
+  </aside>
+</main>
+<!--MASKS-->
+<script>
+const get = id => document.getElementById(id);
+const report = JSON.parse(get('report').textContent);
+const {layers,pixels} = report;
+const slider = get('slider'), number = get('number'), image = get('mask');
+number.max = slider.max = layers;
+get('total').textContent = 'of ' + layers;
+get('pixels').textContent = pixels.join(' × ') + ' px';
+get('thickness').textContent = report.layer_mm + ' mm';
+get('initial').textContent = report.initial_exposure_s + ' s';
+get('normal').textContent = report.exposure_s + ' s';
+const seconds = Math.round(report.time_s);
+get('time').textContent = Math.floor(seconds / 3600) + ' h ' + Math.floor(seconds / 60) % 60 + ' min ' + seconds % 60 + ' s';
+get('volume').textContent = report.material_ml.toFixed(2) + ' ml';
+get('mass').textContent = report.mass_g.toFixed(2) + ' g';
+get('cost').textContent = report.cost.toFixed(2);
+function show(value) {
+  const n = Math.max(1,Math.min(layers,Math.round(value) || 1));
+  slider.value = number.value = n;
+  get('prev').disabled = n === 1;
+  get('next').disabled = n === layers;
+  image.hidden = false;
+  image.alt = 'Exposure mask for layer ' + n;
+  get('status').textContent = '';
+  image.src = 'data:image/png;base64,' + get('mask-' + (n-1)).textContent;
+}
+image.onerror = () => {
+  image.hidden = true;
+  get('status').textContent = 'Cannot decode this layer.';
+};
+get('prev').onclick = () => show(+slider.value - 1);
+get('next').onclick = () => show(+slider.value + 1);
+slider.oninput = () => show(slider.value);
+number.onchange = () => show(number.value);
+show(1);
+</script>
+</body>
+</html>

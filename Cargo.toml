@@ -10,6 +10,8 @@ license = "MIT"
 [dependencies]
 base64 = "0.22"
 flate2 = "1"
+quick-xml = "0.41"
+zip = { version = "=9.7.3", default-features = false, features = ["deflate-flate2"] }
 png = "0.17"
 jpeg-decoder = { version = "0.3", default-features = false }
 serde = { version = "1", features = ["derive"] }

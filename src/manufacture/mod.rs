@@ -55,7 +55,14 @@ fn options(args: &[String]) -> Result<Options<'_>, Fault> {
 }
 
 fn inspect(session: &Session, options: &Options) -> Result<Value, Fault> {
-    let meshes = session.meshes();
+    inspect_meshes(&session.meshes(), options.wall, options.angle)
+}
+
+pub(crate) fn inspect_meshes(
+    meshes: &[&crate::model::Mesh],
+    wall: f64,
+    angle: f64,
+) -> Result<Value, Fault> {
     if meshes.is_empty() {
         return Err("no parts to check".into());
     }
@@ -75,7 +82,7 @@ fn inspect(session: &Session, options: &Options) -> Result<Value, Fault> {
     for mesh in meshes {
         let g = Geometry::new(mesh);
         let stats = g.analyze().stats;
-        let overhang = measure::overhang(&g, plate, options.angle);
+        let overhang = measure::overhang(&g, plate, angle);
         let mut issues = Vec::new();
         if stats.boundary_edges > 0 {
             issues.push("open_boundary");
@@ -93,7 +100,7 @@ fn inspect(session: &Session, options: &Options) -> Result<Value, Fault> {
             issues.push("zero_volume");
         }
         let walls = if issues.is_empty() {
-            measure::walls(&g, options.wall)
+            measure::walls(&g, wall)
         } else {
             measure::Walls::default()
         };
@@ -119,10 +126,8 @@ fn inspect(session: &Session, options: &Options) -> Result<Value, Fault> {
         }
         parts.push(part);
     }
-    Ok(
-        json!({"pass":pass,"wall_mm":options.wall,"overhang_deg":options.angle,
-        "build_plate_y_mm":plate*1000., "parts":parts}),
-    )
+    Ok(json!({"pass":pass,"wall_mm":wall,"overhang_deg":angle,
+        "build_plate_y_mm":plate*1000., "parts":parts}))
 }
 
 pub fn run(args: &[String]) -> Result<Value, Fault> {
@@ -157,4 +162,28 @@ pub fn run(args: &[String]) -> Result<Value, Fault> {
     report["repair"] = json!({"path":output,"changes":changes});
     report["before"] = before;
     Ok(report)
+}
+
+/// Repair a disposable print copy. Keep input materials and geometry intact.
+pub(crate) fn repair_mesh(mesh: &mut crate::model::Mesh) -> Result<Value, Fault> {
+    use crate::model::{self, Indexed, Part, Shape};
+    let mut part = Part {
+        name: mesh.name.clone(),
+        color: None,
+        material: None,
+        shape: Shape::Mesh(Indexed {
+            positions: vec![],
+            indices: vec![],
+            normals: None,
+            texcoords: None,
+            colors: None,
+        }),
+    };
+    let edits = repair::repair(&mut part, mesh, &mut Geometry::new(mesh));
+    if edits.changed() {
+        let mut next = model::generate(&part)?;
+        next.color = mesh.color;
+        *mesh = next;
+    }
+    Ok(json!({"name":mesh.name,"edits":edits}))
 }

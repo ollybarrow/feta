@@ -1,0 +1,10 @@
+{
+  "preset": "standard",
+  "material": "petg",
+  "bed_mm": [220, 220, 250],
+  "nozzle_mm": 0.4,
+  "layer_mm": 0.2,
+  "walls": 3,
+  "infill_percent": 25,
+  "price_kg": 24
+}

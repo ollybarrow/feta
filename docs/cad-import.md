@@ -8,7 +8,7 @@ feta inspect plate.json
 feta build plate.json -o plate.glb
 ```
 
-The reader accepts `.step`, `.stp`, `.iges` and `.igs`. It reads geometry embedded in one file. Save assemblies with embedded components before importing. Feta flattens instances to their world positions in metres, preserves the source axes and uses STEP product names where available. Repeated names receive numbered suffixes. Feta's own triangular IGES patches are grouped by level. Check orientation if the original design uses Z up.
+The reader accepts `.step`, `.stp`, `.iges` and `.igs`. It reads geometry embedded in one file. Save assemblies with embedded components before importing. Feta flattens instances to their world positions in metres, preserves the source axes and uses STEP product names where available. Repeated names receive numbered suffixes. Feta's own triangular IGES patches are grouped by level. For an IGES body of up to 2,048 trimmed faces, the importer tries to join shared edges within 0.00001 mm before meshing. It accepts the result only for a single valid closed shell that retains every face. Check orientation if the original design uses Z up. Use [print estimate](printing.md) to check the tessellated body before slicing.
 
 ## What stays editable
 

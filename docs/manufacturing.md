@@ -11,6 +11,8 @@ feta build out/checked-cart.json -o out/checked-cart.stl
 
 A completed inspection returns JSON. Read `pass` and each part’s `issues` before using the output. A failed check can still produce a file. Command errors such as invalid input, an unsupported threshold or a conflicting output path have a nonzero exit status.
 
+To check the geometry after scaling and placement, run [`feta print estimate`](printing.md) with your intended profile. For example, `feta print estimate examples/cart.json --scale 0.15 --orientation auto` reports the selected orientation, wall and overhang checks and material estimates. Use `print prepare` with the same options and `-o NEW_DIR` to inspect cross-sections in `layers.html`.
+
 ## Read the report
 
 - **Surface integrity.** Feta joins identical coordinates within each part for analysis, so hard normals and texture seams do not create false openings. `watertight` requires two faces per edge, one connected face fan at each vertex and no duplicate triangles. `orientation_ok` separately checks winding across shared edges, orientability and the sign of each closed shell’s volume. Counts include boundary edges, non-manifold edges and vertices, duplicate faces, inconsistent edges, inverted shells and zero-volume shells.
@@ -23,4 +25,4 @@ A completed inspection returns JSON. Read `pass` and each part’s `issues` befo
 
 Unchanged primitives keep their editable parameters. Changed parts become indexed meshes with recomputed normals, which can change shading. Feta retains the original part if a weld would lose UVs or vertex colours, or if the rebuilt part fails validation. Inspect `repair.changes` for edits and skipped repairs. Feta rereads and checks the new scene before publishing it. The top-level report describes that copy and `before` records the input findings. Snapshot input produces an ordinary scene without history or semantic groups. The scene must fit the normal Feta input budgets and at most 2,000,000 triangles.
 
-Checks apply separately to parts. Feta does not test self-intersections, infer cavities from nested shells, fuse overlapping bodies, thicken walls or build supports. Sampling can miss local thin spots. Inspect the repaired geometry, scale, openings and layer preview in your slicer before printing.
+Checks apply separately to parts. The `manufacture` command does not test self-intersections, infer cavities from nested shells, fuse overlapping bodies, thicken walls or build supports. Sampling can miss local thin spots. Inspect the repaired geometry, scale, openings and layer preview in your slicer before printing.

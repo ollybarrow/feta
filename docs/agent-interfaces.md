@@ -53,6 +53,18 @@ Run `feta serve` for one persistent modeling session. Send one request per line.
 
 Check `ok` on each response. Decode `result.dataBase64` from the final response to recover the GLB in the caller. A rejected change preserves the most recent successful revision. An optional `ifRevision` rejects stale changes with a `revision_conflict` code. Edits rebuild only the affected part. A color-only edit on a part without a material reuses its geometry. GLB export serializes the cached meshes. In JSON Lines, decode `result.pngBase64` from a `preview` response to save the PNG on the client.
 
+## Estimate a print or prepare a plate
+
+The `print` operation works on a copy of the live scene. Try these requests in a fresh JSON Lines session. For MCP, use each `op` as the tool name and pass its `args` object.
+
+```jsonl
+{"op":"put","args":{"part":{"name":"cube","shape":{"type":"box","size":[0.02,0.02,0.02]}}}}
+{"op":"print","args":{"settings":{"material":"petg","copies":2},"ifRevision":1}}
+{"op":"print","args":{"settings":{"material":"petg","copies":2},"dir":"plate","ifRevision":1}}
+```
+
+Without `dir`, inspect `layout`, `checks`, `estimate` and `warnings` in the response. A new server directory adds the positioned plate, settings, `report.json` and an offline geometry preview in `layers.html`. The tool returns a file list and summary. Both calls keep revision 1. See [print settings and slicing](printing.md) for profile fields. Only the local CLI invokes a slicer with `feta print slice`.
+
 ## Parametric variants and animation
 
 Both transports can build a variant or an animated GLB or FBX from a **copy** of the current session. Neither operation edits the live scene, increments its revision or writes files. Each takes a `plan` object, optional numeric `overrides`, optional semantic `groups` and an optional `ifRevision` guard. After a history checkout, pass back its `groups` map and use its `sessionRevision` for the guard. Groups and locks apply only when supplied. The live session holds the scene alone.
@@ -89,4 +101,4 @@ In a fresh JSON Lines session, try two unlabelled discs.
 
 ## Recover editable geometry
 
-The `reverse` tool accepts `glbBase64` containing a self-contained static GLB, optional `toleranceMm` (default 0.1), `split` and `ifRevision`. It returns `scene`, `groups`, `plan`, `report` and the current `revision`. The session stays unchanged. Pass the returned scene to `load` to adopt it, then use `parametric` with the groups, plan and selected overrides. Inspect `report.parts` for available controls, retained bodies and measured gaps. Use the [reverse CLI](reverse.md) for OBJ, STL or files too large for the 8 MiB request limit.
+The `reverse` tool accepts `glbBase64` containing a self-contained static GLB, optional `toleranceMm` (default 0.1), `split` and `ifRevision`. It returns `scene`, `groups`, `plan`, `report` and the current `revision`. The session stays unchanged. Pass the returned scene to `load` to adopt it, then use `parametric` with the groups, plan and selected overrides. Inspect `report.parts` for available controls, retained bodies and measured gaps. Use the [reverse CLI](reverse.md) for OBJ, STL, 3MF or files too large for the 8 MiB request limit.

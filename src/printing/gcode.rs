@@ -1,0 +1,506 @@
+//! Read-only FDM inspection. No command is executed or sent to a machine.
+#[cfg(test)]
+mod tests;
+mod words;
+
+use serde::Serialize;
+use serde_json::{json, Value};
+use words::Words;
+
+const MAX_BYTES: usize = 128 << 20;
+const MAX_LAYERS: usize = 65_536;
+const MAX_SEGMENTS: usize = 160_000;
+const XYZ: [u8; 3] = *b"XYZ";
+// Common fans, displays, driver configuration, calibration and metadata.
+const AUXILIARY: &[&str] = &[
+    "M18", "M84", "M105", "M106", "M107", "M115", "M117", "M118", "M155", "M201", "M203", "M204",
+    "M205", "M300", "M400", "M420", "M900", "G29", "G80", "M862.1", "M862.2", "M862.3", "M862.5",
+    "M862.6",
+];
+type Point = [f64; 3];
+
+#[derive(Clone, Copy, Default)]
+struct Extruder {
+    e: f64,
+    debt: f64,
+}
+
+#[derive(Default, Serialize)]
+struct Layer {
+    z: Option<f64>,
+    count: usize,
+    moves: Vec<(f64, f64, f64, f64, u8)>,
+    #[serde(skip)]
+    categories: [usize; 3],
+}
+
+#[derive(Default)]
+struct Path {
+    layers: Vec<Layer>,
+    markers: bool,
+    pending: bool,
+    stride: usize,
+}
+
+impl Path {
+    fn mark(&mut self) {
+        // Startup purge lines drawn before the first explicit layer belong
+        // with layer one, even when the purge used a different Z.
+        if !self.markers && self.layers.len() == 1 {
+            self.layers[0].z = None;
+        }
+        self.markers = true;
+        self.pending = true;
+    }
+
+    fn add(&mut self, start: Point, end: Point, role: u8) -> Result<(), String> {
+        if self.layers.is_empty() {
+            self.layers.push(Layer::default());
+        }
+        let previous = self.layers.last().unwrap().z;
+        if previous.is_some_and(|z| {
+            self.pending || (role != 0 && !self.markers && (end[2] - z).abs() > 0.0001)
+        }) {
+            if self.layers.len() == MAX_LAYERS {
+                return Err("G-code exceeds 65536 deposited layers".into());
+            }
+            self.layers.push(Layer::default());
+        }
+        self.pending = false;
+        let layer = self.layers.last_mut().unwrap();
+        if role != 0 {
+            layer.z.get_or_insert(end[2]);
+        }
+        // Alternating travel/extrusion must not erase all extruded lines
+        // at stride 2. Retain the first out-of-bed segment on every layer.
+        let group = match role {
+            0 => 0,
+            7 => 2,
+            _ => 1,
+        };
+        if self.stride > 0 && layer.categories[group].is_multiple_of(self.stride) {
+            layer.moves.push((start[0], start[1], end[0], end[1], role));
+        }
+        layer.categories[group] += 1;
+        layer.count += 1;
+        Ok(())
+    }
+}
+
+struct Job {
+    bed: Point,
+    pos: Point,
+    offset: Point,
+    relative: bool,
+    relative_e: bool,
+    unit: f64,
+    flow: f64,
+    speed: f64,
+    feed: f64,
+    tools: [Extruder; 16],
+    tool: usize,
+    role: u8,
+    path: Path,
+    low: Point,
+    high: Point,
+    out_of_bed: usize,
+    travel_moves: usize,
+    extrusion_moves: usize,
+    travel: f64,
+    extrusion: f64,
+    filament: f64,
+    retracted: f64,
+    motion_time: f64,
+    slicer_time: Option<f64>,
+    elapsed_time: Option<f64>,
+    slicer: Option<&'static str>,
+    nozzle: Option<f64>,
+    bed_temp: Option<f64>,
+    warnings: Vec<String>,
+    complete: bool,
+}
+
+impl Job {
+    fn new(bed: Point, stride: usize) -> Self {
+        Self {
+            bed,
+            pos: [0.; 3],
+            offset: [0.; 3],
+            relative: false,
+            relative_e: false,
+            unit: 1.,
+            flow: 1.,
+            speed: 1.,
+            feed: 0.,
+            tools: [Extruder::default(); 16],
+            tool: 0,
+            role: 6,
+            path: Path {
+                stride,
+                ..Default::default()
+            },
+            low: [f64::INFINITY; 3],
+            high: [f64::NEG_INFINITY; 3],
+            out_of_bed: 0,
+            travel_moves: 0,
+            extrusion_moves: 0,
+            travel: 0.,
+            extrusion: 0.,
+            filament: 0.,
+            retracted: 0.,
+            motion_time: 0.,
+            slicer_time: None,
+            elapsed_time: None,
+            slicer: None,
+            nozzle: None,
+            bed_temp: None,
+            warnings: Vec::new(),
+            complete: true,
+        }
+    }
+
+    fn warn(&mut self, text: &str) {
+        if self.warnings.len() < 32 && !self.warnings.iter().any(|s| s == text) {
+            self.warnings.push(text.into());
+        }
+    }
+
+    fn incomplete(&mut self, text: &str) {
+        self.complete = false;
+        self.warn(text);
+    }
+
+    fn comment(&mut self, c: &str) {
+        if c == "LAYER_CHANGE" || c == "CHANGE_LAYER" || c.starts_with("LAYER:") {
+            self.path.mark();
+        } else if let Some(role) = c.strip_prefix("TYPE:") {
+            self.role = words::role(role);
+        } else if c.starts_with("generated by PrusaSlicer") || c.starts_with("PrusaSlicer") {
+            self.slicer = Some("PrusaSlicer");
+        } else if c.contains("Cura_SteamEngine") || c.starts_with("Generated with Cura") {
+            self.slicer = Some("Cura");
+        } else if let Some(value) = c.strip_prefix("TIME:") {
+            self.slicer_time = words::seconds(value).or(self.slicer_time);
+        } else if let Some(value) = c.strip_prefix("TIME_ELAPSED:") {
+            self.elapsed_time = words::seconds(value).or(self.elapsed_time);
+        } else if c.starts_with("estimated printing time") && !c.contains("silent") {
+            if let Some((_, value)) = c.split_once('=') {
+                self.slicer_time = words::seconds(value).or(self.slicer_time);
+            }
+        }
+    }
+
+    fn command(&mut self, code: &str, rest: &str) -> Result<(), String> {
+        match code {
+            "G0" | "G1" => self.linear(&Words::parse(rest, false)?)?,
+            "G4" => {
+                let w = Words::parse(rest, false)?;
+                self.motion_time += w
+                    .get(b'S')
+                    .unwrap_or_else(|| w.get(b'P').unwrap_or(0.) / 1000.)
+                    .max(0.);
+            }
+            "G20" => self.unit = 25.4,
+            "G21" => self.unit = 1.,
+            "G28" => {
+                let w = Words::parse(rest, true)?;
+                let all = XYZ.iter().all(|&a| w.get(a).is_none());
+                for (i, a) in XYZ.into_iter().enumerate() {
+                    if all || w.get(a).is_some() {
+                        self.pos[i] = 0.;
+                        self.offset[i] = 0.;
+                    }
+                }
+                self.warn("Homing assumes machine zero. Homing time is excluded.");
+            }
+            "G90" | "G91" => {
+                self.relative = code == "G91";
+                self.relative_e = self.relative;
+                if self.relative {
+                    self.warn("Relative positioning uses Marlin G90/G91 semantics, including E.");
+                }
+            }
+            "M82" => self.relative_e = false,
+            "M83" => {
+                self.relative_e = true;
+                self.warn("Relative extrusion (M83) included.");
+            }
+            "G92" => {
+                let w = Words::parse(rest, false)?;
+                let all = rest.trim().is_empty();
+                for (i, a) in XYZ.into_iter().enumerate() {
+                    if let Some(value) = w.get(a).or(all.then_some(0.)) {
+                        self.offset[i] = self.pos[i] - value * self.unit;
+                        self.warn("G92 coordinate offsets applied to the assumed machine origin.");
+                    }
+                }
+                if let Some(e) = w.get(b'E').or(all.then_some(0.)) {
+                    self.tools[self.tool].e = e * self.unit;
+                }
+            }
+            "M104" | "M109" | "M140" | "M190" => {
+                let w = Words::parse(rest, false)?;
+                let max = if matches!(code, "M104" | "M109") {
+                    &mut self.nozzle
+                } else {
+                    &mut self.bed_temp
+                };
+                if let Some(t) = w.get(b'S').or(w.get(b'R')) {
+                    *max = Some(max.map_or(t, |v| v.max(t)));
+                }
+            }
+            "M200" => {
+                let w = Words::parse(rest, false)?;
+                if w.get(b'D') != Some(0.) && w.get(b'S') != Some(0.) {
+                    self.incomplete("Volumetric extrusion is unsupported. E values are read as filament lengths.");
+                }
+            }
+            "M220" | "M221" => {
+                let w = Words::parse(rest, false)?;
+                if let Some(percent) = w.get(b'S') {
+                    if !(0.0..=1000.0).contains(&percent) {
+                        return Err("multiplier is outside 0..1000 percent".into());
+                    }
+                    if code == "M220" {
+                        self.speed = percent / 100.;
+                    } else {
+                        self.flow = percent / 100.;
+                    }
+                }
+            }
+            "M73" => {
+                let w = Words::parse(rest, false)?;
+                if w.get(b'P') == Some(0.) && self.slicer_time.is_none() {
+                    self.slicer_time = w.get(b'R').filter(|&r| r > 0.).map(|r| r * 60.);
+                }
+            }
+            t if t.starts_with('T') => {
+                let tool = t[1..].parse::<usize>().map_err(|_| "invalid tool number")?;
+                if tool >= self.tools.len() {
+                    return Err("only tools T0 through T15 are supported".into());
+                }
+                if tool != self.tool {
+                    self.incomplete(
+                        "Tool offsets, purge routines and material changes are unknown.",
+                    );
+                }
+                self.tool = tool;
+            }
+            "G2" | "G3" => {
+                self.incomplete("Arc moves are unsupported. Later motion may be inaccurate.")
+            }
+            "G10" | "G11" => self.incomplete("Firmware retractions are unknown and excluded."),
+            "macro" => self.incomplete("Unrecognized macros or non-numeric commands were skipped."),
+            code if AUXILIARY.contains(&code) => (),
+            _ => self.incomplete(&format!("Unsupported command {code} was skipped.")),
+        }
+        Ok(())
+    }
+
+    fn linear(&mut self, w: &Words) -> Result<(), String> {
+        if w.extra_axes() {
+            self.incomplete("Additional G0/G1 words were ignored.");
+        }
+        if let Some(f) = w.get(b'F') {
+            if f <= 0. {
+                return Err("feed rate must be positive".into());
+            }
+            self.feed = f * self.unit;
+        }
+        let start = self.pos;
+        for (i, a) in XYZ.into_iter().enumerate() {
+            if let Some(v) = w.get(a) {
+                self.pos[i] = v * self.unit
+                    + if self.relative {
+                        start[i]
+                    } else {
+                        self.offset[i]
+                    };
+            }
+        }
+        let tool = &mut self.tools[self.tool];
+        let delta = if let Some(v) = w.get(b'E') {
+            let e = v * self.unit + if self.relative_e { tool.e } else { 0. };
+            let delta = e - tool.e;
+            tool.e = e;
+            delta
+        } else {
+            0.
+        };
+        // Retracting, resetting E and restoring it should not consume filament.
+        let material = delta * self.flow;
+        let consumed = (material - tool.debt).max(0.);
+        tool.debt = (tool.debt - material).max(0.);
+        self.filament += consumed;
+        self.retracted += (-material).max(0.);
+        let end = self.pos;
+        let length = (end[0] - start[0])
+            .hypot(end[1] - start[1])
+            .hypot(end[2] - start[2]);
+        let timed = if length > 0. { length } else { delta.abs() };
+        if timed > 0. {
+            if self.feed * self.speed > 0. {
+                self.motion_time += timed * 60. / (self.feed * self.speed);
+            } else {
+                self.warn("Movement with unknown feed rate is missing from the motion estimate.");
+            }
+        }
+        if length == 0. {
+            return Ok(());
+        }
+        if consumed <= 0. {
+            self.travel += length;
+            self.travel_moves += 1;
+            self.path.add(start, end, 0)?;
+            return Ok(());
+        }
+        let fraction = (consumed / material).min(1.);
+        let first = std::array::from_fn(|i| start[i] + (end[i] - start[i]) * (1. - fraction));
+        if fraction < 1. {
+            self.path.add(start, first, 0)?;
+        }
+        self.travel += length * (1. - fraction);
+        self.extrusion += length * fraction;
+        self.extrusion_moves += 1;
+        let mut outside = false;
+        for i in 0..3 {
+            self.low[i] = self.low[i].min(first[i]).min(end[i]);
+            self.high[i] = self.high[i].max(first[i]).max(end[i]);
+            outside |= first[i].min(end[i]) < -1e-6 || first[i].max(end[i]) > self.bed[i] + 1e-6;
+        }
+        self.out_of_bed += usize::from(outside);
+        self.path
+            .add(first, end, if outside { 7 } else { self.role })
+    }
+}
+
+fn parse(data: &[u8], bed: Point, stride: usize) -> Result<Job, String> {
+    if data.len() > MAX_BYTES || data.contains(&0) {
+        return Err("expected plain-text G-code up to 128 MiB".into());
+    }
+    if !bed.iter().all(|&d| d.is_finite() && d > 0.) {
+        return Err("bed dimensions must be positive and finite".into());
+    }
+    let text = std::str::from_utf8(data).map_err(|_| "expected UTF-8 G-code")?;
+    let mut job = Job::new(bed, stride);
+    for (n, row) in text.trim_start_matches('\u{feff}').lines().enumerate() {
+        if row.len() > 16384 {
+            return Err(format!("G-code line {} exceeds 16 KiB", n + 1));
+        }
+        let row = if let Some((before, c)) = row.split_once(';') {
+            job.comment(c.trim());
+            before
+        } else {
+            row
+        };
+        let mut line = row.split('*').next().unwrap().trim();
+        let context = |e: String| format!("G-code line {}: {e}", n + 1);
+        while line.starts_with('(') {
+            line = line
+                .split_once(')')
+                .ok_or_else(|| context("unterminated comment".into()))?
+                .1
+                .trim_start();
+        }
+        if line.is_empty() || line == "%" {
+            continue;
+        }
+        let code = words::command(&mut line).map_err(context)?;
+        job.command(&code, line).map_err(context)?;
+    }
+    // A trailing marker with no further deposits is not a print layer.
+    if job.path.layers.len() > 1 && job.path.layers.last().unwrap().z.is_none() {
+        let trailing = job.path.layers.pop().unwrap();
+        let previous = job.path.layers.last_mut().unwrap();
+        previous.count += trailing.count;
+        previous.moves.extend(trailing.moves);
+    }
+    if !job.motion_time.is_finite() {
+        return Err("motion duration out of range".into());
+    }
+    if job.travel_moves + job.extrusion_moves == 0 {
+        return Err("no linear XYZ motion found in G-code".into());
+    }
+    if job.extrusion_moves == 0 {
+        job.incomplete("No deposited segments detected.");
+    }
+    if job.out_of_bed > 0 {
+        job.warn("Extruding moves leave the rectangular build volume.");
+    }
+    Ok(job)
+}
+
+pub(super) fn analyze(
+    data: &[u8],
+    bed: Point,
+    diameter: f64,
+    density: f64,
+    price_kg: f64,
+) -> Result<Value, String> {
+    if ![diameter, density, price_kg].iter().all(|n| n.is_finite())
+        || diameter <= 0.
+        || density <= 0.
+        || price_kg < 0.
+    {
+        return Err(
+            "expected positive filament diameter and density, and non-negative price".into(),
+        );
+    }
+    let job = parse(data, bed, 0)?;
+    let mass = job.filament * std::f64::consts::PI * (diameter / 2.).powi(2) * density / 1000.;
+    let cost = mass * price_kg / 1000.;
+    if !mass.is_finite() || !cost.is_finite() {
+        return Err("material estimate out of range".into());
+    }
+    let bounds = (job.extrusion_moves > 0).then(|| json!({"min":job.low,"max":job.high}));
+    let slicer_time = job.slicer_time.or(job.elapsed_time);
+    Ok(json!({
+        "slicer":job.slicer,"complete":job.complete,"warnings":job.warnings,
+        "layers":job.path.layers.iter().filter(|layer|layer.z.is_some()).count(),
+        "bed_mm":bed,"printed_bounds_mm":bounds,
+        "in_bed":job.out_of_bed==0 && job.extrusion_moves>0 && job.complete,
+        "out_of_bed_moves":job.out_of_bed,
+        "travel_moves":job.travel_moves,"extrusion_moves":job.extrusion_moves,
+        "travel_mm":job.travel,"extrusion_mm":job.extrusion,
+        "filament_mm":job.filament,"retracted_mm":job.retracted,"mass_g":mass,"cost":cost,
+        "time_s":slicer_time.unwrap_or(job.motion_time),"slicer_time_s":slicer_time,
+        "motion_time_s":job.motion_time,"max_nozzle_c":job.nozzle,"max_bed_c":job.bed_temp
+    }))
+}
+
+pub(super) fn preview(data: &[u8], bed: Point) -> Result<String, String> {
+    // Count first, then keep at most the sample budget plus three per layer.
+    // All displayed segments use their own endpoints. No invented joins.
+    let source = parse(data, bed, 0)?;
+    if source.extrusion_moves == 0 {
+        return Err("no deposited toolpath to preview".into());
+    }
+    let segments: usize = source.path.layers.iter().map(|l| l.count).sum();
+    let stride = segments.div_ceil(MAX_SEGMENTS).max(1);
+    let job = parse(data, bed, stride)?;
+    let drawn: usize = job.path.layers.iter().map(|l| l.moves.len()).sum();
+    // Embed only finite numerical measurements, never printer commands,
+    // paths, filenames, free-form comments or user-provided labels.
+    #[derive(Serialize)]
+    struct Viewer {
+        bed: Point,
+        layers: Vec<Layer>,
+        skipped: usize,
+        seconds: f64,
+        filament: f64,
+        warnings: usize,
+    }
+    let data = Viewer {
+        bed,
+        layers: job.path.layers,
+        skipped: segments - drawn,
+        seconds: job
+            .slicer_time
+            .or(job.elapsed_time)
+            .unwrap_or(job.motion_time),
+        filament: job.filament,
+        warnings: job.warnings.len(),
+    };
+    let json = serde_json::to_string(&data).map_err(|e| e.to_string())?;
+    Ok(include_str!("gcode/viewer.html").replace("__FETA_DATA__", &json))
+}

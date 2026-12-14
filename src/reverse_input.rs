@@ -17,7 +17,9 @@ pub fn read(file: &str) -> Result<Vec<u8>, Fault> {
         .extension()
         .and_then(|x| x.to_str())
         .unwrap_or_default();
-    let meshes = if ext.eq_ignore_ascii_case("obj") {
+    let meshes = if ext.eq_ignore_ascii_case("3mf") {
+        feta::printing::three_mf::read(&data)?
+    } else if ext.eq_ignore_ascii_case("obj") {
         obj::parse(&data)?
     } else if ext.eq_ignore_ascii_case("stl") {
         stl::parse(&data)?
@@ -60,4 +62,33 @@ fn unit(v: [f64; 3]) -> Result<V, String> {
         return Err("zero normal or degenerate triangle".into());
     }
     Ok(v.map(|n| (n / len) as f32))
+}
+
+/// STL has no unit or up-axis metadata. Expect slicer coordinates except
+/// when the header identifies Feta's original Y-up exchange writer.
+pub(crate) fn for_print(file: &str, ext: &str) -> Result<Vec<feta::model::Mesh>, Fault> {
+    let data = crate::mechanical_cli::read(file)?;
+    Ok(match ext {
+        "obj" => obj::parse(&data)?,
+        "stl" => {
+            let mut meshes = stl::parse(&data)?;
+            if !data.starts_with(b"Feta binary STL, millimetres, Y up") {
+                for mesh in &mut meshes {
+                    for v in mesh.positions.iter_mut().chain(&mut mesh.normals) {
+                        *v = [v[0], v[2], -v[1]];
+                    }
+                }
+            }
+            meshes
+        }
+        "3mf" => feta::printing::three_mf::read(&data)?,
+        "glb" => {
+            let mut meshes = feta::inspect::import::glb(&data)?.meshes;
+            for mesh in &mut meshes {
+                mesh.color = feta::model::parse_color(None)?;
+            }
+            meshes
+        }
+        _ => return Err("expected a Feta scene, STL, 3MF, GLB, OBJ, STEP or IGES".into()),
+    })
 }

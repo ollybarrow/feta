@@ -21,7 +21,11 @@ const HEADER: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 "#;
 
 pub(super) fn encode(meshes: &[&Mesh]) -> Result<Vec<u8>, String> {
-    let xml = model(meshes)?;
+    grouped(meshes, meshes.len())
+}
+
+pub(super) fn grouped(meshes: &[&Mesh], group_size: usize) -> Result<Vec<u8>, String> {
+    let xml = model(meshes, group_size)?;
     archive::store(
         &[
             ("[Content_Types].xml", TYPES.as_bytes()),
@@ -32,7 +36,10 @@ pub(super) fn encode(meshes: &[&Mesh]) -> Result<Vec<u8>, String> {
     )
 }
 
-fn model(meshes: &[&Mesh]) -> Result<String, String> {
+fn model(meshes: &[&Mesh], group_size: usize) -> Result<String, String> {
+    if group_size == 0 || !meshes.len().is_multiple_of(group_size) {
+        return Err("3MF placement groups must have equal nonzero size".into());
+    }
     let mut xml = String::from(HEADER);
     let mut names = Vec::new();
     for mesh in meshes {
@@ -56,6 +63,8 @@ fn model(meshes: &[&Mesh]) -> Result<String, String> {
     xml.push_str("</basematerials>\n");
 
     let mut id = 2;
+    let mut start = id;
+    let mut items = String::new();
     for (i, (mesh, name)) in meshes.iter().zip(names).enumerate() {
         let mut part = topology::sew(mesh).map_err(|e| format!("part {:?}: {e}", mesh.name))?;
         // Mixed parts need separate objects, since a 3MF object has one type.
@@ -72,26 +81,27 @@ fn model(meshes: &[&Mesh]) -> Result<String, String> {
             xml.push_str("</object>\n");
             id += 1;
         }
-    }
-    let build = if id == 3 {
-        2
-    } else {
-        writeln!(
-            xml,
-            r#"<object id="{id}" name="Feta assembly"><components>"#
-        )
-        .unwrap();
-        for child in 2..id {
-            writeln!(xml, r#"<component objectid="{child}"/>"#).unwrap();
+        if (i + 1) % group_size == 0 {
+            let build = if id == start + 1 {
+                start
+            } else {
+                writeln!(
+                    xml,
+                    r#"<object id="{id}" name="Feta assembly"><components>"#
+                )
+                .unwrap();
+                for child in start..id {
+                    writeln!(xml, r#"<component objectid="{child}"/>"#).unwrap();
+                }
+                xml.push_str("</components></object>\n");
+                id += 1;
+                id - 1
+            };
+            write!(items, r#"<item objectid="{build}"/>"#).unwrap();
+            start = id;
         }
-        xml.push_str("</components></object>\n");
-        id
-    };
-    writeln!(
-        xml,
-        r#"</resources><build><item objectid="{build}"/></build></model>"#
-    )
-    .unwrap();
+    }
+    writeln!(xml, "</resources><build>{items}</build></model>").unwrap();
     Ok(xml)
 }
 
@@ -152,7 +162,7 @@ mod tests {
             color: [1., 1., 1., 0.5],
             ..Mesh::default()
         };
-        let xml = model(&[&solid, &sheet]).unwrap();
+        let xml = model(&[&solid, &sheet], 2).unwrap();
         assert!(xml.contains(
             r##"<base name="A &amp; &quot;B&quot; &lt;é&gt;" displaycolor="#EE7700FF"/>"##
         ));
@@ -165,6 +175,19 @@ mod tests {
         assert_eq!(xml.matches("<component ").count(), 2);
         assert!(xml.contains(r#"<build><item objectid="4"/></build>"#));
         assert_eq!(encode(&[&solid]).unwrap(), encode(&[&solid]).unwrap());
+    }
+
+    #[test]
+    fn plate_build_items_keep_their_own_components() {
+        let solid = block();
+        let objects = [&solid; 4];
+        let xml = model(&objects, 2).unwrap();
+        assert_eq!(xml.matches("<item ").count(), 2);
+        assert_eq!(xml.matches("<component ").count(), 4);
+        assert!(xml.contains(r#"<build><item objectid="4"/><item objectid="7"/></build>"#));
+        let xml = model(&objects, 1).unwrap();
+        assert_eq!(xml.matches("<item ").count(), 4);
+        assert!(!xml.contains("<component "));
     }
 
     #[test]
@@ -186,7 +209,7 @@ mod tests {
             ],
             ..Mesh::default()
         };
-        let xml = model(&[&pair]).unwrap();
+        let xml = model(&[&pair], 1).unwrap();
         assert_eq!(xml.matches("<vertex ").count(), 8);
         assert_eq!(xml.matches("<triangle ").count(), 8);
         assert!(xml.contains(r#"<build><item objectid="2"/></build>"#));

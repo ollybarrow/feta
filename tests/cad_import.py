@@ -1,5 +1,6 @@
 """Optional CAD kernel checks. Run with the Python interpreter that has OCP."""
 
+from collections import Counter
 import json
 from pathlib import Path
 import runpy
@@ -64,6 +65,20 @@ class ImportTests(unittest.TestCase):
         builder.Add(compound, block.Shape().Moved(TopLoc_Location(transform)))
         parts = self.read([compound])
         self.assertEqual(sorted(s["center"] for s in parts), [[.005, .01, .015], [.205, .31, .415]])
+
+    def test_iges_trimmed_curves_share_mesh_edges_for_printing(self):
+        block = BRepPrimAPI_MakeBox(25., 16., 5.).Shape()
+        axis = gp_Ax2(gp_Pnt(12., 8., -1.), gp_Dir(0., 0., 1.))
+        bore = BRepPrimAPI_MakeCylinder(axis, 4., 7.).Shape()
+        [mesh] = self.read([BRepAlgoAPI_Cut(block, bore).Shape()], iges=True)
+        edges = Counter()
+        for i in range(0, len(mesh["indices"]), 3):
+            a, b, c = (tuple(mesh["positions"][j]) for j in mesh["indices"][i:i + 3])
+            edges.update([(a, b), (b, c), (c, a)])
+        self.assertGreater(len(edges), 36)
+        for (a, b), count in edges.items():
+            self.assertEqual(count, 1)
+            self.assertEqual(edges[b, a], 1)
 
     def test_iges_sphere_omits_degenerate_pole_triangles(self):
         ball = BRepPrimAPI_MakeSphere(gp_Pnt(10., 20., 30.), 20.)

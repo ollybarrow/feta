@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Feta · Layer preview</title>
+<style>
+:root {--ink:#192e37;--accent:#ce4b22;--muted:#526772;--rule:#dbe2e4;--pale:#f1f5f6;--paper:#fff}
+* {box-sizing:border-box}
+body {margin:0; background:var(--pale); color:var(--ink);font:14px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,.row,.tools,.transport,.step,.stats,.part,dt,dd {display:flex;align-items:center;gap:10px}
+header {padding:0 28px;height:68px;border-bottom:1px solid var(--rule);background:white}
+header strong {font-size:23px;letter-spacing:-1px;font-weight:780}
+h1 {font-size:17px;letter-spacing:-.4px;font-weight:600;padding-left:21px;margin:0 0 0 11px;border-left:1px solid var(--rule)}
+h2 {font-size:14px;letter-spacing:-.15px;margin:0;font-weight:650}
+.profile {margin-left:auto;max-width:42%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:570}
+#process {font:bold 12px ui-monospace,monospace;background:#e5edef;padding:5px 9px;border-radius:5px}
+main {display:grid;grid-template-columns:minmax(0,1fr) 318px;height:calc(100dvh - 68px);min-height:590px}
+main>section {display:grid;grid-template-rows:1fr auto;min-width:0}
+.viewport {min-height:320px;position:relative;background:#eaf0f2;overflow:hidden}
+canvas {width:100%;height:100%;position:absolute;display:block;cursor:grab;touch-action:none}
+canvas:active {cursor:grabbing}
+.tools {position:absolute;top:16px;left:20px;right:20px;justify-content:space-between;pointer-events:none}
+.tools span {font-size:12px;color:var(--muted);font-weight:620}
+.tools div {pointer-events:auto;display:flex;border:1px solid #cedadd;background:white;border-radius:8px;overflow:hidden;box-shadow:0 2px 4px #153a4810}
+button,input,select {font:inherit;color:inherit}
+button,select {cursor:pointer}
+button {border:0;background:none;display:inline-flex;align-items:center;justify-content:center;font-weight:550;border-radius:6px;padding:7px 11px}
+button:hover {background:#e6edef}
+button:disabled {opacity:.42;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible {outline:2px solid #ba3a15;outline-offset:-2px}
+.tools button {font-size:12px;min-width:36px;min-height:34px;border-radius:0}
+.tools button+button {border-left:1px solid var(--rule)}
+.tools button[aria-pressed=true] {background:#e2eaec}
+#status {position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#253a43ef;color:white;border-radius:5px;padding:6px 12px;font-size:12px;text-align:center;pointer-events:none}
+#status:empty,[hidden] {display:none!important}
+#orbit {visibility:hidden}
+.orbiting #orbit {visibility:visible}
+.orbiting #plate,.orbiting .part small {visibility:hidden}
+.orbiting .part.off {color:inherit}
+.orbiting .part.off i {opacity:1}
+#orbitControls label {font-weight:600;display:flex;gap:6px;align-items:center}
+#overhang {accent-color:#d43122}
+#orbitControls .muted {font-size:13px}
+#reset {background:#e8eef1}
+@media(max-width:380px) { .tools {gap:4px} .tools button {min-width:28px!important;padding:4px!important} }
+.controls {background:var(--paper);border-top:1px solid var(--rule);padding:18px 26px 20px;display:grid;gap:15px}
+.row {justify-content:space-between}
+.step label {font-size:14px;font-weight:640}
+#number {width:78px;padding:4px 5px 4px 8px;border:1px solid #c8d6da;border-radius:5px;font-weight:650}
+.muted,dt,small {color:var(--muted)}
+#height {font:600 15px ui-monospace,monospace}
+.transport {gap:5px}
+.transport button {height:36px;width:36px;padding:5px}
+svg {flex-shrink:0;display:block}
+#play {border-radius:50%;width:40px;height:40px;color:white;background:var(--accent)}
+#play:hover {background:#ae3d19}
+#slider {flex:1;min-width:24px;height:28px;accent-color:var(--accent);margin:0 15px;cursor:pointer}
+#speed {font-size:12px;border:1px solid var(--rule);background:white;padding:7px;border-radius:6px}
+aside {border-left:1px solid var(--rule);background:white;display:flex;flex-direction:column;overflow:auto}
+aside section {border-bottom:1px solid var(--rule);padding:20px 22px}
+.stats {margin-top:13px;gap:8px;justify-content:space-between}
+.stats span {display:block;color:var(--muted);font-size:12px;margin-bottom:3px}
+.stats b {font-weight:630;font-size:17px;letter-spacing:-.4px}
+dl {display:grid;grid-template-columns:auto auto;gap:9px;margin:14px 0 0;font-size:13px}
+dd {margin:0;font-weight:550;text-align:right;justify-content:end;overflow-wrap:anywhere}
+#parts {margin-top:8px;overflow:auto;min-height:42px}
+.legend {flex:1;min-height:129px;display:flex;flex-direction:column;padding-bottom:12px}
+.legend button {font-size:12px;text-decoration:underline;color:var(--muted);padding:5px 0}
+.part {cursor:pointer;min-height:33px;gap:9px;font-size:13px}
+.part input {accent-color:#213e47;cursor:pointer}
+.part span {flex:1;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.part i {width:13px;height:13px;border-radius:4px;box-shadow:inset 0 0 0 1px #1c303744}
+.part.off {color:var(--muted)}
+.part.off i {opacity:.35}
+.part small {font-size:11px}
+.note {padding:16px 22px 19px;margin:0;font-size:12px;color:var(--muted);line-height:1.55}
+.note strong {color:var(--ink)}
+@media (max-width:850px) {
+  main {grid-template-columns:minmax(0,1fr) 266px}
+  .tools {left:12px;right:12px}
+  aside section,.controls,.note {padding:14px}
+  .stats b {font-size:15px}
+  .stats {gap:4px}
+  .step {gap:5px}
+  #number {width:63px}
+}
+@media (max-width:700px) {
+  header {padding:0 14px;height:56px;gap:6px}
+  header strong {font-size:19px}
+  h1 {font-size:14px;padding-left:10px;margin-left:5px}
+  main {display:block;height:auto}
+  .profile {max-width:22%;font-size:12px}
+  .viewport {height:54dvh;min-height:320px}
+  .controls {gap:9px}
+  aside {border-top:1px solid var(--rule);border-left:0}
+  #slider {margin:0 6px}
+  .transport {gap:1px}
+  #height {font-size:13px}
+  .stats {justify-content:start;gap:10vw}
+  .stats b {font-size:18px}
+  #parts {max-height:220px}
+  .tools button {padding:4px 8px}
+}
+</style>
+</head>
+<body>
+<header>
+  <svg width="29" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="#ce4b22" d="m16 1 15 8-15 8L1 9z"/><path fill="#192e37" d="m1 13 15 8 15-8v4l-15 8L1 17zm0 7 15 8 15-8v4l-15 8L1 24z"/></svg>
+  <strong>Feta</strong><h1>Layer preview</h1>
+  <span class="profile" id="material"></span><span id="process"></span>
+</header>
+<main>
+  <section aria-label="Cross-section">
+    <div class="viewport">
+      <canvas id="plate" tabindex="0" aria-label="XY build plate viewed from above. Drag to pan or use the zoom buttons."></canvas>
+      <canvas id="orbit" tabindex="0" aria-label="3D print plate. Drag or use arrow keys to orbit."></canvas>
+      <div class="tools">
+        <div><button id="layersMode" aria-pressed="true">Layers</button><button id="orbitMode" aria-pressed="false">3D</button></div>
+        <div>
+          <button id="bed" aria-pressed="true">Fit plate</button><button id="model" aria-pressed="false">Fit model</button>
+          <button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button>
+        </div>
+      </div>
+      <div id="status" role="status">Loading geometry…</div>
+    </div>
+    <div class="controls" id="orbitControls" hidden>
+      <div class="row">
+        <label><input type="checkbox" id="overhang"><span id="threshold"></span></label>
+        <button id="reset">Reset view</button>
+      </div>
+      <div class="muted">Drag to orbit. Scroll to zoom. Tilt below the plate to inspect red overhangs.</div>
+    </div>
+    <div class="controls" id="layerControls">
+      <div class="row">
+        <div class="step">
+          <label for="number">Layer</label><input id="number" min="1" type="number" value="1">
+          <span class="muted">of <span id="total"></span></span>
+        </div>
+        <output id="height" for="slider"></output>
+      </div>
+      <div class="transport">
+        <button id="back" aria-label="Previous layer"><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><path d="M3 3h2v14H3zM17 3v14L6 10z"/></svg></button>
+        <button id="play" aria-label="Play">
+          <svg width="19" height="19" viewBox="0 0 20 20" fill="currentColor"><path id="playIcon" d="M5 2L18 10 5 18Z"/></svg>
+        </button>
+        <button id="next" aria-label="Next layer"><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><path d="M15 3h2v14h-2zM3 3v14l11-7z"/></svg></button>
+        <input type="range" id="slider" min="1" value="1" step="1" aria-label="Layer">
+        <select id="speed" aria-label="Layers per second">
+          <option value="2">2 / s</option><option value="8" selected>8 / s</option><option value="20">20 / s</option>
+        </select>
+      </div>
+    </div>
+  </section>
+  <aside>
+    <section>
+      <div class="row"><h2>Model size</h2><small>mm</small></div>
+      <div class="stats" id="size"></div>
+    </section>
+    <section>
+      <h2>Print settings</h2>
+      <dl id="settings"></dl>
+    </section>
+    <section class="legend">
+      <div class="row">
+        <h2>Parts <span id="count" class="muted"></span></h2>
+        <button id="toggle">Hide all</button>
+      </div>
+      <div id="parts"></div>
+    </section>
+    <p class="note"><strong>Geometry only.</strong> Sections sample the midpoint of each layer. <span id="advice"></span></p>
+  </aside>
+</main>
+<noscript>Enable JavaScript to inspect this model offline.</noscript>
+<!--MODEL-->
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const cfg = JSON.parse(el('config').textContent);
+const {bed, parts, summary} = cfg;
+const {min, max} = summary.bounds_mm;
+const {size_mm: size, layers, layer_mm: step} = summary;
+const fmt = (x, places=3) => Number(x.toFixed(places)).toString();
+const canvas = el('plate'), ctx = canvas.getContext('2d');
+let layer = 1, playing = false, timer, orbiting=false, renderer;
+
+// Decode once in fixed-size chunks. Use local views over one backing store.
+function unpack() {
+  const text = el('mesh').textContent;
+  const bytes = new Uint8Array(text.length / 4 * 3 - (text.endsWith('==') ? 2 : text.endsWith('=') ? 1 : 0));
+  for (let i = 0; i < text.length; i += 1048576) {
+    const block = atob(text.slice(i,i+1048576));
+    for (let j=0; j<block.length; j++) bytes[i/4*3+j] = block.charCodeAt(j);
+  }
+  el('mesh').remove();
+  if (new Uint8Array(new Uint32Array([1]).buffer)[0] !== 1) {
+    const view = new DataView(bytes.buffer);
+    for (let i=0; i<bytes.length; i+=4) view.setUint32(i,view.getUint32(i,true),false);
+  }
+  let offset = 0;
+  for (const p of parts) {
+    p.xyz = new Float32Array(bytes.buffer,offset,p.vertices*3);
+    offset += p.xyz.byteLength;
+    p.faces = new Uint32Array(bytes.buffer,offset,p.indices);
+    offset += p.faces.byteLength;
+  }
+}
+
+// Use a half-open plane convention at vertices. Always interpolate an
+// intersected edge from low to high so neighbouring faces agree exactly.
+function section(p, z) {
+  if (p.lo>z || p.hi<=z) return null;
+  const v=p.xyz, f=p.faces, raw=new Path2D();
+  let links=new Map(), segments=0;
+  function point(i,j) {
+    if (v[i+2]>z) [i,j]=[j,i];
+    const t=(z-v[i+2])/(v[j+2]-v[i+2]);
+    return [v[i]+t*(v[j]-v[i]),v[i+1]+t*(v[j+1]-v[i+1])];
+  }
+  function link(xy) {
+    const key = xy.join(',');
+    let n=links.get(key);
+    if (!n) { n={xy,adj:[]}; links.set(key,n); }
+    return n;
+  }
+  for (let i=0; i<f.length; i+=3) {
+    const a=f[i]*3,b=f[i+1]*3,c=f[i+2]*3;
+    const side=(v[a+2]>z)|((v[b+2]>z)<<1)|((v[c+2]>z)<<2);
+    if (side===0 || side===7) continue;
+    let u,w;
+    if (side===1 || side===6) { u=point(a,b); w=point(a,c); }
+    else if (side===2 || side===5) { u=point(b,a); w=point(b,c); }
+    else { u=point(c,a); w=point(c,b); }
+    if (u[0]===w[0] && u[1]===w[1]) continue;
+    raw.moveTo(...u); raw.lineTo(...w);
+    // Avoid unbounded graph construction on very dense planes. All segments
+    // remain visible even when filling is skipped.
+    if (++segments>60000) links=null;
+    if (links) {
+      const x=link(u),y=link(w);
+      x.adj.push(y); y.adj.push(x);
+    }
+  }
+  if (!segments) return null;
+  if (!links) return {path:raw,note:'Dense section'};
+  for (const n of links.values()) {
+    if (n.adj.length!==2) return {path:raw,note:'Open or branching section'};
+  }
+  const path=new Path2D();
+  for (const start of links.values()) {
+    if (start.seen) continue;
+    let prev=null,cur=start;
+    path.moveTo(...start.xy);
+    do {
+      cur.seen=true;
+      const next=cur.adj[0]===prev ? cur.adj[1] : cur.adj[0];
+      prev=cur; cur=next;
+      path.lineTo(...cur.xy);
+    } while (cur!==start);
+    path.closePath();
+  }
+  return {path};
+}
+
+// All camera coordinates use bed mm. Zoom and pan redraw cached contours.
+let width, height, scale, center, mode, drag;
+const sx = x => (x-center[0])*scale+width/2;
+const sy = y => height/2+14-(y-center[1])*scale;
+function fit(kind) {
+  if (orbiting) return renderer.fit(kind);
+  mode=kind;
+  const model=kind==='model';
+  center=model ? [(min[0]+max[0])/2,(min[1]+max[1])/2] : [bed[0]/2,bed[1]/2];
+  const [w,h]=model ? size : bed;
+  scale=Math.min((width-88)/Math.max(w,.01),(height-110)/Math.max(h,.01));
+  if (model) scale*=.83;
+  draw();
+}
+function draw() {
+  if (orbiting) return renderer.draw();
+  const ratio=canvas.width/width;
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  ctx.clearRect(0,0,width,height);
+  el('bed').setAttribute('aria-pressed',mode==='bed');
+  el('model').setAttribute('aria-pressed',mode==='model');
+  const x0=sx(0),y0=sy(bed[1]),x1=sx(bed[0]),y1=sy(0);
+  ctx.fillStyle='#fdfefe';
+  ctx.fillRect(x0,y0,x1-x0,y1-y0);
+  ctx.lineWidth=1;
+  ctx.strokeStyle='#879ca6';
+  ctx.strokeRect(x0,y0,x1-x0,y1-y0);
+
+  // Adaptive grid. Restrict the loops to visible coordinates at high zoom.
+  const target=64/scale;
+  const power=Math.pow(10,Math.floor(Math.log10(target)));
+  const major=[1,2,5,10].find(x=>x*power>=target)*power;
+  const grid=major/5;
+  const left=Math.max(0,center[0]-width/2/scale),bottom=Math.max(0,center[1]-(height/2-14)/scale);
+  const right=Math.min(bed[0],left+width/scale),top=Math.min(bed[1],bottom+height/scale);
+  ctx.font='11px ui-monospace,monospace';
+  ctx.fillStyle='#526772';
+  ctx.lineWidth=1;
+  for (let axis=0;axis<2;axis++) {
+    const vertical=axis===0;
+    ctx.textAlign=vertical?'center':'right';
+    const start=vertical?left:bottom, end=vertical?right:top;
+    for (let i=Math.ceil(start/grid);i*grid<=end;i++) {
+      const value=i*grid,x=sx(value),y=sy(value);
+      if (i && value<bed[axis]) {
+        ctx.beginPath();
+        ctx.strokeStyle=i%5?'#ecf0f2':'#d7e0e4';
+        if (vertical) {ctx.moveTo(x,y0);ctx.lineTo(x,y1);}
+        else {ctx.moveTo(x0,y);ctx.lineTo(x1,y);}
+        ctx.stroke();
+      }
+      if (i%5===0) {
+        if (vertical && x>20 && x<width-20) ctx.fillText(fmt(value,5),x,Math.min(y1+18,height-12));
+        if (!vertical && y>55 && y<height-24) ctx.fillText(fmt(value,5),Math.max(x0-7,32),y+4);
+      }
+    }
+  }
+  if (x0>0 && y1<height && x0<width && y1>0) {
+    ctx.font='bold 11px system-ui,sans-serif';ctx.textAlign='center';
+    ctx.lineWidth=2;
+    for (const [dx,dy,c,label] of [[30,0,'#c54724','X'],[0,-30,'#007e74','Y']]) {
+      ctx.beginPath();ctx.strokeStyle=c;ctx.fillStyle=c;
+      ctx.moveTo(x0,y1);ctx.lineTo(x0+dx,y1+dy);ctx.stroke();
+      ctx.fillText(label,x0+dx*1.3,y1+dy*1.3+4);
+    }
+  }
+
+  ctx.save();
+  ctx.translate(sx(0),sy(0));ctx.scale(scale,-scale);
+  ctx.lineJoin='round';ctx.lineCap='round';
+  const notices=new Set();
+  let visible=0;
+  for (const p of parts) {
+    if (!p.check.checked || !p.slice) continue;
+    visible++;
+    const {path,note}=p.slice;
+    if (note) notices.add(note);
+    else {
+      ctx.fillStyle=p.color;ctx.globalAlpha=.84;
+      ctx.fill(path,'evenodd');ctx.globalAlpha=1;
+    }
+    ctx.strokeStyle=note?'#b7461f':'#192f38';
+    ctx.lineWidth=(note?2:1.5)/scale;
+    ctx.stroke(path);
+  }
+  ctx.restore();
+  el('status').textContent=max[2]===0 ? 'No section at zero build height' : visible ? (notices.size ? [...notices].join(' · ')+' shown as lines':'')
+    : parts.some(p=>p.check.checked) ? 'No visible parts at this height' : 'All parts hidden';
+}
+
+function resize() {
+  width=Math.max(canvas.clientWidth,120);height=Math.max(canvas.clientHeight,140);
+  const ratio=Math.min(devicePixelRatio||1,2);
+  canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
+  if (mode || !center) fit(mode||'bed'); else draw();
+}
+function zoom(amount, x=width/2, y=height/2+14) {
+  if (orbiting) return renderer.zoom(amount);
+  const base=Math.min((width-88)/bed[0],(height-110)/bed[1]);
+  const next=Math.max(base*.5,Math.min(scale*amount,Math.max(base*100,200)));
+  center[0]+=(x-width/2)*(1/scale-1/next);
+  center[1]-=(y-height/2-14)*(1/scale-1/next);
+  mode=null;scale=next;draw();
+}
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();zoom(e.deltaY<0?1.18:1/1.18,e.offsetX,e.offsetY);
+},{passive:false});
+canvas.onpointerdown=e=>{
+  canvas.setPointerCapture(e.pointerId);
+  drag={x:e.clientX,y:e.clientY,origin:[...center]};
+};
+canvas.onpointermove=e=>{
+  if (!drag) return;
+  mode=null;
+  center=[drag.origin[0]-(e.clientX-drag.x)/scale,drag.origin[1]+(e.clientY-drag.y)/scale];
+  draw();
+};
+canvas.onlostpointercapture=()=>{drag=null};
+el('out').onclick=()=>zoom(1/1.4);
+el('in').onclick=()=>zoom(1.4);
+el('bed').onclick=()=>fit('bed');
+el('model').onclick=()=>fit('model');
+
+function show(n) {
+  layer=Math.max(1,Math.min(layers,Math.round(n)||1));
+  const z=((layer-1)*step+Math.min(max[2],layer*step))/2;
+  el('height').textContent='Z '+fmt(z,5)+' mm';
+  el('number').value=el('slider').value=layer;
+  el('back').disabled=layer===1;
+  el('next').disabled=layer===layers;
+  for (const p of parts) {
+    p.slice=section(p,z);
+    p.row.classList.toggle('off',!p.slice);
+    p.info.textContent=p.slice ? (p.slice.note ? 'Lines':'In section') : '';
+  }
+  draw();
+}
+function play(state) {
+  playing=state;
+  clearInterval(timer);
+  el('play').setAttribute('aria-label',state?'Pause':'Play');
+  el('playIcon').setAttribute('d',state?'M4 3H8V17H4ZM12 3H16V17H12Z':'M5 2L18 10 5 18Z');
+  if (state) {
+    if (layer===layers) show(1);
+    timer=setInterval(()=>{
+      show(layer+1);
+      if (layer===layers) play(false);
+    },1000/Number(el('speed').value));
+  }
+}
+function seek(value) { play(false);show(value); }
+el('number').max=el('slider').max=layers;
+el('slider').disabled=el('play').disabled=layers===1;
+el('slider').oninput=e=>seek(Number(e.target.value));
+el('number').onchange=e=>seek(Number(e.target.value));
+el('play').onclick=()=>play(!playing);
+el('speed').onchange=()=>play(playing);
+el('back').onclick=()=>seek(layer-1);
+el('next').onclick=()=>seek(layer+1);
+canvas.onkeydown=e=>{
+  if (e.key==='ArrowLeft') seek(layer-1);
+  else if (e.key==='ArrowRight') seek(layer+1);
+  else if (e.key===' ' && layers>1) play(!playing);
+  else return;
+  e.preventDefault();
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden) play(false)});
+
+function add(parent,tag,text) {
+  const item=document.createElement(tag);
+  if (text!==undefined) item.textContent=text;
+  parent.append(item);
+  return item;
+}
+function settings(label,value) {
+  add(el('settings'),'dt',label);
+  add(el('settings'),'dd',value);
+}
+function toggleText() {
+  el('toggle').textContent=parts.every(p=>p.check.checked)?'Hide all':'Show all';
+}
+function init() {
+  unpack();
+  el('total').textContent=layers.toLocaleString();
+  el('count').textContent='('+parts.length+')';
+  el('material').textContent=cfg.material.toUpperCase();
+  const resin=cfg.process==='resin';
+  el('process').textContent=resin?'MSLA':'FDM';
+  size.forEach((n,i)=>{
+    const cell=add(el('size'),'div');
+    add(cell,'span','XYZ'[i]);
+    add(cell,'b',fmt(n));
+  });
+  settings('Plate',fmt(bed[0])+' × '+fmt(bed[1])+' mm');
+  settings('Layer height',fmt(step,5)+' mm');
+  if (resin) {
+    settings('Exposure',fmt(cfg.exposure)+' s');
+    settings('Initial exposure',fmt(cfg.initialExposure)+' s');
+  } else {
+    settings('Nozzle',fmt(cfg.nozzle)+' mm');
+    settings('Infill',fmt(cfg.infill)+'%');
+  }
+  settings('Supports',cfg.supports==='bed'?'Plate only':cfg.supports[0].toUpperCase()+cfg.supports.slice(1));
+  el('advice').textContent=resin
+    ? 'Check supports, islands and exposure masks in your resin slicer.'
+    : 'Check supports, infill and extrusion paths in your slicer.';
+  for (const p of parts) {
+    p.row=add(el('parts'),'label');p.row.className='part';
+    p.check=add(p.row,'input');p.check.type='checkbox';p.check.checked=true;
+    p.check.onchange=()=>{toggleText();draw()};
+    add(p.row,'i').style.backgroundColor=p.color;
+    add(p.row,'span',p.name).title=p.name;
+    p.info=add(p.row,'small');
+  }
+  el('toggle').onclick=()=>{
+    const value=parts.some(p=>!p.check.checked);
+    for (const p of parts) p.check.checked=value;
+    toggleText();draw();
+  };
+  mode=Math.max(size[0]/bed[0],size[1]/bed[1])<.35?'model':'bed';
+  resize();show(1);
+  new ResizeObserver(resize).observe(canvas);
+}
+// The 3D viewer shares the original vertex/index arrays with the section
+// viewer and allocates GPU buffers only when the user selects it.
+const orbit=el('orbit');
+function createRenderer() {
+  const gl=orbit.getContext('webgl2',{alpha:false,antialias:true});
+  if (!gl) throw Error('WebGL 2 unavailable');
+  const program=gl.createProgram();
+  function shader(type,source) {
+    const s=gl.createShader(type);
+    gl.shaderSource(s,source);gl.compileShader(s);
+    if (!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
+    gl.attachShader(program,s);gl.deleteShader(s);
+  }
+  shader(gl.VERTEX_SHADER,`#version 300 es
+    layout(location=0) in vec3 position;
+    uniform vec3 origin,right,up,eye,scale;
+    out vec3 world;
+    void main() {
+      world=position;
+      vec3 p=position-origin;
+      gl_Position=vec4(vec3(dot(p,right),dot(p,up),-dot(p,eye))*scale,1.);
+    }`);
+  shader(gl.FRAGMENT_SHADER,`#version 300 es
+    precision highp float;
+    in vec3 world;
+    uniform vec3 color;
+    uniform vec2 bed;
+    uniform float threshold;
+    uniform bool plate;
+    out vec4 pixel;
+    void main() {
+      if (plate) {
+        vec2 d=max(fwidth(world.xy),vec2(0.0001));
+        vec2 cells=abs(fract(world.xy/10.+0.5)-0.5)*10./d;
+        float grid=1.-smoothstep(0.,1.,min(cells.x,cells.y));
+        vec2 margin=min(world.xy,bed-world.xy)/d;
+        float frame=1.-smoothstep(0.5,2.,min(margin.x,margin.y));
+        pixel=vec4(vec3(0.986,0.993,0.997)-0.12*grid-0.36*frame,1.);
+      } else {
+        vec3 n=normalize(cross(dFdx(world),dFdy(world)));
+        if (!gl_FrontFacing) n=-n;
+        float light=0.60+0.28*max(dot(n,normalize(vec3(-0.4,-0.6,0.9))),0.)
+                    +0.18*max(n.z,0.)+0.08*max(n.x,0.);
+        bool warning=world.z>0.0001 && n.z < -threshold;
+        pixel=vec4(warning ? vec3(0.92,0.12,0.07) : color*light+0.025,1.);
+      }
+    }`);
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const u={};
+  for (const name of ['origin','right','up','eye','scale','color','bed','threshold','plate'])
+    u[name]=gl.getUniformLocation(program,name);
+  function mesh(xyz,indices) {
+    const vao=gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER,xyz,gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
+    return vao;
+  }
+  const [w,h]=bed;
+  const plate=mesh(new Float32Array([0,0,0,w,0,0,w,h,0,0,h,0]),new Uint32Array([0,1,2,0,2,3]));
+  for (const p of parts) {
+    p.vao=mesh(p.xyz,p.faces);
+    p.rgb=p.color.slice(1).match(/../g).map(c=>parseInt(c,16)/255);
+  }
+  if (gl.getError()!==gl.NO_ERROR) throw Error('3D memory unavailable');
+  gl.clearColor(234/255,240/255,242/255,1);
+  gl.uniform2f(u.bed,w,h);
+  let yaw=.53,pitch=.64,multiplier=1,target='bed',start,frame;
+  function paint() {
+    frame=null;
+    if (!orbiting) return;
+    if (orbit.width!==canvas.width || orbit.height!==canvas.height) {
+      orbit.width=canvas.width;orbit.height=canvas.height;
+    }
+    gl.viewport(0,0,orbit.width,orbit.height);
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    const [a,b,c,d]=[Math.cos(yaw),Math.sin(yaw),Math.cos(pitch),Math.sin(pitch)];
+    const model=target==='model';
+    const [x,y,z]=model?size:[w,h,max[2]];
+    const span=Math.max(.001,Math.abs(a)*x+Math.abs(b)*y);
+    const rise=Math.max(.001,Math.abs(b*d)*x+Math.abs(a*d)*y+c*z);
+    const k=multiplier*Math.min((width-48)/span,(height-115)/rise)*1.8;
+    gl.uniform3f(u.scale,k/width,k/height,.9/Math.hypot(...bed));
+    gl.uniform3f(u.right,a,b,0);gl.uniform3f(u.up,-b*d,a*d,c);gl.uniform3f(u.eye,b*c,-a*c,d);
+    gl.uniform3fv(u.origin,model?min.map((n,i)=>(n+max[i])/2):[w/2,h/2,z/2]);
+    gl.uniform1f(u.threshold,el('overhang').checked?Math.sin(cfg.overhang*Math.PI/180):2);
+    gl.disable(gl.DEPTH_TEST);
+    gl.uniform1i(u.plate,1);
+    gl.bindVertexArray(plate);gl.drawElements(gl.TRIANGLES,6,gl.UNSIGNED_INT,0);
+    gl.enable(gl.DEPTH_TEST);
+    gl.uniform1i(u.plate,0);
+    for (const p of parts) if (p.check.checked) {
+      gl.uniform3fv(u.color,p.rgb);gl.bindVertexArray(p.vao);
+      gl.drawElements(gl.TRIANGLES,p.faces.length,gl.UNSIGNED_INT,0);
+    }
+    el('status').textContent=parts.some(p=>p.check.checked)?'':'All parts hidden';
+    for (const id of ['bed','model']) el(id).setAttribute('aria-pressed',target===id && multiplier===1);
+  }
+  function draw() {if (!frame) frame=requestAnimationFrame(paint);}
+  function turn(x,y) {yaw=x;pitch=Math.max(-1.56,Math.min(1.56,y));draw();}
+  orbit.onpointerdown=e=>{
+    orbit.setPointerCapture(e.pointerId);
+    start={x:e.clientX,y:e.clientY,yaw,pitch};
+  };
+  orbit.onlostpointercapture=()=>{start=null};
+  orbit.onpointermove=e=>{
+    if (start) turn(start.yaw-(e.clientX-start.x)*.009,start.pitch+(e.clientY-start.y)*.009);
+  };
+  orbit.onkeydown=e=>{
+    if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return;
+    e.preventDefault();
+    turn(yaw+.12*((e.key==='ArrowLeft')-(e.key==='ArrowRight')),
+      pitch+.12*((e.key==='ArrowUp')-(e.key==='ArrowDown')));
+  };
+  orbit.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.18:1/1.18)};
+  el('reset').onclick=()=>{target='bed';multiplier=1;turn(.53,.64)};
+  el('overhang').onchange=draw;
+  return {
+    draw,
+    fit(kind) {target=kind;multiplier=1;draw();},
+    zoom(amount) {multiplier=Math.min(30,Math.max(.25,multiplier*amount));draw();}
+  };
+}
+function set3d(active) {
+  play(false);
+  orbiting=active;
+  document.body.classList.toggle('orbiting',active);
+  el('orbitControls').hidden=!active;el('layerControls').hidden=active;
+  el('layersMode').setAttribute('aria-pressed',!active);
+  el('orbitMode').setAttribute('aria-pressed',active);
+  draw();
+}
+function unavailable() {
+  set3d(false);
+  el('orbitMode').disabled=true;
+  el('orbitMode').title='3D requires WebGL 2';
+  el('status').textContent='3D unavailable. Layer preview remains available.';
+}
+el('threshold').textContent='Overhangs above '+fmt(cfg.overhang)+'°';
+el('layersMode').onclick=()=>set3d(false);
+el('orbitMode').onclick=()=>{
+  try {
+    if (!renderer) renderer=createRenderer();
+    set3d(true);
+  } catch { unavailable(); }
+};
+orbit.addEventListener('webglcontextlost',unavailable);
+
+init();
+</script>
+</body>
+</html>

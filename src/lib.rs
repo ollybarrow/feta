@@ -14,6 +14,7 @@ pub mod operations;
 pub mod optimize;
 pub mod params;
 pub mod preview;
+pub mod printing;
 pub mod project;
 pub mod protocol;
 pub mod reverse;

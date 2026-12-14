@@ -96,6 +96,25 @@ pub(super) fn descriptors() -> Vec<Value> {
             "ifRevision":revision}),
             &["dir","formats"],
         ),
+        tool(
+            "print",
+            "Estimate a 3D print on a session copy. Supply a new server directory for a positioned plate, layer preview, reports and slicer settings. Never starts a slicer or controls a printer.",
+            json!({"dir":{"type":"string","minLength":1},"ifRevision":revision,
+                "settings":{"type":"object","description":"Optional printer profile fields from docs/printing.md. Units are mm.",
+                "properties":{
+                   "preset":{"enum":["standard","draft","fine","strong","resin"]},
+                   "material":{"enum":["pla","petg","abs","asa","nylon","tpu","resin"]},
+                   "bed_mm":{"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3},
+                   "parts":{"type":"array","items":{"type":"string"}},
+                   "orientation":{"enum":["auto","keep","+x","-x","+y","-y","+z","-z"]},
+                   "copies":{"type":"integer","minimum":1,"maximum":512},"scale":{"type":"number"},
+                   "layer_mm":{"type":"number"},"nozzle_mm":{"type":"number"},
+                   "infill_percent":{"type":"number","minimum":0,"maximum":100},
+                   "supports":{"enum":["none","bed","everywhere"]},
+                   "separate":{"type":"boolean"},"repair":{"type":"boolean"}
+                }}
+            }), &[],
+        ),
         history_tool(&revision),
         plans::parametric(&revision),
         plans::animate(&revision),

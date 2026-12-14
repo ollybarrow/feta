@@ -95,6 +95,7 @@ fn mcp_tool_lifecycle() {
             "preview",
             "export",
             "batch",
+            "print",
             "history",
             "parametric",
             "animate",

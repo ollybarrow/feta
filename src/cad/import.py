@@ -12,6 +12,7 @@ from OCP.Bnd import Bnd_Box
 from OCP.BRep import BRep_Tool
 from OCP.BRepAdaptor import BRepAdaptor_Surface
 from OCP.BRepBndLib import BRepBndLib
+from OCP.BRepBuilderAPI import BRepBuilderAPI_Sewing
 from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepGProp import BRepGProp
 from OCP.BRepLib import BRepLib_ToolTriangulatedShape
@@ -23,7 +24,7 @@ from OCP.IGESControl import IGESControl_Reader
 from OCP.IGESGeom import IGESGeom_BSplineSurface
 from OCP.STEPControl import STEPControl_Reader
 from OCP.StepBasic import StepBasic_ProductDefinition
-from OCP.TopAbs import TopAbs_COMPOUND, TopAbs_COMPSOLID, TopAbs_FACE, TopAbs_REVERSED, TopAbs_SOLID
+from OCP.TopAbs import TopAbs_COMPOUND, TopAbs_COMPSOLID, TopAbs_FACE, TopAbs_REVERSED, TopAbs_SHELL, TopAbs_SOLID
 from OCP.TopExp import TopExp_Explorer
 from OCP.TopLoc import TopLoc_Location
 from OCP.TopoDS import TopoDS, TopoDS_Iterator
@@ -56,6 +57,32 @@ def components(shape, depth=0):
                 yield from components(child, depth + 1)
             return
     yield shape
+
+
+def sew_iges_body(shape):
+    # Trimmed IGES faces can describe one body without shared edge topology.
+    # Mesh shared curves once to avoid cracks from independent sampling.
+    if shape.ShapeType() != TopAbs_COMPOUND:
+        return shape
+    count = 0
+    for _ in faces(shape):
+        count += 1
+        if count > 2048:
+            return shape
+    if count < 2:
+        return shape
+    sewing = BRepBuilderAPI_Sewing(0.00001)  # millimetres
+    sewing.Add(shape)
+    sewing.Perform()
+    shell = sewing.SewedShape()
+    # Only use a single closed shell that retained every input face. Leave
+    # sheets, assemblies and ambiguous joins in their original form.
+    if (not shell.IsNull() and shell.ShapeType() == TopAbs_SHELL
+            and not sewing.NbFreeEdges() and not sewing.NbMultipleEdges()
+            and not sewing.NbDeletedFaces() and sum(1 for _ in faces(shell)) == count
+            and BRepCheck_Analyzer(shell).IsValid()):
+        return shell
+    return shape
 
 
 def face_normal(a, b, c):
@@ -126,6 +153,8 @@ def read(path):
             raise ValueError(f"failed to translate CAD root {i}")
         for j in range(previous + 1, reader.NbShapes() + 1):
             for shape in components(reader.Shape(j)):
+                if isinstance(reader, IGESControl_Reader):
+                    shape = sew_iges_body(shape)
                 yield name, shape
 
 
@@ -229,7 +258,10 @@ def triangulate(shape, tolerance, remaining):
         for i in range(1, tri.NbNodes() + 1):
             p = tri.Node(i).Transformed(transform)
             n = tri.Normal(i).Transformed(transform)
-            positions.append(metres(p.Coord()))
+            # Adjacent faces can evaluate a point on an axis as e.g.
+            # -7e-16 mm on one side and exactly zero on the other. Remove
+            # sub-femtometre noise before exact vertex matching in Feta.
+            positions.append(metres(0. if abs(v) < 1e-12 else v for v in p.Coord()))
             normals.append(n.Reversed().Coord() if reverse else n.Coord())
         # Check the same float32 positions that Feta will actually use.
         rounded = [struct.unpack("<3f", struct.pack("<3f", *p)) for p in positions[start+1:]]

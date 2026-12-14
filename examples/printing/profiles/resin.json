@@ -1,0 +1,10 @@
+{
+  "preset": "resin",
+  "bed_mm": [120, 67.5, 150],
+  "pixels": [1920, 1080],
+  "layer_mm": 0.05,
+  "exposure_s": 3,
+  "initial_exposure_s": 30,
+  "density": 1.1,
+  "price_kg": 35
+}

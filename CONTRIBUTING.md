@@ -17,6 +17,8 @@ export FETA_CAD_PYTHON="$HOME/.local/share/feta/cad/bin/python"
 cargo test --release --locked --test delivery -- --ignored
 ```
 
+The [printing workflow](docs/printing.md) has an optional integration test. With a local PrusaSlicer installation, run `cargo test --release --locked --test printing -- --ignored` to generate and inspect both G-code and SL1 output in a temporary directory.
+
 ## Find the implementation
 
 | Area | Source |
@@ -27,6 +29,7 @@ cargo test --release --locked --test delivery -- --ignored
 | Agent teams and visual review | [team](src/team/) and [studio](src/studio/) |
 | Generation budgets and live controls | [quality](src/studio/quality.rs), [control](src/studio/control.rs) and [live view](src/live/) |
 | Rendering and measurements | [preview](src/preview/), [inspect](src/inspect/) and [audit](src/audit/) |
+| 3D printing | [Print preparation, viewers, slicer and 3MF input](src/printing/), [CLI](src/printing_cli.rs) and [end-to-end tests](tests/printing.rs) |
 | CAD, drawings and manufacturing | [CAD bridge](src/cad/), [exchange formats](src/exchange/), [drawings](src/drawing/) and [manufacturing checks](src/manufacture/) |
 | GLB encoding and optimization | [glb](src/glb/), [optimize](src/optimize/), [simplify](src/simplify/) and [lod](src/lod/) |
 

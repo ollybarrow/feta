@@ -238,3 +238,40 @@ fn batch_exports_are_guarded_and_published_together() {
     assert!(!bad.exists());
     assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 1);
 }
+
+#[test]
+fn print_quotes_and_preparation_use_session_copies_with_revision_guards() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("plate");
+    let part = json!({"part":{"name":"block","shape":{"type":"box","size":[0.01,0.02,0.03]}}});
+    let quote = json!({"settings":{"copies":3,"material":"petg","layer_mm":0.2},"ifRevision":1});
+    let replies = exchange(
+        true,
+        &[
+            hello(),
+            ready(),
+            call(1, "put", part.clone()),
+            call(2, "print", quote.clone()),
+            call(3, "print", json!({"dir":dir,"ifRevision":0})),
+            call(4, "print", json!({"dir":dir,"ifRevision":1})),
+            call(5, "inspect", json!({})),
+        ],
+    );
+    let result = &replies[2]["result"]["structuredContent"];
+    assert_eq!(result["layout"]["placements"].as_array().unwrap().len(), 3);
+    assert_eq!(result["profile"]["material"], "petg");
+    assert_eq!(replies[3]["result"]["isError"], true);
+    assert_eq!(replies[4]["result"]["structuredContent"]["sliced"], false);
+    assert!(dir.join("plate.3mf").is_file());
+    assert_eq!(replies[5]["result"]["structuredContent"]["revision"], 1);
+    let lines = exchange(
+        false,
+        &[
+            json!({"op":"put","args":part}),
+            json!({"op":"print","args":quote}),
+            json!({"op":"print","args":{"slice":true}}),
+        ],
+    );
+    assert_eq!(lines[1]["result"], *result);
+    assert_eq!(lines[2]["ok"], false);
+}

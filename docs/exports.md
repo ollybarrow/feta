@@ -8,6 +8,7 @@
 | Binary STL for slicers, in millimetres | `feta build scene.json -o model.stl` |
 | Wavefront OBJ for mesh editors, in metres | `feta build scene.json -o model.obj` |
 | [3MF assembly](printing-formats.md) with base colours, Z up, millimetres | `feta build scene.json -o model.3mf` |
+| [Positioned print plate](printing.md) with settings, checks and layer preview | `feta print prepare scene.json -o print-job` |
 | [Binary PLY](printing-formats.md) with vertex colours, metres | `feta build scene.json -o model.ply` |
 | [USDZ](asset-formats.md) for AR viewers | `feta build scene.json -o model.usdz` |
 | [ASCII FBX](asset-formats.md) for static assets | `feta build scene.json -o model.fbx` |
@@ -36,6 +37,8 @@ The exchange writers accept up to 2,000,000 source triangles per scene, subject 
 - **IGES** (`.iges` or `.igs`) writes each triangle as a bilinear type 128 surface, with a separate level for each part. The seven-digit parameter sequence limit allows 1,428,571 triangles. Use [precision CAD](cad.md) for smooth surfaces.
 - **STL** combines the parts into one triangle list without names. Feta leaves gaps and overlaps in place. Choose millimetres in the slicer and check scale, orientation and watertightness before printing.
 - **OBJ** keeps separate named objects, vertex normals and available UVs in one file. Feta replaces `#` and `\` in object names and resolves resulting name collisions. Choose metres on import.
+
+**Print preparation** accepts scenes and existing meshes, including [3MF](printing-formats.md#import-a-3mf-model). It writes Z-up plate files in millimetres to a new directory. Use [`print estimate`](printing.md) to check fit and material use without writing files, or call [`print` from MCP or JSON Lines](agent-interfaces.md#estimate-a-print-or-prepare-a-plate).
 
 Use the same extensions for a [saved revision](model-history.md#start-a-design-branch), [team assembly](studio.md#build-with-an-agent-team) or [Studio checkpoint](live.md#work-without-a-display). Request bytes through [MCP or JSON Lines](agent-interfaces.md#mcp). In Rust, call `feta::exchange::Format::Step.encode(&session.meshes())` or use `Format::from_extension` to choose a writer.
 

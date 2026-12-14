@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "name": "20 mm calibration cube",
+  "parts": [
+    {
+      "name": "cube",
+      "color": "#18A596",
+      "shape": {
+        "type": "box",
+        "center": [0, 0.01, 0],
+        "size": [0.02, 0.02, 0.02]
+      }
+    }
+  ]
+}
