@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "name": "Shared reference",
+  "connectors": [
+    {"name":"S1","kind":"splice","pins":["IN","A","B"],"at_mm":[-22,0,0],"exit":[1,0,0]},
+    {"name":"P1","kind":"anchor","part":"Input","pins":1,"at_mm":[-8,0,0],"exit":[-1,0,0],"pin_nets":{"1":"Reference"}},
+    {"name":"P2","kind":"anchor","part":"Channel A","pins":1,"at_mm":[-8,0,0],"exit":[-1,0,0]},
+    {"name":"P3","kind":"anchor","part":"Channel B","pins":1,"at_mm":[-8,0,0],"exit":[-1,0,0]}
+  ],
+  "wires": [
+    {"name":"Feed","from":"P1.1","to":"S1.IN","color":"#D94335","awg":22,"diameter_mm":1.8},
+    {"name":"Branch A","from":"S1.A","to":"P2.1","color":"#EF7533","awg":22,"diameter_mm":1.8},
+    {"name":"Branch B","from":"S1.B","to":"P3.1","color":"#EF7533","awg":22,"diameter_mm":1.8}
+  ]
+}

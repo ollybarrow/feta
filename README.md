@@ -92,6 +92,17 @@ target/release/feta manufacture examples/cart.json --wall-mm 1.2
 
 Use [drawings](docs/drawings.md) for dimensioned views and sections, [manufacturing checks](docs/manufacturing.md) for wall thickness and repair, and [constraints](docs/parameters.md) to keep related parts aligned. The optional [Open CASCADE tools](docs/cad.md) build precision STEP and IGES solids, perform booleans, round edges and hollow parts. [Import an existing CAD file](docs/cad-import.md) to recover editable geometry.
 
+## Route wires and connectors
+
+[Build a wiring harness](docs/wiring.md) with plugs, sockets, headers, terminal blocks, splices and cable ties. Start with the [two-wire lead](examples/wiring/lead.json) or add a branched harness to an existing scene.
+
+```sh
+target/release/feta wiring check examples/wiring/sensor-harness.json
+target/release/feta wiring examples/wiring/sensor-harness.json -o harness
+```
+
+Open `harness/wiring.html` to trace each connection and inspect the pin assignments. The directory includes an editable scene, a 3D GLB, a printable SVG diagram, a bill of materials and a wire cut list. Review the warnings and verify generic connector dimensions against the actual parts.
+
 ## Prepare a 3D print
 
 Start with the [calibration models](docs/print-calibration.md) or open a Feta scene, STL, 3MF, OBJ, static GLB, STEP or IGES file. Use `print estimate` for a quick material quote. Use `print prepare` to arrange a plate, check the mesh and preview each layer offline.

@@ -88,6 +88,7 @@ pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
         "inspect" => &["name"],
         "preview" => &["view", "size", "studio", "samples", "exposure"],
         "batch" => &["dir", "formats", "ifRevision"],
+        "wiring" => &["plan", "dir", "ifRevision"],
         "print" => &["dir", "settings", "ifRevision"],
         "export" => &["path", "format", "standard", "ifRevision"],
         _ => {
@@ -124,6 +125,20 @@ pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
     }
     Ok(match op {
         "schema" => protocol::schema(),
+        "wiring" => {
+            let dir: Option<String> = fields
+                .remove("dir")
+                .map(serde_json::from_value)
+                .transpose()?;
+            let mut result = crate::wiring::run(
+                s,
+                required(&mut fields, "plan")?,
+                dir.as_deref().map(std::path::Path::new),
+                true,
+            )?;
+            result["revision"] = json!(s.revision);
+            result
+        }
         "print" => {
             let dir = fields
                 .remove("dir")

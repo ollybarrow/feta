@@ -97,6 +97,23 @@ pub(super) fn descriptors() -> Vec<Value> {
             &["dir","formats"],
         ),
         tool(
+            "wiring",
+            "Route a harness on a copy of the session. Returns the scene, pinout, measurements and warnings. Supply dir to write a complete wiring package instead. See docs/wiring.md.",
+            json!({"dir":{"type":"string","minLength":1},"ifRevision":revision,
+                "plan":{"type":"object","required":["version","name","connectors"],"additionalProperties":false,
+                    "properties":{"version":{"const":1},"name":name,
+                        "connectors":{"type":"array","minItems":1,"maxItems":128,
+                            "description":"name, kind (plug/socket/header/terminal/splice/anchor), at_mm, exit, pins (1..32 or labels). Optional up, part, pitch_mm, rows, color, pin_nets.",
+                            "items":{"type":"object","required":["name","kind","at_mm","exit","pins"]}},
+                        "wires":{"type":"array","maxItems":256,
+                            "description":"Use connector.pin for from and to. Optional net, color, awg, diameter_mm, via_mm, bend_mm, lead_mm, slack_percent, allowance_mm.",
+                            "items":{"type":"object","required":["name","from","to"]}},
+                        "ties":{"type":"array","maxItems":128,"items":{"type":"object","required":["name","wires","at"]}},
+                        "clearance_mm":{"type":"number"},"slack_percent":{"type":"number"},"allowance_mm":{"type":"number"}
+                    }}}),
+            &["plan"],
+        ),
+        tool(
             "print",
             "Estimate a 3D print on a session copy. Supply a new server directory for a positioned plate, layer preview, reports and slicer settings. Never starts a slicer or controls a printer.",
             json!({"dir":{"type":"string","minLength":1},"ifRevision":revision,

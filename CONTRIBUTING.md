@@ -29,6 +29,7 @@ The [printing workflow](docs/printing.md) has an optional integration test. With
 | Agent teams and visual review | [team](src/team/) and [studio](src/studio/) |
 | Generation budgets and live controls | [quality](src/studio/quality.rs), [control](src/studio/control.rs) and [live view](src/live/) |
 | Rendering and measurements | [preview](src/preview/), [inspect](src/inspect/) and [audit](src/audit/) |
+| Wiring | [Connector geometry, routing, connectivity and diagrams](src/wiring/), [CLI](src/wiring_cli.rs) and [integration tests](tests/wiring.rs) |
 | 3D printing | [Print preparation, viewers, slicer and 3MF input](src/printing/), [CLI](src/printing_cli.rs) and [end-to-end tests](tests/printing.rs) |
 | CAD, drawings and manufacturing | [CAD bridge](src/cad/), [exchange formats](src/exchange/), [drawings](src/drawing/) and [manufacturing checks](src/manufacture/) |
 | GLB encoding and optimization | [glb](src/glb/), [optimize](src/optimize/), [simplify](src/simplify/) and [lod](src/lod/) |

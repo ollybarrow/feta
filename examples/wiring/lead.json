@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "name": "Two-wire lead",
+  "slack_percent": 5,
+  "allowance_mm": 6,
+  "connectors": [
+    {"name":"J1","kind":"plug","pins":2,"at_mm":[-35,0,0],"exit":[1,0,0]},
+    {"name":"J2","kind":"socket","pins":2,"at_mm":[35,0,0],"exit":[-1,0,0]}
+  ],
+  "wires": [
+    {"name":"W1","net":"Signal","from":"J1.1","to":"J2.2","color":"#EA533C","awg":24,"diameter_mm":1.4},
+    {"name":"W2","net":"Return","from":"J1.2","to":"J2.1","color":"#273953","awg":24,"diameter_mm":1.4}
+  ]
+}

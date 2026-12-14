@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "name": "Sensor harness",
+  "clearance_mm": 0.4,
+  "slack_percent": 5,
+  "allowance_mm": 8,
+  "connectors": [
+    {"name":"J1","kind":"plug","pins":8,"at_mm":[-54,0,0],"exit":[1,0,0],"pitch_mm":3.5,"color":"#394961"},
+    {"name":"J2","kind":"terminal","pins":["RTN","REF"],"at_mm":[37,3,37],"exit":[-1,0,0],"pin_nets":{"RTN":"Return","REF":"Reference"}},
+    {"name":"J3","kind":"socket","pins":4,"at_mm":[54,5,0],"exit":[-1,0,0],"pitch_mm":3.5,"color":"#E4DFCF"},
+    {"name":"J4","kind":"header","pins":["B","A"],"at_mm":[34,3,-37],"exit":[-1,0,0],"pitch_mm":3.5}
+  ],
+  "wires": [
+    {"name":"W01","from":"J1.1","to":"J2.REF","color":"#E44435","awg":20,"diameter_mm":2,"bend_mm":10,"via_mm":[[-24,0,12.25],[3,3,39.54]]},
+    {"name":"W02","from":"J1.2","to":"J2.RTN","color":"#242D40","awg":20,"diameter_mm":2,"bend_mm":10,"via_mm":[[-22,0,8.75],[5,3,34.46]]},
+    {"name":"W03","net":"Clock","from":"J1.3","to":"J3.4","color":"#EC942D","awg":24,"diameter_mm":1.7,"via_mm":[[-18,0,5.25],[20,5,5.25]]},
+    {"name":"W04","net":"Data","from":"J1.4","to":"J3.3","color":"#15A580","awg":24,"diameter_mm":1.7,"via_mm":[[-18,0,1.75],[20,5,1.75]]},
+    {"name":"W05","net":"Ready","from":"J1.5","to":"J3.2","color":"#3387E4","awg":24,"diameter_mm":1.7,"via_mm":[[-18,0,-1.75],[20,5,-1.75]]},
+    {"name":"W06","net":"Sync","from":"J1.6","to":"J3.1","color":"#8761C6","awg":24,"diameter_mm":1.7,"via_mm":[[-18,0,-5.25],[20,5,-5.25]]},
+    {"name":"W07","net":"Sense A","from":"J1.7","to":"J4.A","color":"#E46797","awg":24,"diameter_mm":1.7,"bend_mm":10,"via_mm":[[-22,0,-8.75],[5,3,-35.25]]},
+    {"name":"W08","net":"Sense B","from":"J1.8","to":"J4.B","color":"#14A4C7","awg":24,"diameter_mm":1.7,"bend_mm":10,"via_mm":[[-24,0,-12.25],[3,3,-38.75]]}
+  ],
+  "ties": [
+    {"name":"Main clip","wires":["W01","W02","W03","W04","W05","W06","W07","W08"],"at":0.15,"width_mm":3.4},
+    {"name":"Reference clip","wires":["W01","W02"],"at":0.84},
+    {"name":"Signal clip","wires":["W03","W04","W05","W06"],"at":0.8},
+    {"name":"Sensor clip","wires":["W07","W08"],"at":0.83}
+  ]
+}

@@ -20,3 +20,4 @@ pub mod protocol;
 pub mod reverse;
 pub mod semantic;
 pub mod session;
+pub mod wiring;

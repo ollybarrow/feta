@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Feta · Wiring</title>
+<style>
+:root {
+  --ink:#192e37; --soft:#526772; --line:#dbe3e6; --pale:#eff4f6;
+  --accent:#c7491e; --selected:#fff2ea;
+  font:14px/1.45 system-ui,sans-serif; color:var(--ink); font-variant-numeric:tabular-nums
+}
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body {margin:0}
+header,.brand,.row,.tools,.switch,.stats,.item,.actions,.entry,.key {display:flex;align-items:center;gap:10px}
+header {height:68px;padding:0 24px;border-bottom:1px solid var(--line);gap:22px}
+.brand {font-size:23px;font-weight:780;letter-spacing:-1px}
+h1 {font-weight:610;font-size:17px;letter-spacing:-.35px;margin:0;padding-left:20px;border-left:1px solid var(--line)}
+#name {color:var(--soft);font-size:13px;min-width:0}
+.clip {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button,select,input {font:inherit;color:inherit}
+button,select {cursor:pointer}
+button {display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 10px;border-radius:7px;border:0;background:none;font-size:13px;font-weight:570}
+button:hover {background:var(--pale)}
+button:disabled {opacity:.45;cursor:default}
+:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+svg {display:block;flex-shrink:0}
+#checks {margin-left:auto;color:#0f7055;background:#ebf7f1;white-space:nowrap;padding:7px 11px}
+#checks.warn {color:#924600;background:#fff0d8}
+#checks:hover {filter:brightness(.95)}
+main {display:grid;grid-template-columns:minmax(0,1fr) 314px;height:calc(100dvh - 68px);min-height:580px}
+article {display:grid;grid-template-rows:minmax(320px,1fr) auto;min-width:0}
+#stage {position:relative;overflow:hidden;background-color:#101c29;background-image:radial-gradient(#8ea5b826 .85px,transparent .95px);background-size:18px 18px;color:white}
+canvas {position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+canvas:active {cursor:grabbing}
+.tools {position:absolute;left:18px;right:18px;top:18px;justify-content:space-between;pointer-events:none}
+.tools>* {pointer-events:auto}
+.switch {gap:0;background:var(--pale);border-radius:9px;padding:3px}
+.switch button[aria-pressed=true] {background:white;box-shadow:0 1px 4px #23394a21}
+.tools .switch {background:#1c2c3cf0;border:1px solid #344658;color:#b8c8d8}
+.tools button {font-size:12px;height:32px;padding:0 11px}
+.tools button:hover,.tools button[aria-pressed=true] {background:#344a60;color:white}
+.tools button[aria-pressed=true] {box-shadow:0 1px 3px #0003}
+.tools select {border:0;background:#1c2c3c;padding:0 6px;font-size:12px;max-width:86px;color:white}
+.tools select+button {border-left:1px solid #405266;margin-left:5px;border-radius:0 6px 6px 0}
+.hint,#scale {position:absolute;bottom:17px;color:#b2c2d3;pointer-events:none;font-size:12px}
+.hint {left:50%;transform:translateX(-50%);white-space:nowrap}
+#scale {right:22px;text-align:center;font:12px ui-monospace,monospace}
+#ruler {height:6px;margin-top:5px;border:1px solid #9baebf;border-top:0}
+#tablePane {background:white;position:absolute;inset:0;overflow:auto;color:var(--ink);padding:0 18px}
+table {width:100%;border-collapse:collapse;text-align:left;font-size:13px}
+caption {font-size:15px;font-weight:620;text-align:left;padding:17px 8px}
+th,td {padding:11px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th {background:var(--pale);position:sticky;top:0;color:var(--soft);font-size:12px;z-index:1}
+td:first-child {padding-left:4px}
+td button {padding:4px}
+td:nth-last-child(-n+3),th:nth-last-child(-n+3) {text-align:right}
+tbody tr {cursor:pointer}
+tbody tr:hover {background:var(--pale)}
+aside {display:flex;flex-direction:column;border-left:1px solid var(--line);min-height:0}
+#filter {padding:16px 17px;border-bottom:1px solid var(--line);display:grid;gap:12px}
+#filter .switch button {flex:1}
+#filter .switch span {font-size:12px;color:var(--soft)}
+.key {position:relative}
+.key svg {position:absolute;left:11px;color:var(--soft)}
+input {border-radius:7px;border:1px solid #c9d4da;background:white;height:36px;padding:0 10px 0 35px;font-size:13px;width:100%;min-width:0}
+#list {overflow:auto;flex:1;padding:6px}
+.item {width:100%;padding:11px;justify-content:flex-start;gap:12px;text-align:left;min-height:62px}
+.item>span {flex:1;min-width:0;display:grid;gap:1px}
+.item b {font-size:13px;font-weight:640}
+.item small {font-weight:430}
+.item[aria-pressed=true],tr.active {background:var(--selected)}
+.item[aria-pressed=true] {box-shadow:inset 3px 0 var(--accent)}
+.item em {font-style:normal;color:var(--soft);font-size:12px;font-weight:480}
+.swatch {display:inline-block;flex-shrink:0;width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1px #1728363d}
+.block {border-radius:3px}
+small,.muted {color:var(--soft);font-size:12px}
+#list p {color:var(--soft);padding:0 12px;font-size:13px}
+#summary {padding:14px 18px;border-top:1px solid var(--line);font-size:13px;justify-content:space-between}
+#details {padding:18px 24px;min-height:145px;max-height:32dvh;overflow:auto;border-top:1px solid var(--line)}
+.row {justify-content:space-between}
+h2 {display:flex;align-items:center;gap:9px;font-size:16px;letter-spacing:-.3px;font-weight:650;margin:0;overflow-wrap:anywhere;min-width:0}
+h2 .swatch {height:15px;width:15px}
+#details .row {margin-bottom:12px}
+#details button {background:var(--pale);font-size:12px;padding:6px 10px;overflow-wrap:anywhere}
+#details button:hover {background:#e2eaee}
+#details .actions {gap:6px;flex-shrink:0}
+.stats {gap:10px 34px;flex-wrap:wrap}
+.stats>div {min-width:0;overflow-wrap:anywhere}
+.stats span {display:block;color:var(--soft);font-size:12px;margin-bottom:4px}
+.stats strong {font-weight:610;font-size:15px}
+.entry {flex-wrap:wrap;gap:6px}
+.entry button {max-width:100%}
+#details p,#details ul {margin:10px 0 0;font-size:13px;overflow-wrap:anywhere}
+#details ul {padding-left:20px;color:#94470d}
+.pinout {display:flex;flex-wrap:wrap;gap:7px}
+.pinout button {min-width:64px;min-height:34px}
+.pinout span {font-weight:440}
+@media(max-width:980px) {
+  main {grid-template-columns:minmax(0,1fr) 270px}
+  .hint {display:none}
+  .stats {gap:12px 20px}
+  #filter {padding:14px}
+  .tools {left:10px;right:10px;top:10px;gap:6px}
+  .tools button {padding:0 8px}
+  #details {padding:16px;min-height:170px}
+}
+@media(max-width:760px) {
+  header {padding:0 14px;height:56px;gap:10px}
+  .brand {font-size:20px;gap:6px}
+  .brand svg {width:23px}
+  h1 {font-size:15px;padding-left:10px}
+  #checks {font-size:12px;padding:7px 8px}
+  main {display:flex;height:auto;flex-direction:column}
+  article {grid-template-rows:max(330px,49dvh) auto}
+  #details {max-height:36dvh;min-height:144px;padding:13px 15px}
+  .stats {gap:9px 22px}
+  .stats strong {font-size:14px}
+  aside {border:0;border-top:1px solid var(--line)}
+  #filter {gap:8px;padding:12px 14px}
+  #list {max-height:45dvh;flex:auto}
+  #tablePane {padding:0 6px}
+  .tools button {padding:0 7px}
+  .tools select {max-width:64px;padding:0}
+  .tools select+button {margin-left:1px}
+  .item {min-height:50px;padding:9px 12px}
+}
+@media(max-width:490px) {
+  #name {display:none}
+  .tools {left:7px;right:7px;top:8px}
+  .tools button {font-size:12px;padding:0 6px}
+  .tools button svg {width:15px}
+  .stats {gap:9px 17px}
+  .entry {gap:4px}
+  .stats>div:first-child:has(.entry) {width:100%}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="29" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="#ce4b22" d="m16 1 15 8-15 8L1 9z"/><path fill="#192e37" d="m1 13 15 8 15-8v4l-15 8L1 17zm0 7 15 8 15-8v4l-15 8L1 24z"/></svg>Feta</div>
+  <h1>Wiring</h1><span id="name" class="clip"></span>
+  <button id="checks" aria-label="Review wiring checks"></button>
+</header>
+<main>
+  <article>
+    <div id="stage">
+      <canvas id="canvas" tabindex="0" aria-label="Wiring routes. Drag or use arrow keys to orbit. Shift-drag to pan. Select a wire or connector for details."></canvas>
+      <div class="tools">
+        <div class="switch" role="group" aria-label="Navigation">
+          <button id="orbit" aria-pressed="true">Orbit</button>
+          <button id="pan" aria-pressed="false">Pan</button>
+        </div>
+        <div class="switch">
+          <select id="view" aria-label="Camera orientation">
+            <option value="iso">3D</option><option value="top">Top</option><option value="front">Front</option><option value="side">Side</option>
+          </select>
+          <button id="fit" title="Fit all routes (F)">Fit</button>
+          <button id="reset" title="Reset view (0)" aria-label="Reset view"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7a7 7 0 1 1 0 6M4 2v5h5"/></svg></button>
+          <button id="minus" aria-label="Zoom out">−</button>
+          <button id="plus" aria-label="Zoom in">+</button>
+        </div>
+      </div>
+      <div class="hint">Select a route to trace it · Drag to orbit · Scroll to zoom</div>
+      <div id="scale"><span id="unit"></span><div id="ruler"></div></div>
+      <div id="tablePane" hidden>
+        <table>
+          <caption>Wire cut list · mm</caption>
+          <thead><tr><th>Wire</th><th>Net</th><th>From</th><th>To</th><th>AWG</th><th>Route</th><th>Cut</th></tr></thead>
+          <tbody id="cutList"></tbody>
+        </table>
+      </div>
+    </div>
+    <section id="details" aria-label="Selection details" aria-live="polite"></section>
+  </article>
+  <aside>
+    <div id="filter">
+      <div class="switch" role="group" aria-label="Browse">
+        <button id="wires" aria-pressed="true">Wires <span id="wireCount"></span></button>
+        <button id="connectors" aria-pressed="false">Connectors <span id="connectorCount"></span></button>
+      </div>
+      <div class="key">
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m12 12 6 6"/></svg>
+        <input id="search" type="search" placeholder="Find a wire, pin or net" aria-label="Search wires, connectors, pins and nets">
+      </div>
+    </div>
+    <div id="list"></div>
+    <div class="row" id="summary"><span id="total"></span><button id="table" aria-pressed="false">Cut list</button></div>
+  </aside>
+</main>
+<noscript>Enable JavaScript to review this wiring plan offline.</noscript>
+<!--DATA-->
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const data=JSON.parse(el('data').textContent);
+const {wires,connectors,ties=[]}=data;
+const fmt=value=>Number(value.toFixed(2)).toLocaleString('en-US');
+const mm=value=>fmt(value)+' mm';
+const total=sum=>sum>=1000?fmt(sum/1000)+' m':mm(sum);
+const labels={wires,connectors};
+const endpoints=new Map();
+const links=new Map();
+const nets=new Set();
+for(const c of connectors) {
+  for(const pin of c.pins) endpoints.set(c.name+'.'+pin.name,c);
+}
+for(const w of wires) {
+  nets.add(w.net);
+  for(const id of [w.from,w.to]) {
+    if(!links.has(id)) links.set(id,[]);
+    links.get(id).push(w);
+  }
+}
+let mode='wires', selected=null, viewTable=false, filter='';
+const isWire=item=>item && 'points_mm' in item;
+function add(parent,tag,text='',className='') {
+  const node=document.createElement(tag);
+  node.className=className;
+  node.textContent=text;
+  parent.append(node);
+  return node;
+}
+function button(parent,text,onClick) {
+  const b=add(parent,'button',text);
+  b.onclick=onClick;
+  return b;
+}
+function swatch(parent,item) {
+  const chip=add(parent,'i','',isWire(item)?'swatch':'swatch block');
+  chip.style.backgroundColor=item.color;
+  return chip;
+}
+function match(item) {
+  if(!filter) return true;
+  const fields=isWire(item)
+    ? [item.name,item.from,item.to,item.net]
+    : [item.name,item.kind,...item.pins.flatMap(p=>[item.name+'.'+p.name,p.net])];
+  return fields.join(' ').toLowerCase().includes(filter);
+}
+function list() {
+  const items=labels[mode].filter(match);
+  const root=el('list');
+  root.replaceChildren();
+  if(!items.length) add(root,'p',filter?'No matching '+mode+'.':'No '+mode+' in this plan.');
+  for(const item of items) {
+    const b=button(root,'',()=>choose(selected===item?null:item));
+    b.className='item';
+    b.setAttribute('aria-pressed',item===selected);
+    swatch(b,item);
+    const text=add(b,'span');
+    add(text,'b',item.name,'clip');
+    add(text,'small',isWire(item)?item.from+' → '+item.to:item.kind,'clip');
+    const end=add(b,'em',isWire(item)?item.net:item.pins.length+' pins','clip');
+    end.style.maxWidth='38%';
+    b.title=[item.name,end.textContent,text.lastChild.textContent].join(' · ');
+  }
+}
+function table() {
+  const root=el('cutList');
+  root.replaceChildren();
+  for(const wire of wires.filter(match)) {
+    const row=add(root,'tr');
+    row.classList.toggle('active',selected===wire);
+    row.onclick=()=>choose(wire);
+    const first=add(row,'td');
+    swatch(first,wire);
+    add(first,'button',wire.name);
+    for(const value of [wire.net,wire.from,wire.to,wire.awg??'–',fmt(wire.route_mm),fmt(wire.cut_mm)]) add(row,'td',value);
+  }
+  if(!root.children.length) add(add(root,'tr'),'td','No wires to show.').colSpan=7;
+}
+function alerts(parent,messages) {
+  if(!messages?.length) return;
+  const ul=add(parent,'ul');
+  for(const text of messages) add(ul,'li',text);
+}
+function details() {
+  const root=el('details');
+  root.replaceChildren();
+  const row=add(root,'div','','row');
+  const title=add(row,'h2');
+  const actions=add(row,'div','','actions');
+  const stats=add(root,'div','','stats');
+  function metric(key,value) {
+    const field=add(stats,'div');
+    add(field,'span',key);
+    if(value!==undefined) add(field,'strong',value);
+    return field;
+  }
+  if(selected===data) {
+    title.textContent='Wiring checks';
+    add(root,'p','Review these checks with the wiring plan before assembly.');
+    alerts(root,data.warnings);
+    if(!data.warnings.length) add(root,'p','No routing warnings. Verify physical fit and pin assignments independently.');
+  } else if(!selected) {
+    title.textContent=data.name;
+    metric('Connectors',connectors.length);
+    metric('Wires',wires.length);
+    metric('Nets',data.nets?.length??nets.size);
+    if(ties.length) metric('Cable ties',ties.length);
+    metric('Total cut',mm(data.total_cut_mm));
+    metric('Unused pins',connectors.reduce((n,c)=>n+c.pins.filter(p=>!links.has(c.name+'.'+p.name)).length,0));
+    add(root,'p','Routes use the model coordinates. Connector bodies are simplified. Select one to review its pinout.','muted');
+  } else {
+    const item=selected;
+    swatch(title,item);
+    add(title,'span',item.name);
+    if(isWire(item)) {
+      const entry=add(metric('Endpoints'),'div','','entry');
+      for(const id of [item.from,item.to]) {
+        if(id===item.to) add(entry,'small','→');
+        button(entry,id,()=>choose(endpoints.get(id),true));
+      }
+      metric('Net',item.net);
+      metric('Cut length',mm(item.cut_mm));
+      metric('Route',mm(item.route_mm));
+      metric('Diameter',mm(item.diameter_mm));
+      if(item.awg!=null) metric('AWG',item.awg);
+      metric('Min. bend',item.min_bend_mm==null?'Straight':mm(item.min_bend_mm));
+      const attached=ties.filter(t=>t.wires.includes(item.name));
+      if(attached.length) metric('Cable ties',attached.map(t=>t.name).join(', '));
+      alerts(root,item.warnings);
+    } else {
+      add(title,'small',item.kind+' · '+mm(item.pitch_mm)+' pitch');
+      const pinout=add(root,'div','','pinout');
+      for(const p of item.pins) {
+        const id=item.name+'.'+p.name;
+        const matches=links.get(id)??[];
+        for(const w of matches.length?matches:[null]) {
+          const pin=button(pinout,'',()=>choose(w,true));
+          if(w) swatch(pin,w);
+          else pin.disabled=true;
+          add(pin,'b',p.name);
+          add(pin,'span',w?w.net+' · '+w.name:(p.net?p.net+' · Unwired':'Unused'));
+          pin.title=w?id+' → '+(w.from===id?w.to:w.from):id;
+        }
+      }
+    }
+  }
+  if(selected) button(actions,'Clear',()=>choose(null));
+  button(actions,viewTable?'3D view':'Cut list',toggleTable);
+  root.scrollTop=0;
+}
+function browse(next) {
+  mode=next;
+  for(const tab of Object.keys(labels)) el(tab).setAttribute('aria-pressed',tab===mode);
+  list();
+}
+function choose(item,jump=false) {
+  selected=item??null;
+  if(jump && item) {
+    el('search').value=filter='';
+    browse(isWire(item)?'wires':'connectors');
+    const current=el('list').querySelector('[aria-pressed=true]');
+    if(current) el('list').scrollTop=current.offsetTop-el('list').offsetTop;
+  } else {
+    const items=labels[mode].filter(match);
+    for(const [i,b] of el('list').querySelectorAll('button').entries()) b.setAttribute('aria-pressed',items[i]===selected);
+  }
+  details();
+  if(viewTable) table();
+  schedule();
+}
+function toggleTable() {
+  viewTable=!viewTable;
+  el('tablePane').hidden=!viewTable;
+  el('table').textContent=viewTable?'3D view':'Cut list';
+  el('table').setAttribute('aria-pressed',viewTable);
+  el('canvas').hidden=viewTable;
+  document.querySelector('.tools').hidden=viewTable;
+  if(viewTable) table();
+  details();
+  schedule();
+}
+
+// Orthographic projection, in millimetres. Approximate each housing by a
+// box behind the exit face, retaining exact routes and pin coordinates.
+const canvas=el('canvas'), ctx=canvas.getContext('2d');
+const zero=[0,0,0];
+const plus=(p,v,k)=>p.map((x,i)=>x+k*v[i]);
+const minus=(p,q)=>plus(p,q,-1);
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x];
+const lo=[Infinity,Infinity,Infinity],hi=lo.map(x=>-x);
+function bound(p) {
+  for(let i=0;i<3;++i) {
+    lo[i]=Math.min(lo[i],p[i]); hi[i]=Math.max(hi[i],p[i]);
+  }
+}
+const housings=connectors.map(c=>{
+  const right=cross(c.up,c.exit), pitch=c.pitch_mm;
+  const width=pitch*(c.pins.length/c.rows+.6), height=pitch*(c.rows+.6);
+  const depth=c.kind==='anchor'?0:pitch*2.8;
+  const corners=[];
+  for(let i=0;i<8;i++) {
+    let pt=plus(c.at_mm,right,i&1?width/2:-width/2);
+    pt=plus(pt,c.up,i&2?height/2:-height/2);
+    pt=plus(pt,c.exit,i&4?-depth:0);
+    bound(pt);
+    corners.push(pt);
+  }
+  return {c,corners,center:plus(c.at_mm,c.exit,-depth/2)};
+});
+for(const w of wires) for(const p of w.points_mm) bound(p);
+if(!isFinite(lo[0])) bound(zero);
+const center=lo.map((v,i)=>(v+hi[i])/2);
+const views={iso:[.43,.72],top:[0,Math.PI/2],front:[0,0],side:[Math.PI/2,0]};
+let [yaw,pitch]=views.iso;
+let scale=1, shift=[0,0], width=1,height=1, hit=[],queued=false, panMode=false;
+function project(p) {
+  const [x,y,z]=minus(p,center);
+  const c=Math.cos(yaw),s=Math.sin(yaw),t=Math.sin(pitch),u=Math.cos(pitch);
+  const d=x*s+z*c;
+  return [width/2+shift[0]+scale*(x*c-z*s),height/2+shift[1]+scale*(d*t-y*u),d*u+y*t];
+}
+function fit() {
+  width=el('stage').clientWidth;
+  height=el('stage').clientHeight;
+  shift=[0,0]; scale=1;
+  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+  function include(p) {
+    const [x,y]=project(p);
+    left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+  }
+  for(const h of housings) h.corners.forEach(include);
+  for(const w of wires) w.points_mm.forEach(include);
+  if(!isFinite(left)) include(zero);
+  scale=Math.min(Math.max(130,width-120)/Math.max(right-left,1),Math.max(130,height-174)/Math.max(bottom-top,1));
+  shift=[scale*(width-left-right)/2,scale*(height-top-bottom)/2+10];
+  schedule();
+}
+function zoom(factor,x=width/2,y=height/2) {
+  const next=Math.max(.0000000001,Math.min(scale*factor,10000));
+  shift[0]+=(x-width/2-shift[0])*(1-next/scale);
+  shift[1]+=(y-height/2-shift[1])*(1-next/scale);
+  scale=next;
+  schedule();
+}
+function schedule() {
+  if(queued) return;
+  queued=true;
+  requestAnimationFrame(()=>{queued=false; if(!viewTable) draw()});
+}
+function segment(a,b,color,size,dy=0) {
+  ctx.strokeStyle=color;ctx.lineWidth=size;
+  ctx.beginPath();ctx.moveTo(a[0],a[1]+dy);ctx.lineTo(b[0],b[1]+dy);ctx.stroke();
+}
+function circle(p,r,fill) {
+  ctx.fillStyle=fill;
+  ctx.beginPath();ctx.arc(p[0],p[1],r,0,Math.PI*2);ctx.fill();
+}
+function related(item) {
+  if(!selected || selected===data) return match(item);
+  if(selected===item) return true;
+  const wire=isWire(selected)?selected:item;
+  const end=wire===item?selected:item;
+  return isWire(wire) && (endpoints.get(wire.from)===end || endpoints.get(wire.to)===end);
+}
+const faces=[[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]];
+function draw() {
+  const ratio=Math.min(devicePixelRatio||1,2);
+  const w=Math.round(width*ratio),h=Math.round(height*ratio);
+  if(canvas.width!==w || canvas.height!==h) {canvas.width=w;canvas.height=h}
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  ctx.clearRect(0,0,width,height);
+  ctx.lineCap=ctx.lineJoin='round';
+  const pieces=[];
+  hit=[];
+  for(const wire of wires) {
+    const size=Math.min(64,Math.max(3,wire.diameter_mm*scale));
+    const on=related(wire);
+    let a=project(wire.points_mm[0]);
+    for(let i=1;i<wire.points_mm.length;i++) {
+      const b=project(wire.points_mm[i]);
+      pieces.push({item:wire,a,b,size,on,z:(a[2]+b[2])/2});
+      a=b;
+    }
+  }
+  const tags=[];
+  for(const {c,corners,center} of housings) {
+    const points=corners.map(project);
+    const on=related(c);
+    if(c.kind!=='anchor') {
+      for(const f of faces) {
+        const pts=f.map(i=>points[i]);
+        pieces.push({item:c,pts,on,z:pts.reduce((n,p)=>n+p[2]/4,0)});
+      }
+    }
+    for(const pin of c.pins) {
+      const a=project(pin.at_mm);
+      pieces.push({item:c,a,on,size:Math.max(2,Math.min(14,c.pitch_mm*scale*.22)),z:a[2]+.0001});
+    }
+    tags.push({item:c,p:project(center),on,points});
+  }
+  // Draw inactive paths first so a selected conductor can be traced through crossings.
+  pieces.sort((a,b)=>a.on-b.on || a.z-b.z);
+  // Stroke the silhouettes before the fills so every bend has a continuous jacket.
+  for(const {a,b,item,size,on} of pieces) if(b) {
+    ctx.globalAlpha=on?1:.18;
+    segment(a,b,selected===item?'#fae6bd':'#71869a',size+(selected===item?3:1.6));
+    segment(a,b,'#05101b',size+.8);
+  }
+  for(const part of pieces) {
+    const {a,b,item,size,pts,on}=part;
+    ctx.globalAlpha=on?1:.18;
+    if(b) {
+      if(Math.max(a[0],b[0])<-size||Math.min(a[0],b[0])>width+size||
+         Math.max(a[1],b[1])<-size||Math.min(a[1],b[1])>height+size) continue;
+      segment(a,b,item.color,size);
+      segment(a,b,'#ffffff3d',size*.27,-size*.17);
+      hit.push(part);
+    } else if(pts) {
+      ctx.beginPath();
+      for(const p of pts) ctx.lineTo(p[0],p[1]);
+      ctx.closePath();
+      ctx.fillStyle=item.color;ctx.fill();
+      const normal=cross(minus(pts[1],pts[0]),minus(pts[3],pts[0]));
+      const shade=Math.abs(normal[2])/Math.max(.00001,Math.hypot(...normal));
+      ctx.fillStyle=shade>.75?'#ffffff28':'#020c2444';
+      ctx.fill();ctx.lineWidth=1;ctx.strokeStyle='#bdcedca3';ctx.stroke();
+      hit.push(part);
+    } else {
+      circle(a,size+1,'#273644');circle(a,size,'#ebbd72');
+      hit.push(part);
+    }
+  }
+  ctx.globalAlpha=1;
+  ctx.font='600 12px system-ui';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  const occupied=[];
+  tags.sort((a,b)=>b.on-a.on);
+  for(const {item,p,on,points} of tags) {
+    const label=item.name.length>20?item.name.slice(0,19)+'…':item.name;
+    const tw=Math.ceil(ctx.measureText(label).width)+20;
+    const x=Math.max(tw/2+6,Math.min(width-tw/2-6,p[0]));
+    if(p[0]<0 || p[0]>width || p[1]<0 || p[1]>height) continue;
+    const top=Math.min(...points.map(pt=>pt[1]))-26;
+    const bottom=Math.max(...points.map(pt=>pt[1]))+26;
+    const y=[top,bottom,top-30,bottom+30].find(y=>y>62 && y<height-35 &&
+      occupied.every(q=>Math.abs(q.y-y)>27 || Math.abs(q.x-x)>(tw+q.tw)/2+4));
+    if(y===undefined) continue;
+    occupied.push({x,y,tw});
+    ctx.globalAlpha=on?1:.48;
+    segment([x,y],p,'#9dafc3',1);
+    ctx.fillStyle=item===selected?'#ffb78e':'#e6edf5';
+    ctx.beginPath();ctx.roundRect(x-tw/2,y-12,tw,24,5);ctx.fill();
+    ctx.fillStyle='#102033';ctx.fillText(label,x,y);
+    hit.push({item,x,y,tw});
+  }
+  ctx.globalAlpha=1;
+  const origin=[42,height-41],mid=project(center);
+  for(const [i,color] of ['#ff927b','#88cd92','#7bbcff'].entries()) {
+    const unit=project(center.map((v,k)=>v+(i===k?1:0)));
+    const dir=minus(unit,mid).map(v=>v/scale);
+    if(Math.hypot(dir[0],dir[1])<.3) continue;
+    segment(origin,plus(origin,dir,21),color,1.8);
+    ctx.fillStyle=color;ctx.fillText('XYZ'[i],...plus(origin,dir,31));
+  }
+  const unit=10**Math.floor(Math.log10(84/scale));
+  const span=[5,2,1].find(v=>scale*unit*v<=84)*unit;
+  el('ruler').style.width=span*scale+'px';
+  el('unit').textContent=(span<.01?span.toPrecision(1):fmt(span))+' mm';
+}
+function pick(x,y) {
+  let best=Infinity,item=null;
+  for(let i=hit.length-1;i>=0;--i) {
+    const h=hit[i];
+    if(h.tw) {
+      if(Math.abs(h.x-x)<=h.tw/2 && Math.abs(h.y-y)<=12) return h.item;
+      continue;
+    }
+    if(h.pts) {
+      const signs=h.pts.map(([ax,ay],i)=>{
+        const [bx,by]=h.pts[(i+1)%4];
+        return (x-ax)*(by-ay)-(y-ay)*(bx-ax);
+      });
+      if(signs.every(s=>s>0) || signs.every(s=>s<0)) return item??h.item;
+      continue;
+    }
+    const a=h.a,b=h.b??a;
+    const dx=b[0]-a[0],dy=b[1]-a[1];
+    const t=Math.min(1,Math.max(0,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));
+    const dist=Math.hypot(a[0]+dx*t-x,a[1]+dy*t-y);
+    if(dist<best && dist<h.size/2+7) {best=dist;item=h.item}
+  }
+  return item;
+}
+let drag=null;
+function rotate(x,y) {
+  yaw+=x; pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,pitch+y));
+  el('view').value='iso'; schedule();
+}
+canvas.onpointerdown=e=>{
+  if(drag) return;
+  canvas.setPointerCapture(e.pointerId);
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,pan:panMode||e.shiftKey||e.button===1,moved:false};
+};
+canvas.onpointermove=e=>{
+  if(!drag || drag.id!==e.pointerId) return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!drag.moved && Math.hypot(dx,dy)<4) return;
+  drag.moved=true;drag.x=e.clientX;drag.y=e.clientY;
+  if(drag.pan) {shift[0]+=dx;shift[1]+=dy;schedule()}
+  else rotate(-dx*.009,dy*.009);
+};
+canvas.onpointerup=e=>{
+  if(!drag || drag.id!==e.pointerId) return;
+  if(!drag.moved) choose(pick(e.offsetX,e.offsetY),true);
+  drag=null;
+};
+canvas.onlostpointercapture=()=>{drag=null};
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  zoom(Math.exp(-Math.max(-300,Math.min(300,e.deltaY))*.002),e.offsetX,e.offsetY);
+},{passive:false});
+function setView(key) {
+  el('view').value=key;
+  [yaw,pitch]=views[key];
+  fit();
+}
+canvas.onkeydown=e=>{
+  switch(e.key) {
+    case 'ArrowLeft': rotate(-.1,0);break;
+    case 'ArrowRight': rotate(.1,0);break;
+    case 'ArrowUp': rotate(0,.1);break;
+    case 'ArrowDown': rotate(0,-.1);break;
+    case '+': case '=': zoom(1.25);break;
+    case '-': zoom(.8);break;
+    case 'f': fit();break;
+    case '0': setView('iso');break;
+    default:return;
+  }
+  e.preventDefault();
+};
+document.onkeydown=e=>{
+  if(e.key==='Escape' && e.target!==el('search')) choose(null);
+};
+for(const id of ['pan','orbit']) el(id).onclick=()=>{
+  panMode=id==='pan';
+  el('pan').setAttribute('aria-pressed',panMode);
+  el('orbit').setAttribute('aria-pressed',!panMode);
+};
+el('plus').onclick=()=>zoom(1.25);
+el('minus').onclick=()=>zoom(.8);
+el('reset').onclick=()=>setView('iso');
+el('fit').onclick=fit;
+el('view').onchange=e=>setView(e.target.value);
+el('table').onclick=toggleTable;
+el('search').oninput=e=>{
+  filter=e.target.value.toLowerCase().trim();
+  list();
+  choose(null);
+};
+for(const id of Object.keys(labels)) el(id).onclick=()=>browse(id);
+el('wireCount').textContent=wires.length;
+el('connectorCount').textContent=connectors.length;
+el('name').textContent=data.name;
+el('total').textContent=total(data.total_cut_mm)+' total cut';
+el('checks').textContent=data.pass?'Checks passed':'Review checks';
+el('checks').classList.toggle('warn',!data.pass);
+el('checks').onclick=()=>choose(data);
+browse(wires.length?'wires':'connectors');
+details();
+new ResizeObserver(fit).observe(el('stage'));
+fit();
+</script>
+</body>
+</html>

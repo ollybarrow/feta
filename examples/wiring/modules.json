@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "name": "Three modules",
+  "parts": [
+    {"name":"Input","color":"#536B8A","shape":{"type":"box","center":[0.04,0,0.022],"size":[0.016,0.009,0.015]}},
+    {"name":"Channel A","color":"#448680","shape":{"type":"box","center":[0.04,0,0],"size":[0.016,0.009,0.015]}},
+    {"name":"Channel B","color":"#448680","shape":{"type":"box","center":[0.04,0,-0.022],"size":[0.016,0.009,0.015]}}
+  ]
+}
