@@ -7,6 +7,15 @@ use crate::inspect::{
 };
 
 const WHITE: V = V(1., 1., 1.);
+/// Radiance is weighted by coverage until the pixel is resolved.
+#[derive(Default)]
+pub(super) struct Primary {
+    pub color: V,
+    pub normal: V,
+    pub distance: f32,
+    pub coverage: f32,
+}
+
 pub(super) struct Tracer<'a> {
     world: &'a World,
     accel: Bvh,
@@ -37,26 +46,34 @@ impl<'a> Tracer<'a> {
             accel: Bvh::new(world),
         }
     }
-    // Stochastic coverage composites both foreground and secondary rays in
-    // linear light. Limit layers so malformed overlapping shells stay bounded.
-    fn hit(&self, o: V, d: V, max: f32, seq: &mut Sequence) -> Option<Hit> {
+    // Opaque surfaces and surviving cutouts have full coverage. Blend materials
+    // supply their actual opacity, including vertex colors and texture samples.
+    fn layers(&self, o: V, d: V, max: f32) -> impl Iterator<Item = (Hit, Option<f32>)> + '_ {
         let mut min = self.eps;
-        for _ in 0..64 {
-            let h = self.accel.hit(o, d, min, max)?;
-            let t = &self.world.tris[h.index];
-            let m = &self.world.surface.materials[t.mat];
-            if (m.double || t.face.dot(d) < 0.)
-                && match m.alpha {
-                    Alpha::Opaque => true,
-                    Alpha::Mask => alpha(self.world, t, h.bary) >= m.cutoff,
-                    Alpha::Blend => alpha(self.world, t, h.bary) > seq.value(),
+        // Bound the walk even for many coincident shells.
+        (0..64)
+            .map_while(move |_| {
+                let h = self.accel.hit(o, d, min, max)?;
+                min = h.t + self.eps;
+                Some(h)
+            })
+            .filter_map(move |h| {
+                let t = &self.world.tris[h.index];
+                let m = &self.world.surface.materials[t.mat];
+                if !m.double && t.face.dot(d) >= 0. {
+                    return None;
                 }
-            {
-                return Some(h);
-            }
-            min = h.t + self.eps;
-        }
-        None
+                match m.alpha {
+                    Alpha::Mask if alpha(self.world, t, h.bary) < m.cutoff => None,
+                    Alpha::Blend => Some((h, Some(alpha(self.world, t, h.bary).clamp(0., 1.)))),
+                    _ => Some((h, None)),
+                }
+            })
+    }
+    // Secondary rays and the original studio sweep use stochastic coverage.
+    fn hit(&self, o: V, d: V, max: f32, seq: &mut Sequence) -> Option<Hit> {
+        self.layers(o, d, max)
+            .find_map(|(h, opacity)| opacity.is_none_or(|a| a > seq.value()).then_some(h))
     }
     fn shadow(&self, o: V, d: V, max: f32, seq: &mut Sequence) -> bool {
         if self.opaque {
@@ -70,10 +87,40 @@ impl<'a> Tracer<'a> {
         let r = 0.43 * seq.value().sqrt();
         !self.shadow(p, dir + seq.disc(dir, r), f32::INFINITY, seq)
     }
-    pub fn primary(&self, o: V, d: V, depth: u32, seq: &mut Sequence) -> Option<(V, V, f32)> {
-        let h = self.hit(o, d, f32::INFINITY, seq)?;
-        let (color, normal) = self.shade(h, -d, depth, seq);
-        Some((color, normal, h.t))
+    pub fn primary(&self, o: V, d: V, depth: u32, seq: &mut Sequence, composite: bool) -> Primary {
+        let mut sample = Primary::default();
+        if !composite {
+            if let Some(h) = self.hit(o, d, f32::INFINITY, seq) {
+                let (color, normal) = self.shade(h, -d, depth, seq);
+                return Primary {
+                    color,
+                    normal,
+                    distance: h.t,
+                    coverage: 1.,
+                };
+            }
+            return sample;
+        }
+
+        // Explicit front-to-back compositing keeps a translucent pane smooth
+        // even at one sample. The first visible surface guides reconstruction.
+        for (h, opacity) in self.layers(o, d, f32::INFINITY) {
+            let weight = (1. - sample.coverage) * opacity.unwrap_or(1.);
+            if weight <= 0. {
+                continue;
+            }
+            let (rgb, n) = self.shade(h, -d, depth, seq);
+            if sample.coverage == 0. {
+                sample.normal = n;
+                sample.distance = h.t;
+            }
+            sample.color = sample.color + rgb * weight;
+            sample.coverage += weight;
+            if sample.coverage >= 1. {
+                break;
+            }
+        }
+        sample
     }
 
     fn gloss(&self, p: V, r: V, rough: f32, depth: u32, seq: &mut Sequence) -> V {

@@ -4,13 +4,24 @@ mod raster;
 #[cfg(test)]
 mod tests;
 
-use crate::model::Mesh;
+use crate::{inspect::Background, model::Mesh};
 use camera::{Bounds, Camera};
 use raster::{palette, Image};
 use std::collections::hash_map::Entry;
 use std::collections::HashMap;
 
 pub fn png(meshes: &[&Mesh], view: &str, size: usize) -> Result<Vec<u8>, String> {
+    png_with_background(meshes, view, size, Background::Studio)
+}
+
+/// Render a scene against the chosen background. Custom backgrounds use
+/// four samples per pixel, including on the fast path for solid meshes.
+pub fn png_with_background(
+    meshes: &[&Mesh],
+    view: &str,
+    size: usize,
+    background: Background,
+) -> Result<Vec<u8>, String> {
     if !(64..=768).contains(&size) {
         return Err("preview size must be between 64 and 768 pixels".into());
     }
@@ -26,7 +37,7 @@ pub fn png(meshes: &[&Mesh], view: &str, size: usize) -> Result<Vec<u8>, String>
             || !m.colors.is_empty()
             || m.surface.textures().iter().any(Option::is_some)
     }) {
-        return crate::inspect::textured(meshes, view, size);
+        return crate::inspect::textured(meshes, view, size, background);
     }
     let camera = Camera::new(view)?;
     let mut bounds = Bounds::new();
@@ -39,13 +50,26 @@ pub fn png(meshes: &[&Mesh], view: &str, size: usize) -> Result<Vec<u8>, String>
             entry.insert(palette(mesh.color).map_err(context)?);
         }
     }
-    bounds.fit(&mut parts, size)?;
-    let mut image = Image::new(size);
+    let extent = if background == Background::Studio {
+        size
+    } else {
+        size * 2
+    };
+    bounds.fit(&mut parts, extent)?;
+    let mut image = Image::new(extent);
     for (mesh, vertices) in meshes.iter().zip(parts) {
         let shades = &materials[&mesh.color.map(f32::to_bits)];
         for triangle in mesh.indices.as_chunks::<3>().0 {
             image.draw(triangle.map(|i| vertices[i as usize]), shades);
         }
+    }
+    if background != Background::Studio {
+        return crate::inspect::antialiased_preview(
+            extent,
+            &image.pixels,
+            &image.depths,
+            background,
+        );
     }
     let mut output = Vec::new();
     {

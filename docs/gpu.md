@@ -7,6 +7,7 @@ graphics and window libraries. The GPU build includes both renderers.
 cargo build --release --locked --features gpu
 target/release/feta build examples/cart.json -o cart.glb
 target/release/feta render cart.glb --gpu --size 1280x720 -o preview.png
+target/release/feta render cart.glb --gpu --transparent -o cutout.png
 target/release/feta render cart.glb --interactive
 ```
 
@@ -15,6 +16,12 @@ and press Escape to close the window. The live viewer keeps geometry, textures,
 lighting and shadow data on the device across frames and redraws on demand.
 Use `--gpu` for a single PNG without opening a window. The JSON report includes
 the renderer, dimensions, file size and elapsed time.
+
+For a single GPU frame, use `--transparent` for a straight-alpha PNG or
+`--background '#151F34'` for a flat sRGB background. Both remove the floor
+while preserving the environment lighting and reflections. The interactive
+window keeps the standard backdrop. See [background options](rendering.md#transparent-and-solid-backgrounds)
+for CPU rendering with a separate ground shadow.
 
 The optional renderer uses wgpu with Metal on macOS, Vulkan on Linux, and
 Direct3D 12 or Vulkan on Windows. A compatible adapter and driver are required.

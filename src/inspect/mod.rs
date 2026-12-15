@@ -1,5 +1,6 @@
 //! Headless orthographic inspection of the actual geometry and materials in a self-contained GLB.
 pub(crate) mod access;
+mod background;
 mod bounds;
 mod bvh;
 mod camera;
@@ -16,13 +17,14 @@ pub mod import;
 mod material;
 mod math;
 mod preview;
-pub(crate) use preview::textured;
+pub(crate) use preview::{antialiased_preview, textured};
 mod raster;
 pub mod recover;
 mod sampling;
 mod shade;
 mod support;
 
+pub use background::Background;
 pub use bounds::{part_bounds, PartBounds};
 pub use camera::validate_camera;
 use camera::{axes, camera_width, Camera};
@@ -44,11 +46,29 @@ struct Studio {
     world: World,
     lights: Lights,
     shadow: Shadow,
+    background: Background,
 }
 impl Studio {
     fn draw(&self, cam: Camera, w: usize, h: usize) -> Image {
-        raster::render(&self.world, &self.lights, &self.shadow, cam, 2 * w, 2 * h)
-            .resolve_four_samples()
+        raster::render(
+            &self.world,
+            &self.lights,
+            &self.shadow,
+            cam,
+            2 * w,
+            2 * h,
+            self.background,
+        )
+        .resolve_four_samples()
+    }
+    // Deliver the individual frame before flattening it for the labeled RGB sheet.
+    fn save_frame(&self, image: &mut Image, path: &Path) -> Result<(), String> {
+        let alpha = self.background.is_transparent();
+        image.save_png(path, alpha)?;
+        if alpha {
+            image.flatten(raster::BACKGROUND);
+        }
+        Ok(())
     }
     fn registration(&self, file: &Path, reference: &Path, dest: &Path) -> Result<Value, String> {
         let cfg = read(file)?;
@@ -73,7 +93,10 @@ impl Studio {
             (photo.w as f32 * reduce).round().max(1.) as usize,
             (photo.h as f32 * reduce).round().max(1.) as usize,
         );
-        let rendered = self.draw(cam, w, h);
+        let mut rendered = self.draw(cam, w, h);
+        if self.background != Background::Studio {
+            self.save_frame(&mut rendered, &dest.join("registered-view.png"))?;
+        }
         sheet(
             &[
                 (&photo, &format!("Supplied reference {index}")),
@@ -105,8 +128,8 @@ impl Studio {
                 .as_str()
                 .filter(|s| !s.trim().is_empty())
                 .ok_or("missing focal label")?;
-            let image = self.draw(c, 1280, 768);
-            image.save(&dest.join(format!("focal-{:02}.png", i + 1)))?;
+            let mut image = self.draw(c, 1280, 768);
+            self.save_frame(&mut image, &dest.join(format!("focal-{:02}.png", i + 1)))?;
             frames.push((image, label))
         }
         let panels: Vec<_> = frames.iter().map(|(im, label)| (im, *label)).collect();
@@ -124,6 +147,18 @@ pub fn render(
     focal: Option<&Path>,
     registration: Option<(&Path, &Path)>,
 ) -> Result<(), String> {
+    render_with_background(model, dest, camera, focal, registration, Background::Studio)
+}
+
+/// Set the background of individual PNGs, keeping labeled sheets opaque.
+pub fn render_with_background(
+    model: &Path,
+    dest: &Path,
+    camera: Option<&Path>,
+    focal: Option<&Path>,
+    registration: Option<(&Path, &Path)>,
+    background: Background,
+) -> Result<(), String> {
     fs::create_dir_all(dest).map_err(|e| e.to_string())?;
     let world = World::open(model)?;
     let config = camera.map(read).transpose()?.unwrap_or(Value::Null);
@@ -136,6 +171,7 @@ pub fn render(
         world,
         lights,
         shadow,
+        background,
     };
     let world = &studio.world;
     let mut cameras = json!({});
@@ -175,8 +211,8 @@ pub fn render(
         } else {
             Camera::fit(world, dir, up, 5. / 3.)?
         };
-        let im = studio.draw(cam, 1280, 768);
-        im.save(&dest.join(format!("{name}.png")))?;
+        let mut im = studio.draw(cam, 1280, 768);
+        studio.save_frame(&mut im, &dest.join(format!("{name}.png")))?;
         cameras[name] = cam.json();
         images.push((im, label));
     }

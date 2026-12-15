@@ -27,6 +27,39 @@ For a quick test, use just `--studio`. The output is a single sRGB PNG. The comm
 
 Plain directory rendering keeps the fixed inspection lighting, registration and focal sheets used by Studio reviews. The single-frame modes have their own lighting and camera controls. Run `feta render --help` for flags and compiled GPU availability.
 
+## Transparent and solid backgrounds
+
+Use `--transparent` for a cutout that you can place on a web page, slide or photograph. This writes an sRGB PNG with straight alpha. Uncovered pixels are clear, edges use fractional coverage, and material cutouts and translucency are preserved. The HDR environment still lights the model and appears in reflections.
+
+Try it on the [tortoise observatory](../examples/tortoise-observatory.json).
+
+```sh
+mkdir -p out
+target/release/feta build examples/tortoise-observatory.json -o out/observatory.glb
+target/release/feta render out/observatory.glb --transparent --size 1152x960 --samples 24 -o out/cutout.png
+target/release/feta render out/observatory.glb --transparent --keep-shadow --size 1152x960 --samples 24 -o out/shadow.png
+target/release/feta render out/observatory.glb --background '#151F34' --size 1152x960 --samples 24 -o out/midnight.png
+```
+
+| Option | PNG output |
+| --- | --- |
+| `--background studio` | The usual opaque backdrop for the selected renderer. This is the default. |
+| `--transparent` or `--background transparent` | RGBA with the background and ground plane removed. Choose one spelling. |
+| `--transparent --keep-shadow` | RGBA with the CPU studio ground shadow as translucent black. Use an elevated view so the ground is visible. |
+| `--background '#RRGGBB'` | Opaque RGB with a flat sRGB backdrop. Quote the hex value in a shell. Exposure changes the model and leaves the chosen backdrop color fixed. |
+
+For a quick square image, render straight from a scene. For inspection views, apply the background to the individual PNGs in a directory.
+
+```sh
+target/release/feta preview examples/cart.json --transparent --view side --size 512 -o out/cart.png
+target/release/feta preview examples/cart.json --studio --transparent --keep-shadow --samples 8 -o out/cart-shadow.png
+target/release/feta render out/observatory.glb -o out/views --transparent
+```
+
+Scene previews support `iso`, `front`, `side` and `top` views and sizes of 64–768 pixels. Add `--studio` for exposure control and 1–32 samples. Inspection exports apply your selection to hero, front, side, detail and individual focal frames. With a custom backdrop, `--registered` also writes `registered-view.png` for the model alone. Labeled comparison sheets remain opaque.
+
+The [GPU renderer](gpu.md) accepts transparent and solid backgrounds for offscreen PNGs. The live window uses its usual backdrop. For a ground shadow on transparent pixels use the CPU studio renderer.
+
 ## Control the shot
 
 | Flag | Meaning |
@@ -53,7 +86,7 @@ The camera file accepts the existing `front` and `up` axes. Optional `toward_cam
 }
 ```
 
-The HDR loader reads flat or scanline RLE RGBE in `-Y +X` order, up to 32 megapixels. It uses the map for illumination and reflections. The background is a neutral studio sweep. The key direction follows the brightest weighted region of the upper hemisphere. The floor catches shadows at the lowest model vertex. Check for stray geometry if contacts look wrong.
+The HDR loader reads flat or scanline RLE RGBE in `-Y +X` order, up to 32 megapixels. It uses the map for illumination and reflections. The default background is a neutral studio sweep. The key direction follows the brightest weighted region of the upper hemisphere. The floor catches shadows at the lowest model vertex. Check for stray geometry if contacts look wrong.
 
 ## How the lighting works
 
@@ -63,4 +96,10 @@ The CPU uses a triangle hierarchy for visibility, soft shadow rays, glossy refle
 
 ## Agent workflow
 
-For a live MCP or JSON Lines session, send `preview` with `{"view":"iso","size":512,"studio":true,"samples":8,"exposure":0.25}`. This encodes the current Packed GLB in memory, renders it and returns an image on the same revision. The studio preview accepts 1–32 samples and the standard 64–768 pixel square size. Export the chosen revision for higher resolution, custom cameras, local HDR files and GPU rendering.
+For a live MCP or JSON Lines session, send `preview` with `{"view":"iso","size":512,"studio":true,"samples":8,"exposure":0.25}`. This encodes the current Packed GLB in memory, renders it and returns an image on the same revision. The studio preview accepts 1–32 samples and the standard 64–768 pixel square size. For a transparent image, add `"transparent":true`. For a flat backdrop, use `"background":"#151F34"`. To keep a ground shadow, use the following JSON Lines request with a scene already loaded.
+
+```jsonl
+{"op":"preview","args":{"studio":true,"transparent":true,"keepShadow":true,"size":512,"samples":8}}
+```
+
+In MCP call `preview` with the contents of `args`. Export the chosen revision for higher resolution, custom cameras, local HDR files and GPU rendering.

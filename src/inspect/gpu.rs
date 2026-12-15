@@ -7,7 +7,10 @@ mod orbit;
 mod pipeline;
 mod scene;
 mod sky;
-use super::{camera::Camera, geometry::World, image::Image, material, math::V, photo::Environment};
+use super::{
+    camera::Camera, geometry::World, image::Image, material, math::V, photo::Environment,
+    sampling::srgb, Background,
+};
 use scene::Scene;
 use wgpu::{Device, Queue, TextureFormat, TextureUsages};
 
@@ -78,10 +81,17 @@ pub(super) fn render(
     h: usize,
     exposure: f32,
     sky: &Environment,
+    background: Background,
 ) -> Result<Image, String> {
     let (device, queue, _) = connect(&wgpu::Instance::default(), None)?;
     dimensions(&device, w, h)?;
-    let format = TextureFormat::Rgba8UnormSrgb;
+    // Resolve custom backdrops in linear light. Keep fractional coverage and
+    // material alpha at high precision until conversion to straight-alpha PNG.
+    let format = if background == Background::Studio {
+        TextureFormat::Rgba8UnormSrgb
+    } else {
+        TextureFormat::Rgba16Float
+    };
     let scene = Scene::new(device, queue, format, world, sky)?;
     let device = &scene.device;
     let (width, height) = (w as u32, h as u32);
@@ -93,7 +103,8 @@ pub(super) fn render(
         1,
         TextureUsages::RENDER_ATTACHMENT | TextureUsages::COPY_SRC,
     );
-    let target = scene.target(width, height);
+    let mut target = scene.target(width, height);
+    target.background = background;
     let mut encoder = device.create_command_encoder(&Default::default());
     scene.draw(
         &mut encoder,
@@ -105,6 +116,16 @@ pub(super) fn render(
     download(device, &scene.queue, encoder, &out)
 }
 
+fn straight_pixel(pixel: [u16; 4]) -> [u8; 4] {
+    let [r, g, b, a] = pixel.map(|v| half::f16::from_bits(v).to_f32());
+    let alpha = (255. * a).round() as u8;
+    if alpha == 0 {
+        return [0; 4];
+    }
+    // Both source-over blending and MSAA resolve contribute premultiplied RGB.
+    [srgb(r / a), srgb(g / a), srgb(b / a), alpha]
+}
+
 fn download(
     device: &Device,
     queue: &Queue,
@@ -114,7 +135,9 @@ fn download(
     let (width, height) = (out.width(), out.height());
     let (w, h) = (width as usize, height as usize);
     // GPU rows are padded to 256 bytes. Keep arbitrary widths, including thumbnails.
-    let stride = (width * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
+    let float = out.format() == TextureFormat::Rgba16Float;
+    let row_bytes = width * if float { 8 } else { 4 };
+    let stride = row_bytes.next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
     let download = device.create_buffer(&wgpu::BufferDescriptor {
         label: None,
         size: u64::from(stride) * u64::from(height),
@@ -148,7 +171,13 @@ fn download(
     let data = slice.get_mapped_range();
     let mut pixels = Vec::with_capacity(w * h);
     for row in data.chunks_exact(stride as usize) {
-        pixels.extend_from_slice(bytemuck::cast_slice(&row[..w * 4]));
+        let row = &row[..row_bytes as usize];
+        if float {
+            let samples: &[[u16; 4]] = bytemuck::cast_slice(row);
+            pixels.extend(samples.iter().copied().map(straight_pixel));
+        } else {
+            pixels.extend_from_slice(bytemuck::cast_slice(row));
+        }
     }
     Ok(Image { w, h, pixels })
 }

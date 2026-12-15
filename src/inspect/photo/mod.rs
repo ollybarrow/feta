@@ -6,7 +6,9 @@ mod hdr;
 mod sample;
 mod trace;
 
-use super::{access::Document, axes, camera_width, vector, Camera, Image, Value, World, V};
+use super::{
+    access::Document, axes, camera_width, vector, Background, Camera, Image, Value, World, V,
+};
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -27,6 +29,9 @@ pub struct Settings {
     pub fov: Option<f32>,
     pub camera: Value,
     pub backend: Backend,
+    pub background: Background,
+    /// Keep the CPU ground shadow as translucent black on a transparent backdrop.
+    pub keep_shadow: bool,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -41,6 +46,8 @@ impl Default for Settings {
             fov: None,
             camera: Value::Null,
             backend: Backend::Cpu,
+            background: Background::Studio,
+            keep_shadow: false,
         }
     }
 }
@@ -58,6 +65,14 @@ impl Settings {
         }
         if self.fov.is_some_and(|f| !(1.0..=120.).contains(&f)) {
             return Err("horizontal field of view must be 1..120 degrees".into());
+        }
+        if self.keep_shadow && (!self.background.is_transparent() || self.backend != Backend::Cpu) {
+            return Err("keeping a ground shadow requires a transparent CPU studio render".into());
+        }
+        if self.backend == Backend::Interactive && self.background != Background::Studio {
+            return Err(
+                "custom backgrounds require a PNG output, not an interactive window".into(),
+            );
         }
         let (front, up) = axes(&self.camera)?;
         let camera = self.camera(world, front, up)?;
@@ -77,7 +92,7 @@ impl Settings {
                     super::gpu::interactive(world, camera, w, h, self.exposure, &sky)?;
                     return Ok(None);
                 }
-                super::gpu::render(world, camera, w, h, self.exposure, &sky)?
+                super::gpu::render(world, camera, w, h, self.exposure, &sky, self.background)?
             }
             #[cfg(not(feature = "gpu"))]
             _ => {
@@ -87,7 +102,7 @@ impl Settings {
             }
         };
         let mut bytes = Vec::new();
-        im.encode(&mut bytes)?;
+        im.encode_png(&mut bytes, self.background.is_transparent())?;
         Ok(Some(bytes))
     }
     fn camera(&self, world: &World, front: V, up: V) -> Result<Camera, String> {

@@ -1,11 +1,15 @@
 use feta::{
-    inspect::photo::{Backend, Settings},
-    operations::{atomic_write, Fault},
+    inspect::{
+        self,
+        photo::{Backend, Settings},
+        Background,
+    },
+    operations::{self, atomic_write, Fault, Preview},
 };
 use serde_json::{json, Value};
 use std::{collections::HashSet, path::Path};
 
-pub const USAGE: &str = "render MODEL.glb -o DIR [--camera FILE] [--focal FILE] [--registered PLAN IMAGE] | render MODEL.glb [--studio] [--photoreal | --gpu | --interactive] [--4k | --size WxH] [--camera FILE] [--view hero|side|front|top] [--exposure EV] [--hdri FILE.hdr] [--rotate DEGREES] [--samples N] [--bounces N] [--fov DEGREES] [-o OUTPUT.png]";
+pub const USAGE: &str = "render MODEL.glb -o DIR [--camera FILE] [--focal FILE] [--registered PLAN IMAGE] [--transparent | --background studio|transparent|#RRGGBB] | render MODEL.glb [--studio] [--photoreal | --gpu | --interactive] [--4k | --size WxH] [--camera FILE] [--view hero|side|front|top] [--exposure EV] [--hdri FILE.hdr] [--rotate DEGREES] [--samples N] [--bounces N] [--fov DEGREES] [--transparent | --background studio|transparent|#RRGGBB] [--keep-shadow] [-o OUTPUT.png]";
 
 fn number<T: std::str::FromStr>(value: &str) -> Result<T, Fault> {
     value
@@ -24,6 +28,8 @@ pub fn run(args: &[String]) -> Result<Value, Fault> {
     let mut seen = HashSet::new();
     let mut output = None;
     let mut camera = None;
+    let mut focal = None;
+    let mut registered = None;
     let mut opts = Settings::default();
     while let Some(flag) = args.next() {
         if !seen.insert(flag) {
@@ -37,6 +43,11 @@ pub fn run(args: &[String]) -> Result<Value, Fault> {
             "--studio" | "--photoreal" => (),
             "-o" => output = Some(value()?),
             "--camera" => camera = Some(value()?),
+            "--focal" => focal = Some(Path::new(value()?)),
+            "--registered" => registered = Some((Path::new(value()?), Path::new(value()?))),
+            "--background" => opts.background = value()?.parse()?,
+            "--transparent" => opts.background = Background::Transparent,
+            "--keep-shadow" => opts.keep_shadow = true,
             "--view" => opts.view = value()?.into(),
             "--gpu" => opts.backend = Backend::Gpu,
             "--interactive" => opts.backend = Backend::Interactive,
@@ -59,6 +70,38 @@ pub fn run(args: &[String]) -> Result<Value, Fault> {
                 )
             }
         }
+    }
+    if seen.contains("--transparent") && seen.contains("--background") {
+        return Err("choose either --transparent or --background".into());
+    }
+    let frames = seen.iter().all(|flag| {
+        matches!(
+            *flag,
+            "-o" | "--camera" | "--registered" | "--focal" | "--transparent" | "--background"
+        )
+    });
+    if frames {
+        if let Some(dir) = output.filter(|dest| !dest.ends_with(".png")) {
+            inspect::render_with_background(
+                Path::new(model),
+                Path::new(dir),
+                camera.map(Path::new),
+                focal,
+                registered,
+                opts.background,
+            )?;
+            let mut report = json!({"views":dir});
+            if opts.background != Background::Studio {
+                report["background"] = json!(opts.background.to_string());
+            }
+            return Ok(report);
+        }
+        if output.is_none() && !seen.contains("--background") && !seen.contains("--transparent") {
+            return Err("render expects -o DIR or a single-frame option".into());
+        }
+    }
+    if registered.is_some() || focal.is_some() {
+        return Err("--registered and --focal require an inspection directory".into());
     }
     if seen.contains("--photoreal") {
         if !seen.contains("--samples") {
@@ -113,6 +156,12 @@ pub fn run(args: &[String]) -> Result<Value, Fault> {
     let mut report = json!({"path":dest,"renderer":if gpu {"wgpu"} else {"cpu"},
         "width":opts.size[0],"height":opts.size[1],"view":opts.view,"exposure":opts.exposure,
         "hdri":opts.hdri,"rotation":opts.rotation,"bytes":bytes.len(),"elapsed_ms":start.elapsed().as_millis()});
+    if opts.background != Background::Studio {
+        report["background"] = json!(opts.background.to_string());
+    }
+    if opts.keep_shadow {
+        report["keepShadow"] = json!(true);
+    }
     if !gpu {
         report["samples"] = json!(opts.samples);
         report["bounces"] = json!(opts.bounces);
@@ -121,27 +170,41 @@ pub fn run(args: &[String]) -> Result<Value, Fault> {
     Ok(report)
 }
 
-pub fn single(args: &[String]) -> bool {
-    args.iter().any(|s| {
-        matches!(
-            s.as_str(),
-            "--studio"
-                | "--photoreal"
-                | "--gpu"
-                | "--interactive"
-                | "--help"
-                | "-h"
-                | "--4k"
-                | "--size"
-                | "--view"
-                | "--hdri"
-                | "--rotate"
-                | "--fov"
-                | "--samples"
-                | "--bounces"
-                | "--exposure"
-        )
-    }) || args
-        .windows(2)
-        .any(|s| s[0] == "-o" && s[1].ends_with(".png"))
+const PREVIEW_USAGE: &str = "preview SCENE.json -o OUTPUT.png [--view iso|front|side|top] [--size PIXELS] [--transparent | --background studio|transparent|#RRGGBB] [--studio [--samples N] [--exposure EV] [--keep-shadow]]";
+
+pub fn preview(args: &[String]) -> Result<Value, Fault> {
+    let [path, rest @ ..] = args else {
+        return Err(PREVIEW_USAGE.into());
+    };
+    if matches!(path.as_str(), "--help" | "-h") {
+        return Ok(json!({"usage":PREVIEW_USAGE}));
+    }
+    let mut request = Preview::default();
+    let mut output = None;
+    let mut seen = HashSet::new();
+    let mut args = rest.iter().map(String::as_str);
+    while let Some(flag) = args.next() {
+        if !seen.insert(flag) {
+            return Err(format!("repeated preview option {flag}").into());
+        }
+        let mut value = || {
+            args.next()
+                .ok_or_else(|| format!("expected a value for {flag}"))
+        };
+        match flag {
+            "-o" => output = Some(value()?),
+            "--view" => request.view = Some(value()?.into()),
+            "--size" => request.size = Some(number(value()?)?),
+            "--background" => request.background = Some(value()?.into()),
+            "--transparent" => request.transparent = true,
+            "--studio" => request.studio = true,
+            "--keep-shadow" => request.keep_shadow = true,
+            "--samples" => request.samples = Some(number(value()?)?),
+            "--exposure" => request.exposure = Some(number(value()?)?),
+            _ => return Err(PREVIEW_USAGE.into()),
+        }
+    }
+    let output = output.ok_or(PREVIEW_USAGE)?;
+    let session = operations::read_scene(Path::new(path))?;
+    operations::save_preview_with_options(&session, output, &request)
 }

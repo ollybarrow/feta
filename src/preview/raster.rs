@@ -27,7 +27,7 @@ fn edge(a: Vertex, b: Vertex, x: f64, y: f64) -> f64 {
 
 pub(super) struct Image {
     size: usize,
-    depths: Vec<f64>,
+    pub depths: Vec<f64>,
     pub pixels: Vec<u8>,
 }
 

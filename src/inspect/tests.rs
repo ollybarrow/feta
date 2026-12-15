@@ -70,7 +70,7 @@ fn projects_active_scene_transforms_depth_and_embedded_texture() {
     let cam = Camera::new(V::FRONT, V::UP, V::ZERO, 2.2).unwrap();
     let lights = Lights::new(V::FRONT, V::UP, V(1., 0., 0.));
     let shadow = Shadow::new(&world, lights.key, V::UP).unwrap();
-    let view = raster::render(&world, &lights, &shadow, cam, 100, 100);
+    let view = raster::render(&world, &lights, &shadow, cam, 100, 100, Background::Studio);
     let center = view.pixels[50 * 100 + 50];
     assert!(
         center[2] > center[0] + 80,
@@ -151,4 +151,30 @@ fn bounds_follow_referenced_geometry_and_scene_instances() {
     assert_eq!(parts[2].name, "fallback");
     assert_eq!(parts[2].min, [0., 1., 0.]);
     assert_eq!(parts[2].max, [2., 2., 3.]);
+}
+
+#[test]
+fn antialiasing_excludes_hidden_rgb_and_retains_unassociated_colour() {
+    let mut im = Image::new(2, 2, [0, 255, 0, 0]);
+    im.pixels[0] = [218, 44, 13, 255];
+    assert_eq!(im.resolve_four_samples().pixels[0], [218, 44, 13, 64]);
+
+    let mut im = Image::new(2, 2, [0, 255, 0, 0]);
+    im.pixels[0] = [255, 0, 0, 255];
+    im.pixels[1] = [0, 0, 255, 128];
+    let mut pixel = im.resolve_four_samples();
+    assert_eq!(pixel.pixels[0], [213, 0, 156, 96]);
+    pixel.flatten([0, 0, 0, 255]);
+    assert_eq!(pixel.pixels[0], [137, 0, 99, 255]);
+}
+
+#[test]
+fn alpha_requested_for_fully_opaque_frame_still_writes_rgba() {
+    let mut png = Vec::new();
+    Image::new(1, 1, [0, 32, 127, 255])
+        .encode_png(&mut png, true)
+        .unwrap();
+    let info = png::Decoder::new(&png[..]).read_info().unwrap();
+    assert_eq!(info.info().color_type, png::ColorType::Rgba);
+    assert_eq!(Image::decode(&png).unwrap().pixels[0], [0, 32, 127, 255]);
 }

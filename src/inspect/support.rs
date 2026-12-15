@@ -104,6 +104,7 @@ pub fn support_views(model: &Path, output_png: &Path, names: &[String]) -> Resul
         world,
         lights,
         shadow,
+        background: super::Background::Studio,
     };
     let cameras = [
         ("Supports - underside", all.camera(-V::UP, plan_up)?),

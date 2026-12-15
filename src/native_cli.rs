@@ -1,47 +1,9 @@
 use feta::{
-    inspect,
     model::project,
     operations::{self, Fault},
 };
 use serde_json::{json, Value};
 use std::{fs::File, io::Read, path::Path};
-
-pub fn render(args: &[String]) -> Result<Value, Fault> {
-    let [model, flag, output, rest @ ..] = args else {
-        return Err("render MODEL.glb -o DIR [--camera FILE] [--focal FILE] [--registered REGISTRATION IMAGE]".into());
-    };
-    if flag != "-o" {
-        return Err("render expects -o DIR".into());
-    }
-    let (mut camera, mut focal, mut registration) = (None, None, None);
-    let mut remainder = rest;
-    loop {
-        remainder = match remainder {
-            [] => break,
-            [flag, path, next @ ..] if flag == "--camera" && camera.is_none() => {
-                camera = Some(Path::new(path));
-                next
-            }
-            [flag, path, next @ ..] if flag == "--focal" && focal.is_none() => {
-                focal = Some(Path::new(path));
-                next
-            }
-            [flag, path, image, next @ ..] if flag == "--registered" && registration.is_none() => {
-                registration = Some((Path::new(path), Path::new(image)));
-                next
-            }
-            _ => return Err("unknown, repeated or incomplete render flag".into()),
-        };
-    }
-    inspect::render(
-        Path::new(model),
-        Path::new(output),
-        camera,
-        focal,
-        registration,
-    )?;
-    Ok(json!({"views":output}))
-}
 
 pub fn project(scene: &str, plan: &str, output: &str) -> Result<Value, Fault> {
     const LIMIT: u64 = 2 << 20;

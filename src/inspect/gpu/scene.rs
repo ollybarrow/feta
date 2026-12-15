@@ -2,8 +2,9 @@ use super::{
     buffers::{depth, Mesh},
     maps,
     pipeline::{Pipelines, DEPTH, SAMPLES},
-    texture, Camera, Device, Queue, TextureFormat, TextureUsages, World, V,
+    texture, Background, Camera, Device, Queue, TextureFormat, TextureUsages, World, V,
 };
+use crate::inspect::sampling::linear;
 use wgpu::{StoreOp, TextureView};
 
 pub(super) struct Scene {
@@ -20,6 +21,7 @@ pub(super) struct Target {
     color: TextureView,
     depth: TextureView,
     aspect: f32,
+    pub background: Background,
 }
 
 pub(super) fn row(v: V, w: f32) -> [f32; 4] {
@@ -73,6 +75,7 @@ impl Scene {
             color: view(self.format),
             depth: view(DEPTH),
             aspect: width as f32 / height as f32,
+            background: Background::Studio,
         }
     }
 
@@ -125,21 +128,31 @@ impl Scene {
         ];
         self.queue
             .write_buffer(&self.lighting.camera, 0, bytemuck::cast_slice(&view));
+        let clear = match target.background {
+            Background::Studio => wgpu::Color::WHITE,
+            Background::Transparent => wgpu::Color::TRANSPARENT,
+            Background::Solid(rgb) => {
+                let [r, g, b] = rgb.map(|v| f64::from(linear(v)));
+                wgpu::Color { r, g, b, a: 1. }
+            }
+        };
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                 view: &target.color,
                 resolve_target: Some(out),
                 ops: wgpu::Operations {
-                    load: wgpu::LoadOp::Clear(wgpu::Color::WHITE),
+                    load: wgpu::LoadOp::Clear(clear),
                     store: StoreOp::Discard,
                 },
             })],
             depth_stencil_attachment: Some(depth(&target.depth, StoreOp::Discard)),
             ..Default::default()
         });
-        pass.set_pipeline(&self.pipelines.floor);
         pass.set_bind_group(0, &self.lighting.frame, &[]);
-        pass.draw(0..3, 0..1);
+        if target.background == Background::Studio {
+            pass.set_pipeline(&self.pipelines.floor);
+            pass.draw(0..3, 0..1);
+        }
         self.mesh.bind(&mut pass);
         pass.set_pipeline(&self.pipelines.opaque);
         let mut panes = vec![];

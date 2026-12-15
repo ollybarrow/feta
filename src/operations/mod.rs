@@ -5,8 +5,9 @@ mod render;
 mod reverse;
 pub use files::{
     atomic_write, batch, export, export_standard, output_directory, read_scene, save_preview,
-    write_new, MAX_SCENE_BYTES,
+    save_preview_with_options, write_new, MAX_SCENE_BYTES,
 };
+pub use render::Preview;
 
 use crate::{model, protocol, session::Session};
 use serde::{de::DeserializeOwned, Serialize};
@@ -86,7 +87,16 @@ pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
         "edit" => &["name", "changes", "ifRevision"],
         "remove" => &["name", "ifRevision"],
         "inspect" => &["name"],
-        "preview" => &["view", "size", "studio", "samples", "exposure"],
+        "preview" => &[
+            "view",
+            "size",
+            "studio",
+            "samples",
+            "exposure",
+            "background",
+            "transparent",
+            "keepShadow",
+        ],
         "batch" => &["dir", "formats", "ifRevision"],
         "assembly" | "electronics" | "tolerance" | "wiring" => &["plan", "dir", "ifRevision"],
         "print" => &["dir", "settings", "ifRevision"],

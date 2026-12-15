@@ -1,5 +1,5 @@
 use super::Fault;
-use crate::{exchange, glb, model::Scene, preview, session::Session};
+use crate::{exchange, glb, model::Scene, session::Session};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Value};
 use std::{
@@ -187,12 +187,22 @@ pub(super) fn save(s: &Session, path: &str, standard: Option<bool>) -> Result<Va
 }
 
 pub fn save_preview(s: &Session, path: &str) -> Result<Value, Fault> {
+    save_preview_with_options(s, path, &super::Preview::default())
+}
+
+pub fn save_preview_with_options(
+    s: &Session,
+    path: &str,
+    options: &super::Preview,
+) -> Result<Value, Fault> {
     if extension(path) != Some("png") {
         return Err("preview path must end in .png".into());
     }
-    let image = preview::png(&s.meshes(), "iso", 384)?;
+    let (image, mut report) = options.render(s)?;
     atomic_write(path, &image)?;
-    Ok(json!({"path":path,"bytes":image.len(),"size":384,"view":"iso"}))
+    report["path"] = json!(path);
+    report["bytes"] = json!(image.len());
+    Ok(report)
 }
 
 pub const MAX_SCENE_BYTES: u64 = 8 << 20;

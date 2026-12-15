@@ -171,11 +171,14 @@ fn full_descriptors() -> Vec<Value> {
         ),
         tool(
             "preview",
-            "Render a square PNG of the current model. Set studio for ray tracing the Packed export with materials and shadows.",
+            "Render a square PNG. Use transparent for RGBA or background for a solid #RRGGBB color. Set studio for ray tracing the Packed export.",
             json!({
             "view":{"type":"string","enum":["iso","front","side","top"]},
             "size":{"type":"integer","minimum":64,"maximum":768},
             "studio":{"type":"boolean","default":false},
+            "background":{"type":"string","pattern":"^(studio|transparent|#[0-9A-Fa-f]{6})$","description":"Choose studio, transparent or an sRGB hex color."},
+            "transparent":{"type":"boolean","default":false,"description":"Shorthand for background transparent. Omit background when true."},
+            "keepShadow":{"type":"boolean","default":false,"description":"Keep the ground shadow in a transparent studio preview."},
             "samples":{"type":"integer","minimum":1,"maximum":32,"description":"Studio only"},
             "exposure":{"type":"number","minimum":-20,"maximum":20,"description":"Studio only, in EV"}}),
             &[],

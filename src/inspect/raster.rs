@@ -1,14 +1,33 @@
 use super::{
     camera::Camera,
     geometry::{Tri, World},
-    image::Image,
+    image::{over, Image},
     material::Alpha,
     math::V,
-    sampling::{linear, srgb},
     shade::{shade, Lights},
+    Background,
 };
 
-fn raster<F: FnMut(usize, f32, [f32; 3])>(p: [V; 3], w: usize, h: usize, mut put: F) {
+pub(super) const BACKGROUND: [u8; 4] = [78, 90, 103, 255];
+
+// Adjacent translucent triangles must cover their shared edge exactly once.
+// Edge functions relative to the sample have opposite signs in the two
+// triangles. For a tie, assign the edge to just one direction of traversal.
+fn half_open(p: [V; 3], x: i32, y: i32, positive: bool) -> bool {
+    let [a, b, c] = p.map(|v| {
+        (
+            f64::from(v.0) - (f64::from(x) + 0.5),
+            f64::from(v.1) - (f64::from(y) + 0.5),
+        )
+    });
+    [(a, b), (b, c), (c, a)].into_iter().all(|(s, e)| {
+        let edge = s.0 * e.1 - s.1 * e.0;
+        let inside = if edge == 0. { s < e } else { edge > 0. };
+        inside == positive
+    })
+}
+
+fn raster<F: FnMut(usize, f32, [f32; 3])>(p: [V; 3], w: usize, h: usize, blend: bool, mut put: F) {
     let [a, b, c] = p;
     let ab = b - a;
     let ac = c - a;
@@ -37,7 +56,12 @@ fn raster<F: FnMut(usize, f32, [f32; 3])>(p: [V; 3], w: usize, h: usize, mut put
         for x in x0..=x1 {
             let pixel = row + x as usize;
             let wa = 1. - wb - wc;
-            if wa >= -1e-6 && wb >= -1e-6 && wc >= -1e-6 {
+            let covered = if blend {
+                half_open(p, x, y, area > 0.)
+            } else {
+                wa >= -1e-6 && wb >= -1e-6 && wc >= -1e-6
+            };
+            if covered {
                 put(pixel, a.2 + wb * ab.2 + wc * ac.2, [wa, wb, wc])
             }
             wb += db;
@@ -68,6 +92,7 @@ impl Shadow {
                 t.ids.map(|i| points[i as usize]),
                 SHADOW,
                 SHADOW,
+                false,
                 |i, z, _| depth[i] = depth[i].max(z),
             )
         }
@@ -130,6 +155,7 @@ pub(super) fn render(
     cam: Camera,
     w: usize,
     h: usize,
+    background: Background,
 ) -> Image {
     let points: Vec<_> = world.verts.iter().map(|v| cam.project(v.p, w, h)).collect();
     let mut depths = vec![f32::NEG_INFINITY; w * h];
@@ -151,7 +177,7 @@ pub(super) fn render(
             blended.push(((p[0].2 + p[1].2 + p[2].2) / 3., j));
             continue;
         }
-        raster(p, w, h, |i, z, b| {
+        raster(p, w, h, false, |i, z, b| {
             if z > depths[i] && (m.alpha != Alpha::Mask || alpha(world, t, b) >= m.cutoff) {
                 depths[i] = z;
                 hits[i] = Hit {
@@ -161,7 +187,7 @@ pub(super) fn render(
             }
         })
     }
-    let mut image = Image::new(w, h, [78, 90, 103, 255]);
+    let mut image = Image::new(w, h, background.rgba(BACKGROUND));
     let scale = cam.width / w as f32;
     for (i, hit) in hits.iter().enumerate() {
         if hit.tri == u32::MAX {
@@ -209,19 +235,23 @@ pub(super) fn render(
     blended.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
     for (_, j) in blended {
         let t = &world.tris[j];
-        raster(t.ids.map(|i| points[i as usize]), w, h, |i, z, b| {
-            if z < depths[i] {
-                return;
-            }
-            let a = alpha(world, t, b).clamp(0., 1.);
-            if a == 0. {
-                return;
-            }
-            let color = shade(world, l, shadow, cam, t, b, 1.);
-            for (v, fg) in image.pixels[i][..3].iter_mut().zip(color) {
-                *v = srgb(linear(*v) * (1. - a) + linear(fg) * a)
-            }
-        })
+        raster(
+            t.ids.map(|i| points[i as usize]),
+            w,
+            h,
+            background != Background::Studio,
+            |i, z, b| {
+                if z < depths[i] {
+                    return;
+                }
+                let a = alpha(world, t, b).clamp(0., 1.);
+                if a == 0. {
+                    return;
+                }
+                let color = shade(world, l, shadow, cam, t, b, 1.);
+                image.pixels[i] = over(image.pixels[i], color, a);
+            },
+        )
     }
     image
 }

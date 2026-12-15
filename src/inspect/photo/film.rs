@@ -1,4 +1,8 @@
 use super::{sample::Sequence, trace::Tracer, Camera, Image, Settings, V};
+use crate::inspect::{
+    sampling::{linear, srgb},
+    Background,
+};
 use std::{sync::Mutex, thread};
 
 #[derive(Default, Copy, Clone)]
@@ -6,6 +10,8 @@ struct Pixel {
     color: V,
     normal: V,
     depth: f32,
+    coverage: f32,
+    shadow: f32,
 }
 
 fn rows<T: Send>(data: &mut [T], w: usize, f: impl Fn(usize, &mut [T]) + Sync) {
@@ -36,6 +42,7 @@ pub(super) fn render(
     let [w, h] = opts.size;
     let mut data = vec![Pixel::default(); w * h];
     let inv = 1. / opts.samples as f32;
+    let composite = opts.background != Background::Studio;
     let scale = camera.width / w as f32;
     let f = opts
         .fov
@@ -59,16 +66,34 @@ pub(super) fn render(
                     Some(f) => (origin, (offset - camera.toward * f).unit()),
                     None => (origin + offset, -camera.toward),
                 };
-                if let Some((rgb, n, t)) = scene.primary(o, d, opts.bounces, &mut seq) {
-                    p.color = p.color + rgb;
-                    p.normal = p.normal + n;
-                    p.depth += t;
+                let sample = scene.primary(o, d, opts.bounces, &mut seq, composite);
+                if sample.coverage > 0. {
+                    p.color = p.color + sample.color;
+                    p.normal = p.normal + sample.normal;
+                    p.depth += sample.distance;
+                    p.coverage += sample.coverage;
                     hits += 1;
-                } else {
-                    floor += scene.ground(o, d, &mut seq);
+                }
+                if sample.coverage < 1. && (!composite || opts.keep_shadow) {
+                    let light = scene.ground(o, d, &mut seq);
+                    if composite {
+                        p.shadow += (1. - light) * (1. - sample.coverage);
+                    } else {
+                        floor += light;
+                    }
                 }
             }
-            p.color = (p.color + back * floor) * inv;
+            if !composite {
+                p.color = (p.color + back * floor) * inv;
+            } else {
+                // Reconstruct foreground radiance only. Mixing the sweep into
+                // edge samples here would bake a bright fringe into the PNG.
+                if p.coverage > 0. {
+                    p.color = p.color * (1. / p.coverage);
+                }
+                p.coverage = (p.coverage * inv).min(1.);
+                p.shadow *= inv;
+            }
             if hits > 0 {
                 p.depth /= hits as f32;
                 p.normal = p.normal.unit();
@@ -79,11 +104,69 @@ pub(super) fn render(
     let ev = opts.exposure.exp2();
     rows(&mut output.pixels, w, |y, row| {
         for (x, p) in row.iter_mut().enumerate() {
-            let color = filter(&data, w, x, y, scale, opts.samples);
-            *p = display(color * ev);
+            let coverage = data[y * w + x].coverage;
+            if composite && coverage == 0. && !opts.keep_shadow {
+                *p = opts.background.rgba([0; 4]);
+                continue;
+            }
+            let foreground = if !composite || coverage > 0. {
+                tone_map(filter(&data, w, x, y, scale, opts.samples) * ev)
+            } else {
+                V::ZERO
+            };
+            let shadow = if opts.keep_shadow && coverage < 1. {
+                ground_opacity(&data, w, x, y) * (1. - coverage)
+            } else {
+                0.
+            };
+            *p = composite_pixel(foreground, coverage, shadow, opts.background);
         }
     });
     output
+}
+
+// Average over the portion of each sample that can see the ground. Keep
+// foreground coverage independent of the blur used for the shadow catcher.
+fn ground_opacity(data: &[Pixel], w: usize, x: usize, y: usize) -> f32 {
+    let r = (w / 360).clamp(3, 8);
+    let h = data.len() / w;
+    let mut sum = 0.;
+    let mut total = 0.;
+    for j in y.saturating_sub(r)..=(y + r).min(h - 1) {
+        for i in x.saturating_sub(r)..=(x + r).min(w - 1) {
+            let p = data[j * w + i];
+            let weight = ((r + 1 - i.abs_diff(x)) * (r + 1 - j.abs_diff(y))) as f32;
+            sum += p.shadow * weight;
+            total += (1. - p.coverage) * weight;
+        }
+    }
+    if total > 0. {
+        (sum / total).min(1.)
+    } else {
+        0.
+    }
+}
+
+// The backdrop is a display color. Apply it after exposure and tone mapping,
+// then encode straight (unassociated) sRGB for PNG consumers.
+fn composite_pixel(foreground: V, coverage: f32, shadow: f32, background: Background) -> [u8; 4] {
+    let (rgb, alpha) = match background {
+        Background::Studio => (foreground, 255),
+        Background::Solid(color) => {
+            let back = V::from(color.map(linear));
+            (foreground * coverage + back * (1. - coverage), 255)
+        }
+        Background::Transparent => {
+            let total = coverage + shadow;
+            let alpha = (total * 255.).round() as u8;
+            if alpha == 0 {
+                return [0; 4];
+            }
+            (foreground * (coverage / total), alpha)
+        }
+    };
+    let [r, g, b] = rgb.array().map(srgb);
+    [r, g, b, alpha]
 }
 
 // Short bilateral reconstruction. Keep sharp edges at changes of surface,
@@ -128,8 +211,8 @@ fn filter(data: &[Pixel], w: usize, x: usize, y: usize, scale: f32, samples: usi
     }
 }
 
-// Khronos PBR Neutral, followed by exactly one linear-to-sRGB transfer.
-fn display(rgb: V) -> [u8; 4] {
+// Khronos PBR Neutral in linear light.
+fn tone_map(rgb: V) -> V {
     let rgb = rgb.max(V::ZERO);
     let x = rgb.0.min(rgb.1).min(rgb.2);
     let offset = if x < 0.08 { x - 6.25 * x * x } else { 0.04 };
@@ -140,6 +223,5 @@ fn display(rgb: V) -> [u8; 4] {
         let t = 1. / (1. + 0.15 * (peak - roll));
         c = c * (roll / peak * t) + V(roll, roll, roll) * (1. - t);
     }
-    let [r, g, b] = c.array().map(crate::inspect::sampling::srgb);
-    [r, g, b, 255]
+    c
 }

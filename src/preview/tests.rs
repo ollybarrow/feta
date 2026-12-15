@@ -117,3 +117,52 @@ fn translucent_foreground_blends_in_linear_light() {
     let p = pixel(&pixels(&[&backing, &glass], "front"), 48, 48);
     assert!(p[0] > 135 && p[2] > 135 && p[1] < 100, "{p:?}");
 }
+
+#[test]
+fn transparent_panes_keep_fractional_coverage_even_at_shared_edges() {
+    let mut front = face([1., 0., 0., 0.5], [0.1; 3]);
+    front.surface.opacity = 0.5;
+    front.positions[2][0] = 1.;
+    front.positions.push([-1., 1., 0.1]);
+    front.normals.push([0., 0., 1.]);
+    front.indices.extend([0, 2, 3]);
+    let mut rear = front.clone();
+    rear.name = "back pane".into();
+    rear.color = [0., 0., 1., 0.5];
+    for p in &mut rear.positions {
+        p[2] = 0.;
+    }
+    for (panes, opacity) in [(vec![&front], 127..=128), (vec![&front, &rear], 190..=192)] {
+        let png = super::png_with_background(&panes, "front", 96, super::Background::Transparent)
+            .unwrap();
+        let mut reader = png::Decoder::new(&png[..]).read_info().unwrap();
+        let mut bytes = vec![0; reader.output_buffer_size()];
+        let info = reader.next_frame(&mut bytes).unwrap();
+        assert_eq!(info.color_type, png::ColorType::Rgba);
+        assert_eq!(&bytes[..4], &[0; 4]);
+        for y in 12..84 {
+            for x in 12..84 {
+                let alpha = bytes[4 * (y * 96 + x) + 3];
+                assert!(opacity.contains(&alpha), "alpha {alpha} at {x}, {y}");
+            }
+        }
+    }
+}
+
+#[test]
+fn cutouts_preserve_simple_preview_lighting_and_unmatted_edges() {
+    let mesh = face([0.75, 0.1, 0.35, 1.], [0.; 3]);
+    let normal = pixels(&[&mesh], "front");
+    let foreground = pixel(&normal, 48, 48);
+    let png =
+        super::png_with_background(&[&mesh], "front", 96, super::Background::Transparent).unwrap();
+    let mut reader = png::Decoder::new(&png[..]).read_info().unwrap();
+    let mut rgba = vec![0; reader.output_buffer_size()];
+    let info = reader.next_frame(&mut rgba).unwrap();
+    assert_eq!(info.color_type, png::ColorType::Rgba);
+    assert_eq!(&rgba[..4], &[0; 4]);
+    assert!(rgba.chunks_exact(4).any(|p| (1..255).contains(&p[3])));
+    for p in rgba.chunks_exact(4).filter(|p| p[3] != 0) {
+        assert_eq!(p[..3], foreground);
+    }
+}

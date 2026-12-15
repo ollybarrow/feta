@@ -13,6 +13,8 @@ Start with the [first-model walkthrough](docs/first-model.md). Use the user's br
 
 Use **Packed** by default. Plain `feta build`, native Studio, team assembly and GLB exports from MCP and JSON Lines retain full surface detail with meshopt compression and quantized attributes. Keep the editable scene. For clients without extension support or for input to `optimize`, use `feta build scene.json --standard -o standard.glb` or `{"format":"glb","standard":true}`. Explicit Studio `--blender` projects use Standard. Only simplify or request smaller LODs when the task calls for them. Run [the motorcycle export benchmark](benchmarks/meridian-650/) to verify the approved Packed output from a fresh clone.
 
+For a [transparent PNG](docs/rendering.md#transparent-and-solid-backgrounds), use `feta render model.glb --transparent -o cutout.png` or pass `{"transparent":true}` to `preview`. Add `--keep-shadow` for a CPU studio ground shadow. Use `--background '#151F34'` for a solid sRGB backdrop.
+
 Hand the user the GLB, editable scene and preview from the same revision. In a remote host, decode the returned artifact bytes and attach them through the host's file interface.
 
 For a finished multi-part model from a brief and images, use native `feta studio`. If assemblies can be modeled independently, use `feta studio "brief" --parallel 3 -o NEW_DIR` with 2–4 modelers. Each finishes its own assembly. Rebuild the accepted revision from `source/scene.json` to include any joint repairs. Review the surveyor’s evidence in `measurements.json`. The same plan applies to every round. Run `feta audit model.glb measurements.json` to repeat the measurement checks locally. Inspect the support sheet and visible connections as well as the full object.
