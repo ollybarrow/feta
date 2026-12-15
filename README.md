@@ -44,6 +44,8 @@ Open **`out/heritage/heritage.png`** for the 3840 × 2160 render. Beside it are 
 
 The [Rust example](examples/heritage.rs) starts with the touring bike, replays nine recorded edits, applies six finishes and measures the exported GLB before rendering. [See the studio shot, verify the files or make the exploded view](benchmarks/meridian-650/heritage/).
 
+For [4K output](docs/rendering.md#render-in-4k) from your own model, run `feta render model.glb --4k -o hero.png` or `feta preview scene.json --4k -o hero.png`. In MCP, call `preview` with `{"resolution":"4k"}`.
+
 For a [transparent PNG](docs/rendering.md#transparent-and-solid-backgrounds), add `--transparent` to a render or a scene preview. Add `--keep-shadow` to a transparent CPU studio render for a soft ground shadow, or choose a solid background with `--background '#151F34'`.
 
 ```sh

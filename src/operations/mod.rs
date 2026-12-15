@@ -90,6 +90,7 @@ pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
         "preview" => &[
             "view",
             "size",
+            "resolution",
             "studio",
             "samples",
             "exposure",

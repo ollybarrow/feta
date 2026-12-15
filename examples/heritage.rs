@@ -2,7 +2,7 @@
 //! Run from the repo root with cargo run --locked --release --example heritage.
 use feta::{
     audit, glb,
-    inspect::photo::Settings,
+    inspect::photo::{Settings, UHD_4K},
     model::Surface,
     project::{self, Edit, Snapshot},
     semantic,
@@ -112,7 +112,7 @@ fn main() -> Result<()> {
         return Err("Measurement failure. Inspect audit.json".into());
     }
     let settings = Settings {
-        size: [3840, 2160],
+        size: UHD_4K,
         samples: 32,
         bounces: 2,
         rotation: 120.,

@@ -1,7 +1,7 @@
 use feta::{
     inspect::{
         self,
-        photo::{Backend, Settings},
+        photo::{Backend, Settings, UHD_4K},
         Background,
     },
     operations::{self, atomic_write, Fault, Preview},
@@ -57,7 +57,7 @@ pub fn run(args: &[String]) -> Result<Value, Fault> {
             "--rotate" => opts.rotation = number(value()?)?,
             "--fov" => opts.fov = Some(number(value()?)?),
             "--exposure" => opts.exposure = number(value()?)?,
-            "--4k" => opts.size = [3840, 2160],
+            "--4k" => opts.size = UHD_4K,
             "--size" => {
                 let (w, h) = value()?
                     .split_once('x')
@@ -170,7 +170,7 @@ pub fn run(args: &[String]) -> Result<Value, Fault> {
     Ok(report)
 }
 
-const PREVIEW_USAGE: &str = "preview SCENE.json -o OUTPUT.png [--view iso|front|side|top] [--size PIXELS] [--transparent | --background studio|transparent|#RRGGBB] [--studio [--samples N] [--exposure EV] [--keep-shadow]]";
+const PREVIEW_USAGE: &str = "preview SCENE.json -o OUTPUT.png [--view iso|front|side|top] [--size PIXELS | --4k] [--transparent | --background studio|transparent|#RRGGBB] [--studio] [--samples N] [--exposure EV] [--keep-shadow] (4K selects 3840x2160 studio rendering)";
 
 pub fn preview(args: &[String]) -> Result<Value, Fault> {
     let [path, rest @ ..] = args else {
@@ -195,6 +195,7 @@ pub fn preview(args: &[String]) -> Result<Value, Fault> {
             "-o" => output = Some(value()?),
             "--view" => request.view = Some(value()?.into()),
             "--size" => request.size = Some(number(value()?)?),
+            "--4k" => request.resolution = Some("4k".into()),
             "--background" => request.background = Some(value()?.into()),
             "--transparent" => request.transparent = true,
             "--studio" => request.studio = true,

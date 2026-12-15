@@ -11,6 +11,9 @@ use super::{
 };
 use std::path::{Path, PathBuf};
 
+/// UHD 4K frame dimensions in pixels, in width, height order.
+pub const UHD_4K: [usize; 2] = [3840, 2160];
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Backend {
     Cpu,

@@ -1,3 +1,4 @@
+use base64::{engine::general_purpose::STANDARD, Engine};
 use feta::{
     glb,
     model::{self, Part},
@@ -122,7 +123,6 @@ fn rejects_invalid_or_ambiguous_settings() {
 
 #[test]
 fn studio_preview_is_the_same_as_rendering_the_exported_model() {
-    use base64::{engine::general_purpose::STANDARD, Engine};
     let mut s = Session::default();
     s.put(object()).unwrap();
     let args = json!({"studio":true,"size":64,"view":"side","samples":2,"exposure":0.5});
@@ -149,7 +149,38 @@ fn studio_preview_is_the_same_as_rendering_the_exported_model() {
         json!({"samples":1}),
         json!({"studio":true,"samples":33}),
         json!({"studio":true,"size":769}),
+        json!({"resolution":"4k","size":64}),
+        json!({"resolution":"8k"}),
     ] {
         assert!(operations::run(&mut s, "preview", bad).is_err());
     }
+}
+
+#[test]
+#[cfg_attr(debug_assertions, ignore = "renders two full UHD frames in release CI")]
+fn four_k_render_and_agent_preview_match_at_native_resolution() {
+    let tmp = fixture();
+    let dir = tmp.path();
+    let report = run(dir, &["--4k", "--transparent", "--samples", "1"], true);
+    assert_eq!(report["width"], 3840);
+    assert_eq!(report["height"], 2160);
+    let png = fs::read(dir.join("demo.png")).unwrap();
+    {
+        let mut reader = png::Decoder::new(png.as_slice()).read_info().unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size()];
+        let info = reader.next_frame(&mut pixels).unwrap();
+        assert_eq!((info.width, info.height), (3840, 2160));
+        assert_eq!(info.color_type, png::ColorType::Rgba);
+        assert_eq!(pixels[3], 0);
+        assert_eq!(pixels[4 * (1080 * 3840 + 1920) + 3], 255);
+    }
+
+    let mut s = Session::default();
+    s.put(object()).unwrap();
+    let args = json!({"resolution":"4k","transparent":true,"samples":1});
+    let preview = operations::run(&mut s, "preview", args).unwrap();
+    assert_eq!(preview["width"], 3840);
+    assert_eq!(preview["height"], 2160);
+    assert!(preview.get("size").is_none());
+    assert!(preview["pngBase64"] == STANDARD.encode(png));
 }

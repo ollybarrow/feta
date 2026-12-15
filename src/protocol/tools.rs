@@ -171,10 +171,11 @@ fn full_descriptors() -> Vec<Value> {
         ),
         tool(
             "preview",
-            "Render a square PNG. Use transparent for RGBA or background for a solid #RRGGBB color. Set studio for ray tracing the Packed export.",
+            "Render a square preview or a 4K studio PNG. Use transparent for RGBA or background for a solid #RRGGBB color. Set studio for ray tracing the Packed export.",
             json!({
             "view":{"type":"string","enum":["iso","front","side","top"]},
             "size":{"type":"integer","minimum":64,"maximum":768},
+            "resolution":{"type":"string","enum":["4k"],"description":"Render at 3840x2160 with CPU studio lighting. Omit size. A full frame can take several minutes."},
             "studio":{"type":"boolean","default":false},
             "background":{"type":"string","pattern":"^(studio|transparent|#[0-9A-Fa-f]{6})$","description":"Choose studio, transparent or an sRGB hex color."},
             "transparent":{"type":"boolean","default":false,"description":"Shorthand for background transparent. Omit background when true."},

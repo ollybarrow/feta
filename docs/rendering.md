@@ -19,6 +19,7 @@ For a quick test, use just `--studio`. The output is a single sRGB PNG. The comm
 | Intent | Command after `feta` |
 | --- | --- |
 | Check a scene in progress | `preview scene.json -o preview.png` |
+| Render a scene directly in 4K | `preview scene.json --4k -o scene.png` |
 | Inspect geometry from four angles | `render model.glb -o views` |
 | Check surfaces and reflections | `render model.glb --studio -o test.png` |
 | Inspect interactively with a GPU build | `render model.glb --interactive` |
@@ -26,6 +27,19 @@ For a quick test, use just `--studio`. The output is a single sRGB PNG. The comm
 | Render a final CPU frame | `render model.glb --studio --photoreal --4k -o hero.png` |
 
 Plain directory rendering keeps the fixed inspection lighting, registration and focal sheets used by Studio reviews. The single-frame modes have their own lighting and camera controls. Run `feta render --help` for flags and compiled GPU availability.
+
+## Render in 4K
+
+Use `--4k` for a native 3840 × 2160 PNG (16:9). Choose either `--4k` or `--size`. Check the reported `width` and `height` to confirm the output dimensions.
+
+```sh
+mkdir -p out
+target/release/feta preview examples/cart.json --4k --transparent -o out/cart-4k.png
+target/release/feta build examples/cart.json -o out/cart.glb
+target/release/feta render out/cart.glb --4k --photoreal -o out/cart-studio-4k.png
+```
+
+`preview --4k` renders the scene in memory on the CPU with four samples per pixel by default. Use `--samples` to choose 1–32. For custom cameras, HDR lighting or the `--photoreal` quality preset, use `render` on the GLB. The preset increases sampling and reflection depth independently of resolution.
 
 ## Transparent and solid backgrounds
 
@@ -56,7 +70,7 @@ target/release/feta preview examples/cart.json --studio --transparent --keep-sha
 target/release/feta render out/observatory.glb -o out/views --transparent
 ```
 
-Scene previews support `iso`, `front`, `side` and `top` views and sizes of 64–768 pixels. Add `--studio` for exposure control and 1–32 samples. Inspection exports apply your selection to hero, front, side, detail and individual focal frames. With a custom backdrop, `--registered` also writes `registered-view.png` for the model alone. Labeled comparison sheets remain opaque.
+Scene previews support `iso`, `front`, `side` and `top` views. Use `--size` for square previews of 64–768 pixels. Add `--studio` for exposure control and 1–32 samples. The `--4k` option enables studio rendering automatically. Inspection exports apply your selection to hero, front, side, detail and individual focal frames. With a custom backdrop, `--registered` also writes `registered-view.png` for the model alone. Labeled comparison sheets remain opaque.
 
 The [GPU renderer](gpu.md) accepts transparent and solid backgrounds for offscreen PNGs. The live window uses its usual backdrop. For a ground shadow on transparent pixels use the CPU studio renderer.
 
@@ -102,4 +116,10 @@ For a live MCP or JSON Lines session, send `preview` with `{"view":"iso","size":
 {"op":"preview","args":{"studio":true,"transparent":true,"keepShadow":true,"size":512,"samples":8}}
 ```
 
-In MCP call `preview` with the contents of `args`. Export the chosen revision for higher resolution, custom cameras, local HDR files and GPU rendering.
+For a 4K frame, omit `size` and set `resolution` to `"4k"`. This enables studio rendering with the same background and exposure options.
+
+```jsonl
+{"op":"preview","args":{"resolution":"4k","transparent":true,"samples":4}}
+```
+
+In MCP call `preview` with the contents of `args`. Save the original PNG bytes from the image block for full resolution. JSON Lines returns `pngBase64`, `width` and `height` for 4K. If the host limits image size or request time, export the GLB and run `feta render model.glb --4k -o frame.png` locally.

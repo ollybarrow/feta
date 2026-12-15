@@ -217,6 +217,10 @@ fn agents_receive_the_same_alpha_png_with_material_opacity_preserved() {
         .iter()
         .find(|tool| tool["name"] == "preview")
         .unwrap();
+    assert_eq!(
+        preview["inputSchema"]["properties"]["resolution"]["enum"],
+        json!(["4k"])
+    );
     for key in ["background", "transparent", "keepShadow"] {
         assert!(
             preview["inputSchema"]["properties"].get(key).is_some(),
