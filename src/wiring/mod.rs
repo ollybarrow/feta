@@ -1,12 +1,15 @@
 //! Compile a pin-to-pin harness into a copy of an ordinary Feta scene.
+mod auto;
 mod clearance;
 mod connector;
 mod diagram;
 mod nets;
 mod output;
 mod route;
+mod sleeve;
 mod spec;
 mod ties;
+mod tray;
 
 use crate::{
     model::{self, math::V, Part, Ring, Scene, Shape, Surface},
@@ -24,6 +27,17 @@ struct Run<'a> {
     points: Vec<V>,
     radius: f64,
     ignore: Vec<String>,
+}
+
+impl Run<'_> {
+    fn cable(&self) -> clearance::Cable<'_> {
+        clearance::Cable {
+            name: self.name,
+            points: &self.points,
+            radius: self.radius,
+            ignore: &self.ignore,
+        }
+    }
 }
 
 fn append(s: &mut Session, used: &mut HashSet<String>, part: Part) -> Result<(), String> {
@@ -67,19 +81,32 @@ fn assemble(base: &Session, plan: &Plan) -> Result<(Session, Value), String> {
         coords.push(positions);
         connectors.push(c);
     }
+    let mut trays = vec![];
+    for t in &plan.trays {
+        let (parts, entry) = tray::build(t).map_err(|e| format!("tray {:?}: {e}", t.name))?;
+        for part in parts {
+            append(&mut session, &mut used, part)?;
+        }
+        trays.push(entry);
+    }
     let obstacle_count = session.meshes().len();
     let graph = Netlist::build(plan, &connectors, coords)?;
     let mut warnings = graph.warnings.clone();
     let mut runs = vec![];
     let mut wires = vec![];
+    let mut sleeves = vec![];
     let mut total_cut = 0.;
     let mut total_route = 0.;
     for (w, &(a, b)) in plan.wires.iter().zip(&graph.links) {
         let (first, second) = (&graph.pins[a], &graph.pins[b]);
         let (i, j) = (first.connector, second.connector);
-        let diameter = w
+        let insulated = w
             .diameter()
             .map_err(|e| format!("wire {:?}: {e}", w.name))?;
+        let diameter = match &w.sleeve {
+            Some(cover) => insulated + 2. * range(cover.wall_mm, 0.01, 10., "sleeve wall_mm")?,
+            None => insulated,
+        };
         let color = w.color.as_deref().unwrap_or("#3564AF");
         model::parse_color(Some(color))?;
         let lead = range(
@@ -106,22 +133,47 @@ fn assemble(base: &Session, plan: &Plan) -> Result<(Session, Value), String> {
             10000.,
             "allowance_mm",
         )?;
-        let mut r = route::build(
-            first.position,
-            connectors[i].exit,
-            second.position,
-            connectors[j].exit,
-            &w.via_mm,
-            lead,
-            bend,
-            diameter,
-        )
+        let ignore: Vec<_> = hardware[i].iter().chain(&hardware[j]).cloned().collect();
+        let automatic = w.via_mm.is_empty() && w.auto_route.unwrap_or(plan.auto_route);
+        let (mut r, guides) = if automatic {
+            let obstacles: Vec<_> = session
+                .meshes()
+                .into_iter()
+                .take(obstacle_count)
+                .filter(|m| !ignore.contains(&m.name))
+                .collect();
+            let cables: Vec<_> = runs.iter().map(Run::cable).collect();
+            auto::build(auto::Request {
+                start: first.position,
+                start_exit: connectors[i].exit,
+                end: second.position,
+                end_exit: connectors[j].exit,
+                lead,
+                bend,
+                diameter,
+                clearance: plan.clearance_mm,
+                obstacles: &obstacles,
+                cables: &cables,
+            })
+        } else {
+            route::build(
+                first.position,
+                connectors[i].exit,
+                second.position,
+                connectors[j].exit,
+                &w.via_mm,
+                lead,
+                bend,
+                diameter,
+            )
+            .map(|path| (path, w.via_mm.clone()))
+        }
         .map_err(|e| format!("wire {:?}: {e}", w.name))?;
         for k in [i, j] {
             let c = &connectors[k];
             if c.kind != "anchor" && diameter > c.pitch_mm * 0.72 {
                 r.warnings.push(format!(
-                    "Check wire fit at {}. The insulation exceeds 72% of the pin pitch.",
+                    "Check wire fit at {}. The outside diameter exceeds 72% of the pin pitch.",
                     c.name
                 ));
             }
@@ -135,7 +187,7 @@ fn assemble(base: &Session, plan: &Plan) -> Result<(Session, Value), String> {
             .iter()
             .map(|v| Ring {
                 center: v.map(|x| x / 1000.),
-                radius: [diameter / 2000.; 2],
+                radius: [insulated / 2000.; 2],
                 twist: 0.,
             })
             .collect();
@@ -152,28 +204,26 @@ fn assemble(base: &Session, plan: &Plan) -> Result<(Session, Value), String> {
             },
         };
         append(&mut session, &mut used, part)?;
+        if let Some(cover) = &w.sleeve {
+            let (part, mut entry) = sleeve::build(&w.name, cover, insulated, &r.points)?;
+            append(&mut session, &mut used, part)?;
+            entry["length_mm"] = json!(r.length);
+            sleeves.push(entry);
+        }
         wires.push(
             json!({"name":w.name,"net":first.net,"from":w.from,"to":w.to,
-            "color":color,"awg":w.awg,"diameter_mm":diameter,"lead_mm":lead,"bend_mm":bend,
-            "route_mm":r.length,"slack_percent":slack,"allowance_mm":allowance,"cut_mm":cut,
+            "color":color,"awg":w.awg,"diameter_mm":insulated,"outside_mm":diameter,"lead_mm":lead,"bend_mm":bend,
+            "auto_route":automatic,"via_mm":guides,"route_mm":r.length,"slack_percent":slack,"allowance_mm":allowance,"cut_mm":cut,
             "min_bend_mm":r.min_bend,"points_mm":r.points,"warnings":r.warnings}),
         );
         runs.push(Run {
             name: &w.name,
             points: r.points,
             radius: diameter / 2.,
-            ignore: hardware[i].iter().chain(&hardware[j]).cloned().collect(),
+            ignore,
         });
     }
-    let cables: Vec<_> = runs
-        .iter()
-        .map(|r| clearance::Cable {
-            name: r.name,
-            points: &r.points,
-            radius: r.radius,
-            ignore: &r.ignore,
-        })
-        .collect();
+    let cables: Vec<_> = runs.iter().map(Run::cable).collect();
     warnings.extend(clearance::check(
         &cables,
         &session.meshes()[..obstacle_count],
@@ -196,7 +246,7 @@ fn assemble(base: &Session, plan: &Plan) -> Result<(Session, Value), String> {
         return Err("wiring plan produces no parts".into());
     }
     let report = json!({"name":plan.name,"pass":warnings.is_empty(),"warnings":warnings,
-        "connectors":graph.connectors(&connectors),"wires":wires,"nets":graph.nets,"ties":bands,
+        "connectors":graph.connectors(&connectors),"wires":wires,"nets":graph.nets,"ties":bands,"trays":trays,"sleeves":sleeves,
         "clearance_mm":plan.clearance_mm,"total_cut_mm":total_cut,"total_route_mm":total_route,
         "parts":session.meshes().len(),"pins":pin_count});
     Ok((session, report))

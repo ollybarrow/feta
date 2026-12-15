@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "groups": {"slider": ["collar", "arm"]},
+  "mates": [
+    {"type": "snap", "target": "top", "reference": "post", "at_mm": [0, -2, 0], "reference_at_mm": [0, 16.5, 0]},
+    {"type": "concentric", "target": "collar", "reference": "post", "axis": "y"},
+    {"type": "align", "target": "slider", "reference": "post", "axis": "y", "offset_mm": -3},
+    {"type": "face", "target": "post", "reference": "base", "face": "-y", "against": "+y"},
+    {"type": "concentric", "target": "post", "reference": "base", "axis": "y"}
+  ],
+  "explode_mm": {
+    "post": [0, 10, 0],
+    "slider": [0, 44, 0],
+    "top": [0, 46, 0]
+  }
+}

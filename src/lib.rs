@@ -1,7 +1,10 @@
 pub mod animation;
+pub mod assembly;
 pub mod audit;
 pub mod collision;
 pub mod drawing;
+pub mod electronics;
+pub mod engineering;
 pub mod exchange;
 pub mod glb;
 pub mod history;
@@ -20,4 +23,5 @@ pub mod protocol;
 pub mod reverse;
 pub mod semantic;
 pub mod session;
+pub mod tolerance;
 pub mod wiring;

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "name": "Three-wire cable tray",
+  "clearance_mm": 1,
+  "connectors": [
+    {"name":"J1","kind":"plug","at_mm":[-65,9,0],"exit":[1,0,0],"pins":3,"pitch_mm":4},
+    {"name":"J2","kind":"socket","at_mm":[65,9,0],"exit":[-1,0,0],"pins":3,"pitch_mm":4}
+  ],
+  "trays": [
+    {"name":"Channel","start_mm":[-35,0,0],"end_mm":[35,0,0],"up":[0,1,0],"width_mm":16,"height_mm":10,"wall_mm":1,"color":"#97A9BC"}
+  ],
+  "wires": [
+    {"name":"W1","net":"Feed","from":"J1.1","to":"J2.3","color":"#E0503B","diameter_mm":2,"lead_mm":4,"bend_mm":6,"via_mm":[[-39,-1,4],[39,-1,4]]},
+    {"name":"W2","net":"Signal","from":"J1.2","to":"J2.2","color":"#218D79","diameter_mm":2,"lead_mm":4,"bend_mm":6,"via_mm":[[-39,-1,0],[39,-1,0]]},
+    {"name":"W3","net":"Return","from":"J1.3","to":"J2.1","color":"#283856","diameter_mm":2,"lead_mm":4,"bend_mm":6,"via_mm":[[-39,-1,-4],[39,-1,-4]]}
+  ]
+}

@@ -17,9 +17,13 @@ pub(super) struct Plan {
     pub name: String,
     pub connectors: Vec<Mount>,
     #[serde(default)]
+    pub auto_route: bool,
+    #[serde(default)]
     pub wires: Vec<Wire>,
     #[serde(default)]
     pub ties: Vec<Tie>,
+    #[serde(default)]
+    pub trays: Vec<super::tray::Tray>,
     #[serde(default)]
     pub clearance_mm: f64,
     #[serde(default)]
@@ -78,6 +82,8 @@ pub(super) struct Wire {
     pub diameter_mm: Option<f64>,
     #[serde(default)]
     pub via_mm: Vec<V>,
+    pub auto_route: Option<bool>,
+    pub sleeve: Option<super::sleeve::Sleeve>,
     pub lead_mm: Option<f64>,
     pub bend_mm: Option<f64>,
     pub slack_percent: Option<f64>,
@@ -144,8 +150,11 @@ impl Plan {
         if !(1..=128).contains(&self.connectors.len())
             || self.wires.len() > 256
             || self.ties.len() > 128
+            || self.trays.len() > 128
         {
-            return Err("expected 1..128 connectors, at most 256 wires and 128 ties".into());
+            return Err(
+                "expected 1..128 connectors, at most 256 wires, 128 trays and 128 ties".into(),
+            );
         }
         range(self.clearance_mm, 0., 1000., "clearance_mm")?;
         range(self.slack_percent, 0., 100., "slack_percent")?;
@@ -157,6 +166,7 @@ impl Plan {
             .map(|c| (&c.name, "connector"))
             .chain(self.wires.iter().map(|w| (&w.name, "wire")))
             .chain(self.ties.iter().map(|t| (&t.name, "tie")))
+            .chain(self.trays.iter().map(|t| (&t.name, "tray")))
         {
             label(name, if kind == "connector" { 32 } else { 48 }, kind)?;
             if !names.insert(name) {
@@ -165,7 +175,7 @@ impl Plan {
         }
         for wire in &self.wires {
             if let Some(net) = &wire.net {
-                label(net, 48, "net")?;
+                label(net, 96, "net")?;
             }
             if wire.via_mm.len() > 64 {
                 return Err(format!("wire {:?} exceeds 64 waypoints", wire.name));
@@ -214,7 +224,7 @@ impl Mount {
             if !seen.contains(pin) {
                 return Err(format!("unknown pin {}.{pin}", self.name));
             }
-            label(net, 48, "net")?;
+            label(net, 96, "net")?;
         }
         let color = self.color.as_deref().unwrap_or(default_color);
         model::parse_color(Some(color))?;

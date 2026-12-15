@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "name": "Sleeve, dowel and fastener fit samples",
+  "parts": [
+    {
+      "name": "Sleeve",
+      "color": "#167F80",
+      "shape": {
+        "type": "lathe", "origin": [-0.022,0,0], "axis": [0,1,0], "segments": 96, "closed": true,
+        "profile": [[0,0.008],[0.012,0.008],[0.012,0.004075],[0,0.004075]]
+      }
+    },
+    {
+      "name": "Slide pin",
+      "color": "#CBCED2",
+      "material": {"metallic":0.8,"roughness":0.24},
+      "shape": {
+        "type": "lathe", "origin": [-0.022,0.015,0], "axis": [0,1,0], "segments": 96,
+        "profile": [[0,0],[0,0.0037],[0.0003,0.004],[0.0197,0.004],[0.02,0.0037],[0.02,0]]
+      }
+    },
+    {
+      "name": "Press collar",
+      "color": "#D39149",
+      "material": {"metallic":0.62,"roughness":0.35},
+      "shape": {
+        "type": "lathe", "origin": [0,0,0], "axis": [0,1,0], "segments": 96, "closed": true,
+        "profile": [[0,0.008],[0.002,0.008],[0.002,0.0055],[0.009,0.0055],[0.009,0.003],[0,0.003]]
+      }
+    },
+    {
+      "name": "Dowel",
+      "color": "#B6C4D9",
+      "material": {"metallic":0.8,"roughness":0.24},
+      "shape": {
+        "type": "lathe", "origin": [0,0.012,0], "axis": [0,1,0], "segments": 96,
+        "profile": [[0,0],[0,0.003025],[0.015,0.003025],[0.015,0]]
+      }
+    },
+    {
+      "name": "Spacer",
+      "color": "#167F80",
+      "shape": {
+        "type": "lathe", "origin": [0.018,0,0], "axis": [0,1,0], "segments": 96, "closed": true,
+        "profile": [[0,0.005],[0.01,0.005],[0.01,0.0017],[0,0.0017]]
+      }
+    }
+  ]
+}

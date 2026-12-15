@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "adjustments": [
+    {"part":"Sleeve","bore_allowance_mm":0.1,"shrink_percent":1}
+  ],
+  "dimensions": {
+    "sleeve_id":{"part":"Sleeve","feature":"faceted_bore","minus_mm":0.04,"plus_mm":0.06},
+    "pin_od":{"part":"Slide pin","feature":"shaft","tolerance_mm":0.02},
+    "collar_id":{"part":"Press collar","feature":"bore","tolerance_mm":0.01},
+    "dowel_od":{"part":"Dowel","feature":"shaft","tolerance_mm":0.01},
+    "spacer_id":{"part":"Spacer","feature":"bore","minus_mm":0.05,"plus_mm":0.1},
+    "pin_length":{"part":"Slide pin","feature":"y","tolerance_mm":0.1},
+    "sleeve_height":{"part":"Sleeve","feature":"y","tolerance_mm":0.1},
+    "shim":{"nominal_mm":2,"minus_mm":0.02,"plus_mm":0.04}
+  },
+  "fits": [
+    {"name":"Sliding sleeve","kind":"sliding","hole":"sleeve_id","shaft":"pin_od","min_clearance_mm":0.15,"max_clearance_mm":0.35},
+    {"name":"Pressed dowel","kind":"press","hole":"collar_id","shaft":"dowel_od","min_clearance_mm":-0.08,"max_clearance_mm":-0.02},
+    {"name":"Spacer screw","kind":"fastener","hole":"spacer_id","fastener":"M3","min_clearance_mm":0.25}
+  ],
+  "stacks": [
+    {"name":"Exposed pin","add":["pin_length"],"subtract":["sleeve_height","shim"],"min_mm":5.7,"max_mm":6.3}
+  ]
+}

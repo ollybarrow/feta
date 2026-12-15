@@ -1,0 +1,12 @@
+{
+  "version":1, "name":"Beacon · wired assembly",
+  "auto_route":true, "clearance_mm":0.3, "slack_percent":5, "allowance_mm":4,
+  "connectors":[
+    {"name":"J1","kind":"anchor","part":"J1 contacts","at_mm":[0,5.575,0],"exit":[0,1,0],"up":[-1,0,0],"pins":["1","2"],"pitch_mm":2.54,"pin_nets":{"1":"VCC","2":"GND"}},
+    {"name":"Supply","kind":"socket","at_mm":[8,55,19],"exit":[0,-1,0],"up":[1,0,0],"pins":2,"pitch_mm":2.54,"pin_nets":{"1":"VCC","2":"GND"}}
+  ],
+  "wires":[
+    {"name":"Positive","from":"J1.1","to":"Supply.1","diameter_mm":1.3,"color":"#EE504B","lead_mm":4,"bend_mm":4},
+    {"name":"Return","from":"J1.2","to":"Supply.2","diameter_mm":1.1,"color":"#425367","lead_mm":4,"bend_mm":4,"sleeve":{"wall_mm":0.2,"color":"#26324A"}}
+  ]
+}

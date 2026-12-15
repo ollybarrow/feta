@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "name": "Detour harness",
+  "auto_route": true,
+  "clearance_mm": 1,
+  "connectors": [
+    {"name":"J1","kind":"plug","pins":5,"at_mm":[-50,0,0],"exit":[1,0,0],"pitch_mm":3.5},
+    {"name":"J2","kind":"socket","pins":5,"at_mm":[50,0,0],"exit":[-1,0,0],"pitch_mm":3.5}
+  ],
+  "wires": [
+    {"name":"W1","net":"A","from":"J1.5","to":"J2.1","color":"#D84338","diameter_mm":2,"lead_mm":5,"bend_mm":5},
+    {"name":"W2","net":"B","from":"J1.4","to":"J2.2","color":"#DE8216","diameter_mm":2,"lead_mm":5,"bend_mm":5},
+    {"name":"W3","net":"C","from":"J1.3","to":"J2.3","color":"#139365","diameter_mm":2,"lead_mm":5,"bend_mm":5},
+    {"name":"W4","net":"D","from":"J1.2","to":"J2.4","color":"#3985EA","diameter_mm":2,"lead_mm":5,"bend_mm":5},
+    {"name":"W5","net":"E","from":"J1.1","to":"J2.5","color":"#7943B7","diameter_mm":2,"lead_mm":5,"bend_mm":5}
+  ]
+}

@@ -54,7 +54,7 @@ pub(super) fn segment_gap2(a: V, b: V, c: V, d: V) -> f64 {
 // Between crossings of the six box planes, squared distance is one quadratic
 // in the segment parameter. Minimise it on each interval, including the ends.
 // Simply expanding the box by the radius would over-report at the corners.
-fn box_gap2(a: V, b: V, bounds: Bounds) -> f64 {
+pub(super) fn box_gap2(a: V, b: V, bounds: Bounds) -> f64 {
     let delta = sub(b, a);
     let mut cuts = [0.; 8];
     cuts[1] = 1.;

@@ -92,9 +92,23 @@ target/release/feta manufacture examples/cart.json --wall-mm 1.2
 
 Use [drawings](docs/drawings.md) for dimensioned views and sections, [manufacturing checks](docs/manufacturing.md) for wall thickness and repair, and [constraints](docs/parameters.md) to keep related parts aligned. The optional [Open CASCADE tools](docs/cad.md) build precision STEP and IGES solids, perform booleans, round edges and hollow parts. [Import an existing CAD file](docs/cad-import.md) to recover editable geometry.
 
+## Mount and wire a circuit board
+
+The [Beacon walkthrough](docs/electronics.md) builds a two-layer indicator board, seats it on standoffs, checks M3 clearance and routes two leads around a cable guard. Each stage saves a new editable scene. Open `board/board.html` to trace nets and `wired/model.glb` to inspect the finished model.
+
+```sh
+E=examples/electronics
+target/release/feta electronics "$E/board.json" --scene "$E/base.json" -o board
+target/release/feta assembly board/scene.json "$E/assembly.json" -o mounted
+target/release/feta tolerance mounted/scene.json "$E/tolerance.json" -o fit
+target/release/feta wiring "$E/wiring.json" --scene fit/scene.json -o wired
+```
+
+Use [assembly constraints](docs/assembly.md) independently to solve mates and generate exploded views. Check [manufacturing tolerances](docs/tolerance.md) for sliding and press fits, stack limits and shrinkage compensation. For electronics, see [KiCad exchange](docs/kicad.md) and [board design checks](docs/pcb-checks.md).
+
 ## Route wires and connectors
 
-[Build a wiring harness](docs/wiring.md) with plugs, sockets, headers, terminal blocks, splices and cable ties. Start with the [two-wire lead](examples/wiring/lead.json) or add a branched harness to an existing scene.
+[Build a wiring harness](docs/wiring.md) with plugs, sockets, headers, terminal blocks, splices and cable ties. Try [automatic obstacle avoidance](docs/autorouting.md), [cable trays](docs/trays.md) or [flexible sleeves](docs/sleeves.md). Start with the [two-wire lead](examples/wiring/lead.json) or add a branched harness to an existing scene.
 
 ```sh
 target/release/feta wiring check examples/wiring/sensor-harness.json

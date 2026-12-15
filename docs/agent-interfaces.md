@@ -53,6 +53,22 @@ Run `feta serve` for one persistent modeling session. Send one request per line.
 
 Check `ok` on each response. Decode `result.dataBase64` from the final response to recover the GLB in the caller. A rejected change preserves the most recent successful revision. An optional `ifRevision` rejects stale changes with a `revision_conflict` code. Edits rebuild only the affected part. A color-only edit on a part without a material reuses its geometry. GLB export serializes the cached meshes. In JSON Lines, decode `result.pngBase64` from a `preview` response to save the PNG on the client.
 
+## Design boards, assemble parts and check fits
+
+The `electronics`, `assembly` and `tolerance` tools accept a version 1 JSON `plan` with optional `dir` and `ifRevision`. They operate on a copy of the current scene. The session revision stays unchanged. Start with this board in an empty session.
+
+```jsonl
+{"op":"electronics","args":{"plan":{"version":1,"name":"Probe","size_mm":[25,12],"components":[{"reference":"J1","value":"Signal","footprint":"Header_1x2","at_mm":[10,6],"nets":["SIG","GND"]}]}}}
+```
+
+Without `dir`, check `pass` and `warnings`, then use `load` with the returned `scene` and `ifRevision` to make it current. Repeat for each stage of the [board example](electronics.md). Supply a new server directory in `dir` to write the scene, model, preview and tool-specific files there and receive a summary instead.
+
+| Tool | Input plan and inline results |
+| --- | --- |
+| [electronics](electronics.md) | Board dimensions, footprints, holes and copper. Returns `nets`, resolved `plan`, rigid `groups` and wiring `ports`. Use the CLI for KiCad file input. |
+| [assembly](assembly.md) | Directed mates, optional groups and explode offsets. Returns `steps`, `mates`, `max_residual_mm` and optional `exploded` scene. |
+| [tolerance](tolerance.md) | Dimensions, fits, stacks and optional compensation. Returns measured dimensions, adjusted scene, checks and worst-case ranges. |
+
 ## Route a wiring harness
 
 Use the `wiring` tool with a [wiring plan](wiring.md) and optional `ifRevision`. It works on a copy of the session. You can start in an empty session or mount the connectors on named parts. The plan uses millimetres and Y up.
@@ -61,7 +77,7 @@ Use the `wiring` tool with a [wiring plan](wiring.md) and optional `ifRevision`.
 {"op":"wiring","args":{"ifRevision":0,"plan":{"version":1,"name":"Lead","connectors":[{"name":"P","kind":"plug","pins":1,"at_mm":[0,0,0],"exit":[1,0,0]},{"name":"J","kind":"socket","pins":1,"at_mm":[60,0,0],"exit":[-1,0,0]}],"wires":[{"name":"W1","from":"P.1","to":"J.1","net":"Sense","awg":24}]}}}
 ```
 
-Without `dir`, the response includes `scene`, `wires`, `connectors`, `nets`, `ties`, `warnings` and the current `revision`. Check `pass` and inspect the warnings. To continue editing the wired model, pass the returned scene to `load`. Supply a new server directory in `dir` to write the model, viewer, diagram and tables and receive a summary instead. For MCP, call `wiring` with the same `args` object.
+Without `dir`, the response includes `scene`, `wires`, `connectors`, `nets`, `ties`, `trays`, `sleeves`, `warnings` and the current `revision`. Check `pass` and inspect the warnings. To continue editing the wired model, pass the returned scene to `load`. Supply a new server directory in `dir` to write the model, viewer, diagram and tables and receive a summary instead. For MCP, call `wiring` with the same `args` object.
 
 ## Estimate a print or prepare a plate
 

@@ -1,0 +1,27 @@
+{
+  "version": 1, "name": "Beacon · power indicator",
+  "size_mm": [64, 38], "thickness_mm": 1.6,
+  "clearance_mm": 0.2, "edge_clearance_mm": 0.3,
+  "holes": [
+    {"at_mm":[4,4], "diameter_mm":3.2},
+    {"at_mm":[60,4], "diameter_mm":3.2},
+    {"at_mm":[4,34], "diameter_mm":3.2},
+    {"at_mm":[60,34], "diameter_mm":3.2}
+  ],
+  "components": [
+    {"reference":"J1","value":"Power in","footprint":"Header_1x2","at_mm":[8,19],"rotation_deg":90,"nets":["VCC","GND"]},
+    {"reference":"J2","value":"Power out","footprint":"Header_1x2","at_mm":[56,19],"rotation_deg":90,"nets":["VCC","GND"]},
+    {"reference":"R1","value":"1k","footprint":"R_0805","at_mm":[24,28],"nets":["VCC","LED_A"]},
+    {"reference":"D1","value":"Amber","footprint":"LED_0805","at_mm":[40,28],"color":"#FFC44D","nets":["LED_A","GND"]},
+    {"reference":"C1","value":"100nF","footprint":"C_0805","at_mm":[32,10],"color":"#C28456","nets":["VCC","GND"]}
+  ],
+  "traces": [
+    {"net":"VCC","width_mm":0.6,"points_mm":[[8,20.27],[18,20.27],[31,20.27],[56,20.27]]},
+    {"net":"GND","layer":"B.Cu","width_mm":0.6,"points_mm":[[8,17.73],[56,17.73]]},
+    {"net":"VCC","width_mm":0.35,"points_mm":[[18,20.27],[18,23],[23,28]]},
+    {"net":"LED_A","width_mm":0.35,"points_mm":[[25,28],[39,28]]},
+    {"net":"GND","width_mm":0.35,"points_mm":[[41,28],[52,28],[58.5,21.5],[58.5,17.73],[56,17.73]]},
+    {"net":"VCC","width_mm":0.35,"points_mm":[[31,20.27],[31,10]]},
+    {"net":"GND","width_mm":0.35,"points_mm":[[33,10],[48.27,10],[56,17.73]]}
+  ]
+}

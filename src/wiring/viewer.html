@@ -63,6 +63,7 @@ aside {display:flex;flex-direction:column;border-left:1px solid var(--line);min-
 #filter {padding:16px 17px;border-bottom:1px solid var(--line);display:grid;gap:12px}
 #filter .switch button {flex:1}
 #filter .switch span {font-size:12px;color:var(--soft)}
+#filter .switch:has(#trays:not([hidden])) button {font-size:12px;padding-inline:5px;gap:4px}
 .key {position:relative}
 .key svg {position:absolute;left:11px;color:var(--soft)}
 input {border-radius:7px;border:1px solid #c9d4da;background:white;height:36px;padding:0 10px 0 35px;font-size:13px;width:100%;min-width:0}
@@ -98,6 +99,12 @@ h2 .swatch {height:15px;width:15px}
 .pinout {display:flex;flex-wrap:wrap;gap:7px}
 .pinout button {min-width:64px;min-height:34px}
 .pinout span {font-weight:440}
+#details .gaps {margin-top:12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#details .gaps button.warn {color:#924600;background:#fff0d8}
+#details details {margin-top:10px;font-size:13px}
+#details summary {cursor:pointer;font-weight:570}
+#details ol {margin:6px 0;padding-left:24px;columns:2}
+#details li {break-inside:avoid}
 @media(max-width:980px) {
   main {grid-template-columns:minmax(0,1fr) 270px}
   .hint {display:none}
@@ -147,7 +154,7 @@ h2 .swatch {height:15px;width:15px}
 <main>
   <article>
     <div id="stage">
-      <canvas id="canvas" tabindex="0" aria-label="Wiring routes. Drag or use arrow keys to orbit. Shift-drag to pan. Select a wire or connector for details."></canvas>
+      <canvas id="canvas" tabindex="0" aria-label="Wiring routes. Drag or use arrow keys to orbit. Shift-drag to pan. Select a wire, tray or connector for details."></canvas>
       <div class="tools">
         <div class="switch" role="group" aria-label="Navigation">
           <button id="orbit" aria-pressed="true">Orbit</button>
@@ -180,10 +187,11 @@ h2 .swatch {height:15px;width:15px}
       <div class="switch" role="group" aria-label="Browse">
         <button id="wires" aria-pressed="true">Wires <span id="wireCount"></span></button>
         <button id="connectors" aria-pressed="false">Connectors <span id="connectorCount"></span></button>
+        <button id="trays" aria-pressed="false" hidden>Trays <span id="trayCount"></span></button>
       </div>
       <div class="key">
         <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m12 12 6 6"/></svg>
-        <input id="search" type="search" placeholder="Find a wire, pin or net" aria-label="Search wires, connectors, pins and nets">
+        <input id="search" type="search" placeholder="Find a wire, pin or net" aria-label="Search wires, connectors, pins, nets, trays and sleeves">
       </div>
     </div>
     <div id="list"></div>
@@ -196,11 +204,17 @@ h2 .swatch {height:15px;width:15px}
 'use strict';
 const el=id=>document.getElementById(id);
 const data=JSON.parse(el('data').textContent);
-const {wires,connectors,ties=[]}=data;
+const {wires,connectors,ties=[],trays=[],sleeves=[]}=data;
 const fmt=value=>Number(value.toFixed(2)).toLocaleString('en-US');
 const mm=value=>fmt(value)+' mm';
 const total=sum=>sum>=1000?fmt(sum/1000)+' m':mm(sum);
-const labels={wires,connectors};
+const labels={wires,connectors,trays};
+const covers=new Map(sleeves.map(s=>[s.name,s]));
+const sleeve=w=>covers.get(w.name+'.sleeve');
+const outside=w=>w.outside_mm??sleeve(w)?.diameter_mm??w.diameter_mm;
+const routeType=w=>w.auto_route?'Automatic':'Manual';
+const isTray=item=>item && 'start_mm' in item;
+const inner=t=>mm(t.width_mm-2*t.wall_mm)+' × '+mm(t.height_mm-t.wall_mm);
 const endpoints=new Map();
 const links=new Map();
 const nets=new Set();
@@ -235,8 +249,9 @@ function swatch(parent,item) {
 }
 function match(item) {
   if(!filter) return true;
+  if(isTray(item)) return (item.name+' tray').toLowerCase().includes(filter);
   const fields=isWire(item)
-    ? [item.name,item.from,item.to,item.net]
+    ? [item.name,item.from,item.to,item.net,routeType(item),sleeve(item)?.name]
     : [item.name,item.kind,...item.pins.flatMap(p=>[item.name+'.'+p.name,p.net])];
   return fields.join(' ').toLowerCase().includes(filter);
 }
@@ -252,10 +267,14 @@ function list() {
     swatch(b,item);
     const text=add(b,'span');
     add(text,'b',item.name,'clip');
-    add(text,'small',isWire(item)?item.from+' → '+item.to:item.kind,'clip');
-    const end=add(b,'em',isWire(item)?item.net:item.pins.length+' pins','clip');
+    const description=isTray(item)?inner(item):isWire(item)?item.from+' → '+item.to:item.kind;
+    add(text,'small',description,'clip');
+    if(isWire(item) && (item.auto_route||sleeve(item))) {
+      add(text,'small',[item.auto_route?'Auto':'',sleeve(item)?'Sleeved':''].filter(Boolean).join(' · '));
+    }
+    const end=add(b,'em',isTray(item)?mm(item.length_mm):isWire(item)?item.net:item.pins.length+' pins','clip');
     end.style.maxWidth='38%';
-    b.title=[item.name,end.textContent,text.lastChild.textContent].join(' · ');
+    b.title=[item.name,end.textContent,description].join(' · ');
   }
 }
 function table() {
@@ -276,6 +295,21 @@ function alerts(parent,messages) {
   if(!messages?.length) return;
   const ul=add(parent,'ul');
   for(const text of messages) add(ul,'li',text);
+}
+function gaps(parent,item) {
+  const options=isTray(item)?wires:trays;
+  if(!options.length) return;
+  const row=add(parent,'div','','gaps');
+  add(row,'small',isTray(item)?'Wire clearance':'Tray clearance');
+  for(const other of options) {
+    const gap=isTray(item)?trayGap(item,other):trayGap(other,item);
+    const link=button(row,'',()=>choose(other,true));
+    swatch(link,other);
+    const value=gap < -1e-9?'Overlap':Number(Math.max(0,gap).toFixed(3))+' mm';
+    add(link,'span',other.name+' · '+value);
+    link.classList.toggle('warn',gap+1e-9<(data.clearance_mm??0));
+    link.title='Closest gap from the outside of the wire to the tray floor or sides';
+  }
 }
 function details() {
   const root=el('details');
@@ -301,6 +335,9 @@ function details() {
     metric('Wires',wires.length);
     metric('Nets',data.nets?.length??nets.size);
     if(ties.length) metric('Cable ties',ties.length);
+    if(trays.length) metric('Trays',trays.length);
+    if(sleeves.length) metric('Sleeves',sleeves.length);
+    if(data.clearance_mm!=null) metric('Required clearance',mm(data.clearance_mm));
     metric('Total cut',mm(data.total_cut_mm));
     metric('Unused pins',connectors.reduce((n,c)=>n+c.pins.filter(p=>!links.has(c.name+'.'+p.name)).length,0));
     add(root,'p','Routes use the model coordinates. Connector bodies are simplified. Select one to review its pinout.','muted');
@@ -320,9 +357,39 @@ function details() {
       metric('Diameter',mm(item.diameter_mm));
       if(item.awg!=null) metric('AWG',item.awg);
       metric('Min. bend',item.min_bend_mm==null?'Straight':mm(item.min_bend_mm));
+      if(item.auto_route!=null) metric('Routing',routeType(item));
+      const cover=sleeve(item);
+      if(cover) {
+        const jacket=add(metric('Sleeve'),'div','','entry');
+        swatch(jacket,cover);
+        add(jacket,'strong',cover.name);
+        metric('Outside diameter',mm(outside(item)));
+        metric('Sleeve wall',mm(cover.wall_mm));
+        metric('Sleeve length',mm(cover.length_mm));
+      }
       const attached=ties.filter(t=>t.wires.includes(item.name));
       if(attached.length) metric('Cable ties',attached.map(t=>t.name).join(', '));
+      gaps(root,item);
+      if(item.via_mm?.length) {
+        const panel=add(root,'details');
+        panel.ontoggle=()=>{
+          if(panel.open) {
+            const overflow=panel.getBoundingClientRect().bottom-root.getBoundingClientRect().bottom;
+            if(overflow>0) root.scrollTop+=Math.min(overflow+8,panel.getBoundingClientRect().top-root.getBoundingClientRect().top);
+          }
+          schedule();
+        };
+        add(panel,'summary',item.via_mm.length+' route guide'+(item.via_mm.length===1?'':'s')+' · X, Y, Z in mm');
+        const coords=add(panel,'ol');
+        for(const guide of item.via_mm) add(coords,'li',guide.map(fmt).join(', '));
+      }
       alerts(root,item.warnings);
+    } else if(isTray(item)) {
+      metric('Length',mm(item.length_mm));
+      metric('Inside width × depth',inner(item));
+      metric('Wall',mm(item.wall_mm));
+      if(data.clearance_mm!=null) metric('Required clearance',mm(data.clearance_mm));
+      gaps(root,item);
     } else {
       add(title,'small',item.kind+' · '+mm(item.pitch_mm)+' pitch');
       const pinout=add(root,'div','','pinout');
@@ -353,7 +420,7 @@ function choose(item,jump=false) {
   selected=item??null;
   if(jump && item) {
     el('search').value=filter='';
-    browse(isWire(item)?'wires':'connectors');
+    browse(isTray(item)?'trays':isWire(item)?'wires':'connectors');
     const current=el('list').querySelector('[aria-pressed=true]');
     if(current) el('list').scrollTop=current.offsetTop-el('list').offsetTop;
   } else {
@@ -404,6 +471,72 @@ const housings=connectors.map(c=>{
   }
   return {c,corners,center:plus(c.at_mm,c.exit,-depth/2)};
 });
+// Match tray.rs: each end is centred on its full outer rectangle. Keep
+// the three solids separate so the open channel is available to a wire.
+const channels=new Map(trays.map(t=>{
+  const {start_mm:start,end_mm:end,up,width_mm:w,height_mm:h,wall_mm:wall}=t;
+  const axis=minus(end,start).map(v=>v/t.length_mm),right=cross(up,axis);
+  function box(x0,x1,y0,y1) {
+    const corners=[];
+    for(const pt of [start,end]) for(const y of [y0,y1]) for(const x of [x0,x1]) {
+      const corner=plus(plus(pt,right,x),up,y);
+      corners.push(corner);
+      bound(corner);
+    }
+    // Tray axes are world-aligned. Opposite corners give the box bounds.
+    const low=corners[0].map((x,i)=>Math.min(x,corners[7][i]));
+    const high=corners[0].map((x,i)=>Math.max(x,corners[7][i]));
+    return {corners,low,high};
+  }
+  const floor=wall-h/2;
+  const boxes=[box(-w/2,w/2,-h/2,floor),box(-w/2,wall-w/2,floor,h/2),box(w/2-wall,w/2,floor,h/2)];
+  return [t,{boxes,center:plus(start,axis,t.length_mm/2),gaps:new Map()}];
+}));
+// As in clearance.rs, minimise squared centreline distance on each
+// interval between box planes. This handles bends and diagonal entries.
+function segmentGap2(a,b,{low,high}) {
+  const d=minus(b,a),cuts=[0,1];
+  for(let i=0;i<3;i++) if(d[i]!==0) {
+    for(const edge of [low[i],high[i]]) {
+      const u=(edge-a[i])/d[i];
+      if(u>0&&u<1) cuts.push(u);
+    }
+  }
+  cuts.sort((a,b)=>a-b);
+  let best=Infinity;
+  for(let j=1;j<cuts.length;j++) {
+    const left=cuts[j-1],right=cuts[j],mid=(left+right)/2;
+    if(left===right) continue;
+    let speed=0,offset=0;
+    for(let i=0;i<3;i++) {
+      const v=a[i]+mid*d[i];
+      if(v<low[i]||v>high[i]) {
+        speed+=d[i]*d[i];
+        offset+=d[i]*((v<low[i]?low[i]:high[i])-a[i]);
+      }
+    }
+    const u=speed===0?left:Math.max(left,Math.min(right,offset/speed));
+    let distance=0;
+    for(let i=0;i<3;i++) {
+      const v=a[i]+u*d[i];
+      distance+=Math.max(0,low[i]-v,v-high[i])**2;
+    }
+    best=Math.min(best,distance);
+  }
+  return best;
+}
+function trayGap(t,w) {
+  const {boxes,gaps}=channels.get(t);
+  if(!gaps.has(w)) {
+    const line=w.points_mm;
+    let gap=Infinity;
+    for(const box of boxes) for(let i=1;i<line.length;i++) {
+      gap=Math.min(gap,segmentGap2(line[i-1],line[i],box));
+    }
+    gaps.set(w,Math.sqrt(gap)-outside(w)/2);
+  }
+  return gaps.get(w);
+}
 for(const w of wires) for(const p of w.points_mm) bound(p);
 if(!isFinite(lo[0])) bound(zero);
 const center=lo.map((v,i)=>(v+hi[i])/2);
@@ -426,6 +559,7 @@ function fit() {
     left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
   }
   for(const h of housings) h.corners.forEach(include);
+  for(const t of channels.values()) for(const box of t.boxes) box.corners.forEach(include);
   for(const w of wires) w.points_mm.forEach(include);
   if(!isFinite(left)) include(zero);
   scale=Math.min(Math.max(130,width-120)/Math.max(right-left,1),Math.max(130,height-174)/Math.max(bottom-top,1));
@@ -455,6 +589,8 @@ function circle(p,r,fill) {
 function related(item) {
   if(!selected || selected===data) return match(item);
   if(selected===item) return true;
+  if(isTray(selected)) return isWire(item);
+  if(isTray(item)) return isWire(selected);
   const wire=isWire(selected)?selected:item;
   const end=wire===item?selected:item;
   return isWire(wire) && (endpoints.get(wire.from)===end || endpoints.get(wire.to)===end);
@@ -470,7 +606,7 @@ function draw() {
   const pieces=[];
   hit=[];
   for(const wire of wires) {
-    const size=Math.min(64,Math.max(3,wire.diameter_mm*scale));
+    const size=Math.min(64,Math.max(3,outside(wire)*scale));
     const on=related(wire);
     let a=project(wire.points_mm[0]);
     for(let i=1;i<wire.points_mm.length;i++) {
@@ -479,7 +615,20 @@ function draw() {
       a=b;
     }
   }
-  const tags=[];
+  const tags=[],rims=[];
+  for(const [item,{center,boxes}] of channels) {
+    const on=related(item),points=[];
+    for(const box of boxes) {
+      const corners=box.corners.map(project);
+      points.push(...corners);
+      if(box!==boxes[0]) rims.push({item,on,points:[corners[2],corners[3],corners[7],corners[6]]});
+      for(const f of faces) {
+        const pts=f.map(i=>corners[i]);
+        pieces.push({item,pts,on,tray:true,z:pts.reduce((n,p)=>n+p[2]/4,0)});
+      }
+    }
+    tags.push({item,p:project(center),on,points});
+  }
   for(const {c,corners,center} of housings) {
     const points=corners.map(project);
     const on=related(c);
@@ -496,7 +645,7 @@ function draw() {
     tags.push({item:c,p:project(center),on,points});
   }
   // Draw inactive paths first so a selected conductor can be traced through crossings.
-  pieces.sort((a,b)=>a.on-b.on || a.z-b.z);
+  pieces.sort((a,b)=>(!!b.tray)-(!!a.tray) || a.on-b.on || a.z-b.z);
   // Stroke the silhouettes before the fills so every bend has a continuous jacket.
   for(const {a,b,item,size,on} of pieces) if(b) {
     ctx.globalAlpha=on?1:.18;
@@ -509,10 +658,14 @@ function draw() {
     if(b) {
       if(Math.max(a[0],b[0])<-size||Math.min(a[0],b[0])>width+size||
          Math.max(a[1],b[1])<-size||Math.min(a[1],b[1])>height+size) continue;
-      segment(a,b,item.color,size);
+      // Cutaway view: draw the sleeve around the insulated wire colour.
+      const cover=sleeve(item);
+      if(cover) segment(a,b,cover.color,size);
+      segment(a,b,item.color,cover?size*item.diameter_mm/outside(item):size);
       segment(a,b,'#ffffff3d',size*.27,-size*.17);
       hit.push(part);
     } else if(pts) {
+      if(part.tray) ctx.globalAlpha*=item===selected ? .58 : .34;
       ctx.beginPath();
       for(const p of pts) ctx.lineTo(p[0],p[1]);
       ctx.closePath();
@@ -520,14 +673,25 @@ function draw() {
       const normal=cross(minus(pts[1],pts[0]),minus(pts[3],pts[0]));
       const shade=Math.abs(normal[2])/Math.max(.00001,Math.hypot(...normal));
       ctx.fillStyle=shade>.75?'#ffffff28':'#020c2444';
-      ctx.fill();ctx.lineWidth=1;ctx.strokeStyle='#bdcedca3';ctx.stroke();
+      ctx.fill();ctx.lineWidth=1;ctx.strokeStyle=part.tray&&item===selected?'#ffb78e':'#bdcedca3';ctx.stroke();
       hit.push(part);
     } else {
       circle(a,size+1,'#273644');circle(a,size,'#ebbd72');
       hit.push(part);
     }
   }
+  // Keep the opening visible even when a wire projects onto the near wall.
+  for(const {item,on,points} of rims) {
+    ctx.globalAlpha=on ? .66 : .15;
+    for(let i=0;i<4;i++) segment(points[i],points[(i+1)%4],item===selected?'#ffb78e':'#d2dfea',1);
+  }
   ctx.globalAlpha=1;
+  if(isWire(selected)&&el('details').querySelector('details[open]')) {
+    for(const via of selected.via_mm) {
+      const p=project(via);
+      circle(p,5,'#101c29');circle(p,4,'#ffb78e');circle(p,2,'#101c29');
+    }
+  }
   ctx.font='600 12px system-ui';
   ctx.textAlign='center';ctx.textBaseline='middle';
   const occupied=[];
@@ -657,6 +821,8 @@ el('search').oninput=e=>{
 for(const id of Object.keys(labels)) el(id).onclick=()=>browse(id);
 el('wireCount').textContent=wires.length;
 el('connectorCount').textContent=connectors.length;
+el('trays').hidden=!trays.length;
+el('trayCount').textContent=trays.length;
 el('name').textContent=data.name;
 el('total').textContent=total(data.total_cut_mm)+' total cut';
 el('checks').textContent=data.pass?'Checks passed':'Review checks';

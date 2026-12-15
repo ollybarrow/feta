@@ -1,0 +1,16 @@
+{
+  "version":1,
+  "dimensions":{
+    "standoff bore":{"part":"Standoff A","feature":"faceted_bore","tolerance_mm":0.05},
+    "mounting drill":{"nominal_mm":3.2,"tolerance_mm":0.05},
+    "board thickness":{"part":"PCB","feature":"y","tolerance_mm":0.1},
+    "standoff height":{"part":"Standoff A","feature":"y","tolerance_mm":0.05}
+  },
+  "fits":[
+    {"name":"M3 through board","kind":"fastener","hole":"mounting drill","fastener":"M3","min_clearance_mm":0.1},
+    {"name":"M3 through standoff","kind":"fastener","hole":"standoff bore","fastener":"M3","min_clearance_mm":0.15}
+  ],
+  "stacks":[
+    {"name":"Height above plate","add":["board thickness","standoff height"],"min_mm":7.4,"max_mm":7.8}
+  ]
+}

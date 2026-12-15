@@ -12,7 +12,7 @@ Coordinates are right-handed, Y up, in meters. Each part has a stable name, an o
 ]}
 ```
 
-Models may contain 512 named parts and one million vertices in total. Lofts accept 2–1,024 rings with positive radii. Normals, closed ends, sRGB-to-linear conversion, indices and GLB materials are generated automatically. Parts are separate mesh nodes and can intersect. Use a separate [motion plan](motion.md) to rig the parts. Fabrication tolerances and mesh booleans are outside the current scope.
+Models may contain 512 named parts and one million vertices in total. Lofts accept 2–1,024 rings with positive radii. Normals, closed ends, sRGB-to-linear conversion, indices and GLB materials are generated automatically. Parts are separate mesh nodes and can intersect. Use a separate [motion plan](motion.md) to rig the parts. Keep [assembly mates](assembly.md) and [fabrication tolerances](tolerance.md) in separate plans. See [electronics](electronics.md) for boards with drilled features and [wiring](wiring.md) for harnesses attached to named parts.
 
 ## Detailed native parts
 

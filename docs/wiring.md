@@ -2,6 +2,8 @@
 
 Use a wiring plan to connect named pins, route insulated wires through a model and estimate the wire to cut. A plan can stand alone or reference parts in an existing scene. Keep the plan for rerouting. The generated scene is a normal editable Feta model.
 
+Set `"auto_route": true` to [detour around parts and earlier wires](autorouting.md). Route through [cable trays](trays.md), add [protective sleeves](sleeves.md) or start with the header anchors from a [PCB build](electronics.md).
+
 ## Try a harness
 
 Build with `cargo build --release --locked` and run from the repository root. Give each build a new directory.
@@ -23,7 +25,7 @@ Open **`out/harness/wiring.html`** in a browser. Select W01 to trace the referen
 | `wiring.html`, `wiring.svg` | Trace routes interactively or print the connection table and pin assignments. |
 | `cut-list.csv` | Read per-wire gauge, colour, routed length, allowances, cut length and smallest bend radius. |
 | `pinout.csv` | Look up every contact, including spare and unwired pins. |
-| `bom.csv` | Total wire stock by AWG, outside diameter and colour. Also lists physical connectors and ties. |
+| `bom.csv` | Total wire stock by AWG, outside diameter and colour. Also lists physical connectors, ties, trays and sleeves. |
 | `report.json` | Inspect warnings, net connectivity, resolved pin locations, wire paths and tie dimensions. |
 
 Use [normal exports](exports.md) to make a faceted STEP or colour 3MF from the same revision.
@@ -72,7 +74,7 @@ All plan distances use **millimetres**, with Y pointing up. The generated Feta s
 - `at_mm` is the centre of the wire exit face. The vector `exit` points outward along the wires. The housing extends in the opposite direction. Optional `up` sets roll. Feta uses world Y as the default, switching to Z near a vertical exit.
 - `pins` accepts a count or an ordered list such as `["REF","GND"]`. Numeric pin names start at 1. Use `pitch_mm` for spacing and `rows` for one or two equal rows. The first row sits on the positive up side. Pins within a row advance along the cross product of up and exit. Facing connectors reverse that direction, which is why the example connects J1.1 to J2.2.
 - Use `pin_nets` to declare expected nets, for example `{"pin_nets":{"1":"Reference"}}`. A spare pin needs no declaration. Use one wire per pin and give branches distinct contacts on a splice.
-- Connector and pin names may contain up to 32 UTF-8 bytes and must exclude dots. A dot separates the two names in a reference. Wire, tie and net names can use up to 48 bytes. Names are case sensitive.
+- Connector and pin names may contain up to 32 UTF-8 bytes and must exclude dots. A dot separates the two names in a reference. Wire, tray and tie names can use up to 48 bytes and net names up to 96. Names are case sensitive.
 
 ### Add wiring to an existing assembly
 
@@ -93,6 +95,8 @@ Each wire needs a unique `name` and two endpoints, `from` and `to`. An explicit 
 | --- | --- |
 | `color` | Insulation colour in `#RRGGBB`. Defaults to blue. |
 | `diameter_mm`, `awg` | Insulated outside diameter and optional American Wire Gauge, 0–40. Use the measured diameter when available. With only AWG, Feta estimates the nominal solid conductor diameter plus 0.8 mm. With neither, it uses 1.6 mm. |
+| `auto_route` | Boolean, default false. A wire can override the plan. Manual guides take precedence. Resolved guides are saved in the report. |
+| `sleeve` | Optional object with radial `wall_mm` and `color`. The router and tie dimensions include the sleeve's thickness. |
 | `via_mm` | Ordered world-space corner guides such as `[[-20,0,10],[5,4,35]]`. Corners are rounded, so the curve can pass inside a guide. |
 | `lead_mm`, `bend_mm` | Requested straight exit length and bend radius. Both default to four times the outside diameter. The requested bend radius must be at least one diameter. |
 | `slack_percent`, `allowance_mm` | Default to zero. Values on a wire override the plan's defaults. Allowance covers both ends together. |
@@ -114,6 +118,6 @@ The [sensor harness](../examples/wiring/sensor-harness.json) includes a main tie
 
 `feta wiring check` returns the complete report without creating files. Both check and build can succeed with `pass:false`. Inspect `warnings` for shortened leads, reduced bend radii, possible pin fit problems, overlaps, missing declared connections or disconnected nets. Invalid references, conflicting assignments, repeated contacts, unusable routes and invalid ties stop the build.
 
-Clearance checks use the sampled centre lines and insulation radii. Other connector parts and source parts are approximated by world-aligned bounding boxes. A wire's own two connectors and their mounting parts are excluded. The checks do not cover tie collisions or connector-to-connector interference. Inspect tight fits in the 3D model. The report warns if the search reaches its work or warning limit. Use `via_mm` to steer around obstacles.
+Clearance checks use the sampled centre lines and outer radii, including sleeves. Other connector parts and source parts are approximated by world-aligned bounding boxes. A wire's own two connectors and their mounting parts are excluded. The checks do not cover tie collisions or connector-to-connector interference. Inspect tight fits in the 3D model. The report warns if the search reaches its work or warning limit. Use `via_mm` to steer around obstacles.
 
-A plan supports up to 128 connectors, 32 pins per connector, 512 pins in total, 256 wires, 64 guides per wire and 128 ties. The completed scene must also fit the normal limits of 512 named parts, one million vertices and 8 MiB of scene JSON. The [agent interfaces](agent-interfaces.md) accept the same plan.
+A plan supports up to 128 connectors, 32 pins per connector, 512 pins in total, 256 wires, 64 guides per wire, 128 trays and 128 ties. The completed scene must also fit the normal limits of 512 named parts, one million vertices and 8 MiB of scene JSON. The [agent interfaces](agent-interfaces.md) accept the same plan.

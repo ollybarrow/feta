@@ -138,6 +138,41 @@ fn tables(dir: &Path, report: &Value) -> Result<(), Fault> {
             ],
         );
     }
+    for t in report["trays"].as_array().unwrap() {
+        row(
+            &mut bom,
+            &[
+                "Cable tray".into(),
+                format!(
+                    "{} · {} × {} mm, {} mm wall",
+                    text(&t["name"]),
+                    t["width_mm"],
+                    t["height_mm"],
+                    t["wall_mm"]
+                ),
+                text(&t["color"]),
+                number(&t["length_mm"]),
+                "mm".into(),
+            ],
+        );
+    }
+    for t in report["sleeves"].as_array().unwrap() {
+        row(
+            &mut bom,
+            &[
+                "Sleeve".into(),
+                format!(
+                    "{} · {} mm OD, {} mm wall",
+                    text(&t["name"]),
+                    number(&t["diameter_mm"]),
+                    t["wall_mm"]
+                ),
+                text(&t["color"]),
+                number(&t["length_mm"]),
+                "mm".into(),
+            ],
+        );
+    }
     fs::write(dir.join("cut-list.csv"), cuts)?;
     fs::write(dir.join("pinout.csv"), pins)?;
     fs::write(dir.join("bom.csv"), bom)?;

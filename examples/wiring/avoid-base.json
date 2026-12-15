@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "name": "Routing obstacle",
+  "parts": [
+    {"name":"Centre block","color":"#8998AD","shape":{"type":"box","center":[0,0,0],"size":[0.020,0.020,0.020]}}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "version":1,
+  "groups":{"Board assembly":[
+    "PCB", "PCB F.Cu", "PCB B.Cu",
+    "J1 pads", "J1", "J1 contacts", "J2 pads", "J2", "J2 contacts",
+    "R1 pads", "R1", "R1 contacts", "D1 pads", "D1", "D1 contacts",
+    "C1 pads", "C1", "C1 contacts"
+  ]},
+  "mates":[
+    {"type":"concentric","target":"PCB","axis":"y","reference":"Base"},
+    {"type":"face","target":"PCB","face":"-y","reference":"Standoff A","against":"+y"}
+  ],
+  "explode_mm":{"Board assembly":[26,25,0]}
+}
