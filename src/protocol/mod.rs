@@ -14,9 +14,22 @@ pub fn serve(mcp: bool) -> Result<(), String> {
     serve_io(mcp, io::stdin().lock(), io::stdout().lock())
 }
 
-fn serve_io(mcp: bool, mut input: impl BufRead, mut output: impl Write) -> Result<(), String> {
+pub fn serve_compact() -> Result<(), String> {
+    serve_mode(true, true, io::stdin().lock(), io::stdout().lock())
+}
+
+fn serve_io(mcp: bool, input: impl BufRead, output: impl Write) -> Result<(), String> {
+    serve_mode(mcp, false, input, output)
+}
+
+fn serve_mode(
+    mcp: bool,
+    compact: bool,
+    mut input: impl BufRead,
+    mut output: impl Write,
+) -> Result<(), String> {
     let mut session = Session::default();
-    let mut rpc = mcp::Connection::default();
+    let mut rpc = mcp::Connection::new(compact);
     let mut line = Vec::with_capacity(4096);
     loop {
         line.clear();

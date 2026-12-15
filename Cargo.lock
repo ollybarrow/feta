@@ -704,6 +704,7 @@ dependencies = [
  "png 0.17.16",
  "pollster",
  "quick-xml",
+ "semver",
  "serde",
  "serde_json",
  "tempfile",

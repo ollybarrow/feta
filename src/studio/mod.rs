@@ -2,6 +2,7 @@ mod agent;
 mod artifacts;
 mod assembly;
 mod author;
+mod backend;
 mod blender;
 mod checkpoints;
 pub(crate) mod control;

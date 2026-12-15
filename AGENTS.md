@@ -1,5 +1,11 @@
 # Making a model with Feta
 
+## Start each new chat
+
+Check for a newer Feta version on GitHub once at the start of each new conversation in this project. Use the session hook result or a fresh MCP initialization result if supplied. Otherwise call the MCP `check_update` tool or run `feta check-update`. From any directory in a Git checkout, run `sh "$(git rev-parse --show-toplevel)/scripts/chat-start.sh"` if the CLI is missing. If an update is available, mention the version and link. A different commit alone does not establish that an upgrade is available. Continue offline on failure. Respect `FETA_UPDATE_CHECK=0` and skip this check for Feta worker subprocesses. Never pull or install an update without a user request.
+
+## Model workflow
+
 Start with the [first-model walkthrough](docs/first-model.md). Use the user's brief to author an original scene. Use meters, Y up and a stable name for each part.
 
 - **Local shell** — Build this checkout with `cargo build --release --locked` and use `target/release/feta`. Consult `feta schema`. Save the editable JSON, run `feta preview scene.json -o preview.png`, inspect the image, and export with `feta build scene.json -o model.glb`. For translucent parts, render the exported GLB with `feta render model.glb -o views`. Use the full path to the executable when it is outside your PATH.

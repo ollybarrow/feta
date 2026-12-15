@@ -21,11 +21,12 @@ pub(super) struct Settings {
 
 pub(crate) fn help() -> &'static str {
     r#"feta studio BRIEF -o NEW_DIR [--reference IMAGE]... [--style IMAGE]
+    [--agent codex|claude | --agent-command PATH] [--model NAME]
     [--research | --blender PATH] [--parallel 2..4]
     [--mode sketch|studio|professional|masterpiece]
     [--max-calls N] [--max-seconds N] [--lanes N]
 
-Use a signed-in Codex CLI. Agents receive the brief, references and relevant renders.
+Choose Codex (default), Claude Code or a local Studio adapter. Agents receive the brief, references and relevant renders.
 Plain Studio retains its original review loop. Explicit modes set shared upper limits.
 
   sketch        Draft and visual review, one round. 5 calls, 600 seconds.
@@ -40,12 +41,16 @@ Native modes share one dimensional survey. --research permits the surveyor to se
 calls to its default cap and Studio uses max(18, 13 + 3*N).
 --lanes sets simultaneous designs, up to four lanes and eight modelers total.
 One lane evaluates competing designs sequentially in the two comparison modes.
-Every Codex invocation, including retries and judges, counts toward --max-calls.
+Every agent invocation, including retries and judges, counts toward --max-calls.
 Time includes pauses. The best current approval survives a budget stop.
 See status.json for the winning project and candidates/ for alternatives."#
 }
 
 pub(super) fn annotate(opts: &Options, status: &mut Value) {
+    status["agent"] = json!(opts.agent.name());
+    if let Some(model) = &opts.agent.model {
+        status["agent_model"] = json!(model);
+    }
     if let Some(mode) = &opts.quality.mode {
         status["mode"] = json!(mode);
         status["calls"] = json!(opts.control.calls());

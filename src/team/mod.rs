@@ -3,6 +3,7 @@ mod modeler;
 mod plan;
 mod worker;
 
+use crate::agent::{Agent, Provider};
 pub use assembly::assemble;
 use assembly::Assembly;
 use feta::operations::Fault;
@@ -21,6 +22,7 @@ use std::{
     },
     thread,
 };
+use worker::Worker;
 
 const PARALLELISM: usize = 4;
 
@@ -39,7 +41,7 @@ fn save_json(path: &Path, value: &impl Serialize) -> Result<(), Fault> {
 }
 
 fn model_jobs(
-    args: &[String],
+    worker: &Worker<'_>,
     brief: &str,
     plan: &Plan,
     jobs: &Path,
@@ -58,7 +60,7 @@ fn model_jobs(
                     break;
                 };
                 let (status, session) =
-                    std::panic::catch_unwind(|| modeler::run(args, brief, plan, job, jobs))
+                    std::panic::catch_unwind(|| modeler::run(worker, brief, plan, job, jobs))
                         .unwrap_or_else(|_| {
                             (
                                 JobStatus::failed(job, 0, "worker thread panicked".into()),
@@ -103,7 +105,56 @@ fn finish(
     Ok(scene)
 }
 
-pub fn run(brief: &str, output: &str, worker_args: &[String]) -> Result<Value, Fault> {
+const USAGE: &str = "feta team BRIEF -o NEW_DIR [--agent codex|claude] [--model MODEL]
+feta team BRIEF -o NEW_DIR -- WORKER [ARG...]
+
+Use --agent or FETA_AGENT to choose the planner and component modelers.
+Codex is the default. A custom worker receives one JSON request on stdin
+and returns its result on stdout. See docs/studio.md.";
+
+pub fn cli(args: &[String]) -> Result<Value, Fault> {
+    if args.is_empty() || args == ["--help"] || args == ["-h"] {
+        return Ok(json!({"usage":USAGE}));
+    }
+    let (brief, mut rest) = args.split_first().ok_or(USAGE)?;
+    let (mut output, mut agent, mut model) = (None, None, None);
+    while let [flag, value, more @ ..] = rest {
+        match flag.as_str() {
+            "--" => {
+                if agent.is_some() || model.is_some() {
+                    return Err("choose a named agent or a custom team worker".into());
+                }
+                if value.is_empty() {
+                    return Err(USAGE.into());
+                }
+                return run(
+                    brief,
+                    output.ok_or(USAGE)?,
+                    &Worker::External {
+                        program: value,
+                        args: more,
+                    },
+                );
+            }
+            "-o" if output.is_none() => output = Some(value.as_str()),
+            "--agent" if agent.is_none() => agent = Some(value.as_str()),
+            "--model" if model.is_none() => model = Some(value.as_str()),
+            _ => return Err(USAGE.into()),
+        }
+        rest = more;
+    }
+    if !rest.is_empty() {
+        return Err(USAGE.into());
+    }
+    let output = output.ok_or(USAGE)?;
+    let agent = Agent::resolve(agent, model, None)?;
+    if agent.provider == Provider::Custom {
+        return Err("use feta team BRIEF -o NEW_DIR -- WORKER [ARG...] for a custom worker".into());
+    }
+    run(brief, output, &Worker::Builtin(agent))
+}
+
+fn run(brief: &str, output: &str, worker: &Worker<'_>) -> Result<Value, Fault> {
     if brief.trim().is_empty() {
         return Err("give the team a modeling brief".into());
     }
@@ -118,9 +169,9 @@ pub fn run(brief: &str, output: &str, worker_args: &[String]) -> Result<Value, F
         .tempdir_in(parent)?;
     let jobs = tmp.path().join("jobs");
     fs::create_dir(&jobs)?;
-    let plan = plan::request(brief, worker_args)?;
+    let plan = plan::request(brief, worker)?;
     save_json(&tmp.path().join("plan.json"), &plan)?;
-    let (reports, assembly) = model_jobs(worker_args, brief, &plan, &jobs);
+    let (reports, assembly) = model_jobs(worker, brief, &plan, &jobs);
     let failures: Vec<_> = reports
         .iter()
         .filter_map(|r| {

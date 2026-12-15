@@ -1,7 +1,8 @@
 use super::{
     assembly::{source_bytes, Assembly},
     plan::{Job, Plan},
-    save_bytes, worker,
+    save_bytes,
+    worker::Worker,
 };
 use feta::{model::Scene, operations::Fault, protocol, session::Session};
 use serde::Serialize;
@@ -70,7 +71,7 @@ fn correct(task: &mut Value, error: String, previous: Value) {
 }
 
 pub(super) fn run(
-    args: &[String],
+    worker: &Worker<'_>,
     brief: &str,
     plan: &Plan,
     job: &Job,
@@ -79,7 +80,7 @@ pub(super) fn run(
     let mut task = json!({"role":"modeler","instructions":MODELER,"brief":brief,
         "job":job,"plan":plan,"schema":protocol::schema()});
     for attempt in 1..=MAX_ATTEMPTS {
-        let bytes = match worker::call_raw(args, &task) {
+        let bytes = match worker.call_raw(&task) {
             Ok(bytes) => bytes,
             Err(e) => return (JobStatus::failed(job, attempt, e), None),
         };

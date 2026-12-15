@@ -2,7 +2,52 @@
 
 Build the [current executable](first-model.md#build-the-current-cli) for MCP and JSON Lines. For multiple connections working on the same model, use the [history tool](model-history.md#use-a-shared-project-from-mcp-or-json-lines).
 
+## Connect your client
+
+After building Feta, run the executable you want the client to launch. The command prints configuration using the absolute executable path. Merge the `feta` entry with existing settings, preserve other servers and hooks, then reload the client. Feta leaves your settings untouched.
+
+```sh
+target/release/feta mcp config claude-code --compact
+```
+
+| Argument to `feta mcp config` | Destination | Entry |
+| --- | --- | --- |
+| `claude-code` or `claude` | Project `.mcp.json` | `mcpServers.feta` |
+| `claude-desktop` | `claude_desktop_config.json` | `mcpServers.feta` |
+| `cursor` | `.cursor/mcp.json` | `mcpServers.feta` |
+| `gemini` | `.gemini/settings.json` | `mcpServers.feta` |
+| `vscode` | `.vscode/mcp.json` | `servers.feta` |
+| `codex` | `~/.codex/config.toml` | Decode the JSON `toml` string, e.g. with `jq -r .toml`, and merge the `[mcp_servers.feta]` section |
+
+To try it in a chat, ask the agent to create a 100 × 60 × 10 mm box named base, inspect the dimensions, preview it and return a GLB. The agent should use metres for the scene. Keep the same connection until export. To have Feta launch the agents itself, see [Studio and Team](studio.md#choose-an-agent).
+
+## Chat update checks
+
+This checkout includes project `SessionStart` hooks for [Claude Code](../.claude/settings.json), [Codex](../.codex/hooks.json) and [Gemini CLI](../.gemini/settings.json). On hosts that trust the project and enable command hooks, they run [scripts/chat-start.sh](../scripts/chat-start.sh) with a POSIX shell. Codex can require separate approval of the hook. Review the command and script before trusting it. They apply to chats in this project. No global hooks are installed. Without a built CLI the script checks the checkout's HEAD against GitHub main.
+
+Start Claude Code in the repository root to load both the project settings and instructions. Some versions skip them when launched inside a subdirectory. If you want to stay in a subdirectory, point Claude Code to the hook configuration explicitly.
+
+```sh
+claude --settings "$(git rev-parse --show-toplevel)/.claude/settings.json"
+```
+
+Each new MCP connection checks GitHub on initialization. A server cannot detect a new chat on a reused connection. In that case the host or agent should call `check_update` with `{}` once at the start of each chat if no fresh hook result is available. The MCP instructions and [project guidance](../AGENTS.md) include this step. To check directly, use any of these commands.
+
+```sh
+target/release/feta check-update
+target/release/feta check-update --hook
+printf '%s\n' '{"op":"check_update"}' | target/release/feta serve
+```
+
+The CLI compares semantic versions with the [latest stable release](https://github.com/ollybarrow/feta/releases/latest). Development builds also compare their build commit with [main](https://github.com/ollybarrow/feta/tree/main). A different hash can mean local changes or a fork. Check the history before updating. No check changes files in the checkout, pulls commits or installs software.
+
+The requests use `curl` over HTTPS to the public GitHub API, with about a two-second timeout. No chat text, project files or API tokens are required. Offline, missing `curl` and rate-limited checks return `unavailable` and modeling can continue. Set `FETA_UPDATE_CHECK=0` in the host's environment to disable checks.
+
 ## MCP
+
+`feta mcp` publishes full tool schemas. `feta mcp --compact` keeps all operations and shortens the initial argument descriptions. Request `tool_schema` with `{"name":"put"}` for a full input schema in compact mode. The separate `schema` tool always describes the scene. For engineering operations with a shared filesystem, set `dir` to save large results on the server and return a summary.
+
+The stdio server negotiates MCP 2024-11-05, 2025-03-26, 2025-06-18 or 2025-11-25. Complete `initialize` and send `notifications/initialized` before listing or calling tools. On the two earlier versions, read JSON results from text content. Newer versions also expose `structuredContent`. Check `isError` and inspect content blocks for files or images.
 
 In MCP and JSON Lines, `{"format":"glb"}` returns Packed bytes. Request `{"format":"glb","standard":true}` for the uncompressed copy. The same option works with a server-side GLB path. Omit `standard` for every other format.
 

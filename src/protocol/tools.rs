@@ -22,7 +22,7 @@ const FORMATS: &[&str] = &[
 fn export_tool(revision: &Value) -> Value {
     let mut descriptor = tool(
         "export",
-        "Choose format to receive bytes or path to write a server file. Use GLB for materials or JSON for editable source. Packed GLBs need meshopt and mesh quantization support. Use faceted STEP or IGES, binary STL or 3MF for millimetres. OBJ and PLY use metres. USDZ and FBX are static here. Use animate for FBX motion. DXF gives a 1:1 front view, PDF and SVG give dimensioned sheets.",
+        "Supply exactly one of format (embedded file) or path (server file). Use GLB for materials or JSON for editable source. Packed GLBs need meshopt and mesh quantization support. Use faceted STEP or IGES, binary STL or 3MF for millimetres. OBJ and PLY use metres. USDZ and FBX are static here. Use animate for FBX motion. DXF gives a 1:1 front view, PDF and SVG give dimensioned sheets.",
         json!({
             "format":{"type":"string","enum":FORMATS},
             "path":{"type":"string","minLength":1},
@@ -39,7 +39,100 @@ fn export_tool(revision: &Value) -> Value {
     descriptor
 }
 
-pub(super) fn descriptors() -> Vec<Value> {
+/// Compact discovery keeps all argument names and uses a small schema for
+/// nested objects. The same operation validates calls in both modes.
+fn compact_input(tool: &mut Value) {
+    let input = tool["inputSchema"].as_object_mut().unwrap();
+    for key in ["oneOf", "if", "then"] {
+        input.remove(key);
+    }
+    for (name, field) in input["properties"].as_object_mut().unwrap() {
+        if field["type"] == "object"
+            && (field.get("properties").is_some() || field["additionalProperties"].is_object())
+        {
+            let mut hint = String::new();
+            if let Some(description) = field["description"].as_str() {
+                hint.push_str(description);
+                hint.push(' ');
+            }
+            let required: Vec<_> = field["required"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .collect();
+            if !required.is_empty() {
+                hint.push_str(&format!("Requires {}. ", required.join(", ")));
+            }
+            if let Some(properties) = field["properties"].as_object() {
+                let optional: Vec<_> = properties
+                    .keys()
+                    .map(String::as_str)
+                    .filter(|key| !required.contains(key))
+                    .collect();
+                if !optional.is_empty() {
+                    hint.push_str(&format!(
+                        "Optional fields include {}. ",
+                        optional.join(", ")
+                    ));
+                }
+            }
+            if field["properties"]["version"]["const"] == 1 {
+                hint.push_str("Set version to 1. ");
+            }
+            if name == "overrides" {
+                hint.push_str("Values must be numbers.");
+            }
+            *field = json!({"type":"object","description":hint.trim_end()});
+        } else if field.get("enum").is_some() && field.get("type").is_none() {
+            field["type"] = json!("string");
+        }
+    }
+}
+
+pub(super) fn descriptors(compact: bool, annotations: bool) -> Vec<Value> {
+    let mut tools = full_descriptors();
+    if compact {
+        let names: Vec<_> = tools.iter().map(|d| d["name"].clone()).collect();
+        tools.push(tool(
+            "tool_schema",
+            "Get the full input JSON Schema for a named tool when the compact fields are insufficient.",
+            json!({"name":{"type":"string","enum":names}}),
+            &["name"],
+        ));
+        for descriptor in &mut tools {
+            compact_input(descriptor);
+        }
+    }
+    if annotations {
+        for descriptor in &mut tools {
+            let external = match descriptor["name"].as_str() {
+                Some("check_update") => true,
+                Some(
+                    "schema" | "tool_schema" | "inspect" | "preview" | "reverse" | "understand"
+                    | "parametric" | "animate",
+                ) => false,
+                _ => continue,
+            };
+            descriptor["annotations"] = json!({"readOnlyHint":true,"openWorldHint":external});
+        }
+    }
+    tools
+}
+
+pub(super) fn input_schema(args: &Value) -> Result<Value, String> {
+    let name = args["name"]
+        .as_str()
+        .filter(|_| args.as_object().is_some_and(|args| args.len() == 1))
+        .ok_or("tool_schema requires only a tool name")?;
+    full_descriptors()
+        .into_iter()
+        .find(|d| d["name"] == name)
+        .map(|mut d| d["inputSchema"].take())
+        .ok_or_else(|| format!("unknown tool {name:?}"))
+}
+
+fn full_descriptors() -> Vec<Value> {
     let scene = schema();
     let name = &scene["properties"]["name"];
     let part = &scene["properties"]["parts"]["items"];
@@ -48,13 +141,13 @@ pub(super) fn descriptors() -> Vec<Value> {
     vec![
         tool(
             "load",
-            "Replace the entire scene.",
+            "Replace the whole session with an editable version 1 scene. Use metres and Y up. For one part use put.",
             json!({"scene":scene,"ifRevision":revision}),
             &["scene"],
         ),
         tool(
             "put",
-            "Create or replace one named part.",
+            r#"Create or replace one named part in metres, Y up. Example {"part":{"name":"base","shape":{"type":"box","size":[0.1,0.01,0.06]}}}. Use schema for other shapes."#,
             json!({"part":part,"ifRevision":revision}),
             &["part"],
         ),
@@ -72,7 +165,7 @@ pub(super) fn descriptors() -> Vec<Value> {
         ),
         tool(
             "inspect",
-            "Get scene measurements or one named part's editable source and mesh measurements.",
+            "Omit name to see scene measurements and the current revision. Supply a part name for its editable source and mesh measurements.",
             json!({"name":name}),
             &[],
         ),
@@ -184,7 +277,13 @@ pub(super) fn descriptors() -> Vec<Value> {
         ),
         tool(
             "schema",
-            "Get the complete editable scene schema.",
+            "Get the full editable scene schema, including shape variants and material properties.",
+            json!({}),
+            &[],
+        ),
+        tool(
+            "check_update",
+            "Check GitHub for a newer Feta version. Call once per new Feta chat on persistent connections and report available updates. No installation or scene changes.",
             json!({}),
             &[],
         ),

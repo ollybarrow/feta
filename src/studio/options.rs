@@ -19,30 +19,8 @@ pub(super) struct Options {
     pub measurements: Option<feta::audit::Plan>,
     pub research: bool,
     pub blender: Option<PathBuf>,
-    pub codex: PathBuf,
+    pub agent: crate::agent::Agent,
     pub feta: PathBuf,
-}
-
-fn executable(name: &Path) -> Result<PathBuf, Fault> {
-    if name.components().count() > 1 || name.is_absolute() {
-        return fs::canonicalize(name)
-            .map_err(|e| format!("cannot locate {}: {e}", name.display()).into());
-    }
-    let path = env::var_os("PATH").unwrap_or_default();
-    for dir in env::split_paths(&path) {
-        let candidate = dir.join(name);
-        if candidate.is_file() {
-            return Ok(candidate.canonicalize()?);
-        }
-        #[cfg(windows)]
-        for ext in ["exe", "cmd", "bat"] {
-            let file = candidate.with_extension(ext);
-            if file.is_file() {
-                return Ok(file.canonicalize()?);
-            }
-        }
-    }
-    Err(format!("could not find {} on PATH", name.display()).into())
 }
 
 fn positive(value: &str, flag: &str) -> Result<usize, Fault> {
@@ -64,11 +42,12 @@ fn image(value: &str) -> Result<PathBuf, Fault> {
 }
 
 pub(super) fn parse(args: &[String]) -> Result<Options, Fault> {
-    let usage = "feta studio BRIEF -o NEW_DIR [--mode sketch|studio|professional|masterpiece] [--parallel 2..4] [--reference IMAGE]... [--style IMAGE] [--research | --blender EXECUTABLE]";
+    let usage = "feta studio BRIEF -o NEW_DIR [--agent codex|claude | --agent-command PATH] [--model NAME] [--mode sketch|studio|professional|masterpiece] [--parallel 2..4] [--reference IMAGE]... [--style IMAGE] [--research | --blender EXECUTABLE]";
     let (brief, flags) = args.split_first().ok_or(usage)?;
     if brief.trim().is_empty() || brief.starts_with("--") {
         return Err(usage.into());
     }
+    let (mut agent, mut model, mut command) = (None, None, None);
     let mut quality = super::quality::Settings::default();
     let mut output = None;
     let mut research = false;
@@ -84,6 +63,9 @@ pub(super) fn parse(args: &[String]) -> Result<Options, Fault> {
         }
         let value = flags.next().ok_or(usage)?;
         match flag.as_str() {
+            "--agent" if agent.is_none() => agent = Some(value.as_str()),
+            "--model" if model.is_none() => model = Some(value.as_str()),
+            "--agent-command" if command.is_none() => command = Some(value.as_str()),
             "--mode" if quality.mode.is_none() => {
                 if !matches!(
                     value.as_str(),
@@ -119,10 +101,11 @@ pub(super) fn parse(args: &[String]) -> Result<Options, Fault> {
         }
     }
     let output = output.ok_or(usage)?;
-    let blender = blender.as_deref().map(executable).transpose()?;
-    let codex = executable(&PathBuf::from(
-        env::var_os("FETA_CODEX").unwrap_or_else(|| "codex".into()),
-    ))?;
+    let blender = blender
+        .as_deref()
+        .map(crate::agent::executable)
+        .transpose()?;
+    let agent = crate::agent::Agent::resolve(agent, model, command)?;
     Ok(Options {
         control: Default::default(),
         quality,
@@ -137,7 +120,7 @@ pub(super) fn parse(args: &[String]) -> Result<Options, Fault> {
         references,
         style_reference,
         blender,
-        codex,
+        agent,
         feta: env::current_exe()?.canonicalize()?,
     })
 }

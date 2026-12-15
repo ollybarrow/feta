@@ -60,7 +60,7 @@ impl Plan {
     }
 }
 
-pub(super) fn request(brief: &str, args: &[String]) -> Result<Plan, Fault> {
+pub(super) fn request(brief: &str, worker: &super::worker::Worker<'_>) -> Result<Plan, Fault> {
     let mut task = serde_json::json!({
         "role":"planner", "brief":brief,
         "instructions":"Plan a Feta 3D model as 2–12 independent geometry jobs with nonoverlapping ownership. Return JSON matching the example's field names and field types. Put all dimensions, units (metres), +Y-up orientation, origin, attachment coordinates and color palette in the frame string. Write each job brief as a string. Set precise locations so neighboring components meet. Use the geometry Feta can build: axis-aligned boxes, ellipsoids, and lofts with elliptical section rings, local radii and twist. Each job fits 512 parts. The entire assembly fits one million vertices. IDs start with a lowercase letter and contain only lowercase letters, digits and hyphens (maximum 32 bytes).",
@@ -69,7 +69,7 @@ pub(super) fn request(brief: &str, args: &[String]) -> Result<Plan, Fault> {
             {"id":"shade","brief":"Shade and bulb centered on the arm tip."}]}
     });
     for attempt in 0..2 {
-        let response = super::worker::call(args, &task).map_err(|e| format!("planner: {e}"))?;
+        let response = worker.call(&task).map_err(|e| format!("planner: {e}"))?;
         let parsed = serde_json::from_value::<Plan>(response.clone())
             .map_err(Fault::from)
             .and_then(|plan| {

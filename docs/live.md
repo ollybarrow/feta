@@ -6,7 +6,7 @@ Watch an agent team build a model, pause the run to change direction, or reopen 
 
 ## Start or attach
 
-Build with Rust 1.88 or newer on a desktop with a [supported graphics adapter](gpu.md). A new generation needs a signed-in Codex CLI. The [quality mode](quality.md) controls the number of designs and caps on agent use.
+Build with Rust 1.88 or newer on a desktop with a [supported graphics adapter](gpu.md). To generate a model, [choose an agent](studio.md#choose-an-agent) such as Codex or Claude Code. The [quality mode](quality.md) controls the number of designs and caps on agent use.
 
 ```sh
 cargo build --release --locked --features live
@@ -56,7 +56,7 @@ A swarm snapshot captures a fixed moment at 42% of the animation. The optional m
 
 ## Give a new direction
 
-Pause at a checkpoint, type a change and press **Redirect**. Resume when ready. A redirect also works while running. Studio records the change in `control.json`, interrupts active Codex workers and supplies the revised instructions to the team. A local build or render can finish first. A paused run still uses wall time. Previously completed rounds remain available for comparison.
+Pause at a checkpoint, type a change and press **Redirect**. Resume when ready. A redirect also works while running. Studio records the change in `control.json`, interrupts active workers and supplies the revised instructions to the team. A local build or render can finish first. A paused run still uses wall time. Previously completed rounds remain available for comparison.
 
 Keep the change compatible with the survey. For example, change a case finish or add a badge while keeping mounting points. After the survey freezes, changing a checked dimension needs a new project. The new revision has to pass the measurement and visual checks before publication. Queued changes cannot modify a closed project.
 

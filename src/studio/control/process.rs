@@ -6,7 +6,7 @@ use std::{
     thread,
 };
 
-// Killing only Codex can leave a generator writing into the next revision.
+// Killing only the agent can leave a generator writing into the next revision.
 // Start a fresh group per worker so simultaneous component workers are isolated.
 fn terminate(child: &mut Child) {
     #[cfg(unix)]
@@ -44,7 +44,7 @@ impl Control {
             s.calls = self.calls();
             Ok(())
         })?;
-        self.launch(cmd, &format!("Codex {role}"), Some(revision), modeler)
+        self.launch(cmd, &format!("{role} agent"), Some(revision), modeler)
     }
 
     pub(in super::super) fn render(&self, cmd: &mut Command) -> Result<ExitStatus, Fault> {
@@ -101,7 +101,7 @@ impl Control {
                 return Ok(status);
             }
             // Pause takes effect at the next checkpoint. A redirect stops
-            // Codex workers immediately and cancel also stops external renders.
+            // Agent workers immediately and cancel also stops external renders.
             thread::sleep(POLL);
         }
     }

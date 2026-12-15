@@ -1,3 +1,4 @@
+use crate::agent::{claude_result, Agent, Provider};
 use feta::protocol::MAX_INPUT;
 use serde_json::Value;
 use std::{
@@ -22,7 +23,7 @@ fn read_bounded(stream: impl Read, description: &str) -> Result<Vec<u8>, String>
     Ok(bytes)
 }
 
-fn task_input(request: &Value, codex: bool) -> Result<File, String> {
+fn task_input(request: &Value, builtin: bool) -> Result<File, String> {
     let json = serde_json::to_vec(request).map_err(|e| e.to_string())?;
     if json.len() > MAX_INPUT {
         return Err("worker request exceeds 8 MiB".into());
@@ -32,7 +33,7 @@ fn task_input(request: &Value, codex: bool) -> Result<File, String> {
     let mut input =
         tempfile::tempfile().map_err(|e| format!("could not create worker input: {e}"))?;
     let prepared = (|| -> io::Result<()> {
-        if codex {
+        if builtin {
             input.write_all(RESPONSE_INSTRUCTIONS.as_bytes())?;
         }
         input.write_all(&json)?;
@@ -48,11 +49,15 @@ fn error_detail(stderr: &[u8]) -> String {
     String::from_utf8_lossy(&stderr[start..]).trim().to_owned()
 }
 
-fn execute(mut command: Command, input: File, codex: bool) -> Result<Vec<u8>, String> {
+fn execute(mut command: Command, input: File, provider: Provider) -> Result<Vec<u8>, String> {
     let program = command.get_program().to_string_lossy().into_owned();
     command
         .stdin(input)
-        .stdout(if codex { Stdio::null() } else { Stdio::piped() })
+        .stdout(if provider == Provider::Codex {
+            Stdio::null()
+        } else {
+            Stdio::piped()
+        })
         .stderr(Stdio::piped());
     // On macOS a concurrent spawn can inherit a peer's pipe before it is
     // marked close-on-exec, delaying EOF. Only serialize the spawn itself.
@@ -101,7 +106,12 @@ fn execute(mut command: Command, input: File, codex: bool) -> Result<Vec<u8>, St
         return Err(message);
     }
     if !status.success() {
-        let detail = error_detail(&err);
+        let mut detail = error_detail(&err);
+        if detail.is_empty() && provider == Provider::Claude && !out.is_empty() {
+            if let Err(message) = claude_result(&out) {
+                detail = error_detail(message.as_bytes());
+            }
+        }
         let suffix = if detail.is_empty() {
             String::new()
         } else {
@@ -112,23 +122,41 @@ fn execute(mut command: Command, input: File, codex: bool) -> Result<Vec<u8>, St
     Ok(out)
 }
 
-pub(super) fn call_raw(args: &[String], request: &Value) -> Result<Vec<u8>, String> {
-    let input = task_input(request, args.is_empty())?;
-    if let Some((program, arguments)) = args.split_first() {
-        let mut command = Command::new(program);
-        command.args(arguments);
-        execute(command, input, false)
-    } else {
+pub(super) enum Worker<'a> {
+    Builtin(Agent),
+    External {
+        program: &'a str,
+        args: &'a [String],
+    },
+}
+
+impl Worker<'_> {
+    pub(super) fn call_raw(&self, request: &Value) -> Result<Vec<u8>, String> {
+        let agent = match self {
+            Worker::External { program, args } => {
+                let mut command = Command::new(program);
+                command.args(*args);
+                return execute(command, task_input(request, false)?, Provider::Custom);
+            }
+            Worker::Builtin(agent) => agent,
+        };
+        let input = task_input(request, true)?;
         let dir = tempfile::Builder::new()
             .prefix("feta-team-")
             .tempdir()
-            .map_err(|e| format!("could not create an isolated Codex directory: {e}"))?;
+            .map_err(|e| format!("could not create an isolated worker directory: {e}"))?;
         let root = dir
             .path()
             .canonicalize()
-            .map_err(|e| format!("could not resolve the Codex working directory: {e}"))?;
+            .map_err(|e| format!("could not resolve the worker directory: {e}"))?;
+        if agent.provider == Provider::Claude {
+            let mut command = agent.claude(false, false, false);
+            command.current_dir(&root);
+            let envelope = execute(command, input, agent.provider)?;
+            return claude_result(&envelope).map(String::into_bytes);
+        }
         let response = root.join("last-message.json");
-        let mut command = Command::new("codex");
+        let mut command = agent.command();
         command
             .current_dir(&root)
             .args([
@@ -141,16 +169,18 @@ pub(super) fn call_raw(args: &[String], request: &Value) -> Result<Vec<u8>, Stri
             ])
             .arg(&root)
             .arg("--output-last-message")
-            .arg(&response)
-            .arg("-");
-        execute(command, input, true)?;
+            .arg(&response);
+        if let Some(model) = &agent.model {
+            command.arg("--model").arg(model);
+        }
+        command.arg("-");
+        execute(command, input, agent.provider)?;
         let file = File::open(response)
             .map_err(|e| format!("could not open the Codex final message: {e}"))?;
         read_bounded(file, "Codex final message")
     }
-}
-
-pub(super) fn call(args: &[String], request: &Value) -> Result<Value, String> {
-    serde_json::from_slice(&call_raw(args, request)?)
-        .map_err(|e| format!("worker returned invalid JSON: {e}"))
+    pub(super) fn call(&self, request: &Value) -> Result<Value, String> {
+        serde_json::from_slice(&self.call_raw(request)?)
+            .map_err(|e| format!("worker returned invalid JSON: {e}"))
+    }
 }

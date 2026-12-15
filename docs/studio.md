@@ -1,6 +1,6 @@
 # Build a finished model from one prompt
 
-Run these commands from the checkout after [building Feta](first-model.md#build-the-current-cli). Studio uses a signed-in Codex CLI. Briefs, reference images and renders are shared with the relevant agent sessions. Use a new output directory for each run.
+Run these commands from the checkout after [building Feta](first-model.md#build-the-current-cli). Studio uses a signed-in Codex CLI by default. [Select Claude Code or another agent](#choose-an-agent) for other setups. Briefs, reference images and renders are shared with the relevant agent sessions. Use a new output directory for each run.
 
 Use [generation modes](quality.md) to cap agent calls and elapsed time or compare competing designs. [Watch Studio](live.md) to see each assembly, inspect measurements and redirect a running team. Both features are optional.
 
@@ -28,9 +28,26 @@ On acceptance, open `model.glb` and `preview.png` in the requested directory. Th
 
 The [Il-76 benchmark](../benchmarks/il76/) includes a complete brief, a shape reference, a style reference and an automated rebuild check.
 
+## Choose an agent
+
+```sh
+target/release/feta studio "Build a ceramic desk lamp" -o out/lamp --mode sketch --agent claude --model sonnet
+target/release/feta team "Create a low table with four tapered legs" -o out/table --agent claude
+```
+
+Both commands accept `--agent codex` or `--agent claude`. Use `FETA_AGENT=claude` to set a default. An explicit flag takes priority. Set `FETA_CODEX` or `FETA_CLAUDE` to the executable path if the CLI is outside PATH. Omit `--model` for the provider's default. Studio records agent selection in its status and timing files.
+
+Use a Claude Code version with `--restricted` support (tested with 2.1.347). Studio authors receive the scene schema and file tools in their job directory. Feta builds, measures and renders the scene. Other roles use text and image inputs without shell access. Research can enable web search. Claude images must be PNG, JPEG, GIF or WebP, at most 5 MiB each and 22 MiB combined per call. Team requests JSON from Claude without file tools.
+
+### Connect a custom Studio worker
+
+Pass `--agent-command /absolute/path/to/worker` in place of `--agent`. Feta starts that executable directly in the job directory and sends one JSON object on stdin. It includes `version` (1), `role`, `prompt`, `task`, `images` (local paths), `model` (optional name or null) and `access` (`read-only` or `workspace-write`). Follow the prompt and task for that role. Authors write the requested files, including `scene.json` and `REBUILD.md`. Surveyors, reviewers and judges return the requested JSON.
+
+Write only the final answer to stdout as UTF-8, up to 1 MiB. Send diagnostics to stderr and exit nonzero on failure. Use a trusted executable. It inherits the environment and must enforce the requested access itself. Team has its own [worker contract](#build-with-an-agent-team).
+
 ## Model several assemblies in parallel
 
-For a complex subject with distinct assemblies, add `--parallel 2`, `--parallel 3` or `--parallel 4` to native Studio. Each modeler uses a separate signed-in Codex session. Allow for more simultaneous usage. A single small part or a model whose details all depend on one surface usually suits serial mode.
+For a complex subject with distinct assemblies, add `--parallel 2`, `--parallel 3` or `--parallel 4` to native Studio. Each modeler uses a separate agent session. Allow for more simultaneous usage. A single small part or a model whose details all depend on one surface usually suits serial mode.
 
 ```sh
 target/release/feta studio "Build a vintage touring bicycle with a lugged steel frame, spoked wheels, a leather saddle and canvas bags." --parallel 3 -o out/tourer
@@ -44,7 +61,7 @@ To measure a run, use `elapsed_ms` in the accepted project's `status.json`. Each
 
 ## Build with an agent team
 
-Build the current checkout using `cargo build --release --locked`. With a signed-in Codex CLI on your path, Feta can take a brief, ask a planner to agree on dimensions and interfaces, and launch up to four modeling agents at a time.
+Build the current checkout using `cargo build --release --locked`. With Codex or Claude Code signed in and on your path, Feta can take a brief, ask a planner to agree on dimensions and interfaces, and launch up to four modeling agents at a time.
 
 ```sh
 target/release/feta team "Create an articulated inspection lamp with a weighted base, a two-link arm, and a matching shade. Specify where each joint meets." -o out/inspection-lamp
@@ -61,7 +78,7 @@ target/release/feta assemble out/inspection-lamp -o out/inspection-lamp/preview.
 
 To export the assembled geometry, choose a [model or drawing file](exports.md) such as `team.step`, `team.3mf` or `team.pdf` as the output of `assemble`. This also works for teams too large for one scene file.
 
-A custom agent executable can replace Codex with `feta team "brief" -o NEW_DIR -- WORKER [ARG...]`. The project skills cover the worker contract, reference fitting and delivery checks.
+Run a custom Team worker with `feta team "brief" -o NEW_DIR -- WORKER [ARG...]`. The project skills cover the worker contract, reference fitting and delivery checks.
 
 - [Team builds and component handoffs](../.agents/skills/feta-team-build/SKILL.md)
 - [Fit a model to a reference image](../.agents/skills/feta-reference-fit/SKILL.md)

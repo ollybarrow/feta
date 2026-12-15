@@ -1,3 +1,4 @@
+mod compatibility;
 mod export;
 mod history;
 mod plans;
@@ -105,7 +106,8 @@ fn mcp_tool_lifecycle() {
             "animate",
             "reverse",
             "understand",
-            "schema"
+            "schema",
+            "check_update"
         ]
     );
     for reply in &replies[2..] {

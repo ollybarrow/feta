@@ -31,7 +31,7 @@ For a reference-led model that needs surface finishing and independent inspectio
 
 ## Plan separate jobs with the team command
 
-From a checkout with a Rust toolchain, build with `cargo build --release --locked`. The following uses the installed, signed-in Codex CLI to plan and launch up to four modeling workers concurrently. A fresh output path keeps earlier revisions available.
+From a checkout with a Rust toolchain, build with `cargo build --release --locked`. Add `--agent claude` for Claude Code. The following uses the installed, signed-in Codex CLI to plan and launch up to four modeling workers concurrently. A fresh output path keeps earlier revisions available.
 
 ```sh
 target/release/feta team "Build a desk lamp. Use two jobs, support and shade. Put the socket center at [0,0.28,0] metres with its axis along +Y." -o out/team-lamp

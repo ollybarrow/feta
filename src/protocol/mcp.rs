@@ -2,11 +2,15 @@ use super::tools;
 use crate::{operations, session::Session};
 use serde_json::{json, Value};
 
-const VERSION: &str = "2025-11-25";
+const LATEST: &str = "2025-11-25";
+const SUPPORTED: &[&str] = &[LATEST, "2025-06-18", "2025-03-26", "2024-11-05"];
+
+const INSTRUCTIONS: &str = "One editable scene per connection. Use metres and Y up for scene geometry. Engineering plans use mm. Start with put for one part or load for a whole scene. Inspect before editing and supply ifRevision to guard changes. Preview before export. Use export with format to receive a file, or path for a shared filesystem. GLB defaults to Packed. Save JSON for later editing. Set dir on engineering tools for files and a small summary. Otherwise load the returned scene to adopt the result.";
 
 #[derive(Default)]
 pub(super) struct Connection {
-    negotiated: bool,
+    compact: bool,
+    version: Option<&'static str>,
     initialized: bool,
 }
 
@@ -27,7 +31,57 @@ fn nonempty(value: &Value) -> Option<&str> {
 }
 
 impl Connection {
+    pub(super) fn new(compact: bool) -> Self {
+        Self {
+            compact,
+            ..Self::default()
+        }
+    }
+
     pub(super) fn handle(
+        &mut self,
+        session: &mut Session,
+        request: Result<Value, serde_json::Error>,
+    ) -> Option<Value> {
+        match request {
+            // Only the March 2025 revision supports JSON-RPC batches. Execute
+            // in order on this session, leaving notifications out of the reply.
+            Ok(Value::Array(messages))
+                if self.initialized
+                    && self.version == Some("2025-03-26")
+                    && !messages.is_empty() =>
+            {
+                // Bound buffered output for repeated large exports.
+                if messages.len() > 64 {
+                    return Some(
+                        RpcError::invalid("At most 64 messages per batch").reply(&Value::Null),
+                    );
+                }
+                let mut replies = Vec::new();
+                let mut remaining = 8 * super::MAX_INPUT;
+                for message in messages {
+                    if remaining == 0 {
+                        if let Some(id) = message.get("id") {
+                            replies.push(
+                                RpcError(
+                                    -32000,
+                                    "Batch response limit reached. Retry separately.".into(),
+                                )
+                                .reply(id),
+                            );
+                        }
+                    } else if let Some(reply) = self.single(session, Ok(message)) {
+                        remaining = remaining.saturating_sub(reply.to_string().len());
+                        replies.push(reply);
+                    }
+                }
+                (!replies.is_empty()).then_some(Value::Array(replies))
+            }
+            single => self.single(session, single),
+        }
+    }
+
+    fn single(
         &mut self,
         session: &mut Session,
         request: Result<Value, serde_json::Error>,
@@ -57,7 +111,7 @@ impl Connection {
         let method = method.unwrap_or_default();
         let valid_params = params.as_ref().is_none_or(Value::is_object);
         let Some(id) = id else {
-            if method == "notifications/initialized" && self.negotiated && valid_params {
+            if method == "notifications/initialized" && self.version.is_some() && valid_params {
                 self.initialized = true;
             }
             return None;
@@ -90,15 +144,17 @@ impl Connection {
                 {
                     return Err(RpcError::invalid("Unknown pagination cursor"));
                 }
-                Ok(json!({"tools":tools::descriptors()}))
+                Ok(
+                    json!({"tools":tools::descriptors(self.compact, self.version != Some("2024-11-05"))}),
+                )
             }
-            "tools/call" => Self::call(s, p),
+            "tools/call" => self.call(s, p),
             _ => Err(RpcError(-32601, format!("Unknown method: {method}"))),
         }
     }
 
     fn initialize(&mut self, p: &Value) -> Result<Value, RpcError> {
-        if self.negotiated {
+        if self.version.is_some() {
             return Err(RpcError(-32600, "Connection already initialized".into()));
         }
         if nonempty(&p["protocolVersion"]).is_none()
@@ -110,15 +166,31 @@ impl Connection {
                 "Expected protocolVersion, capabilities and clientInfo with name and version",
             ));
         }
-        self.negotiated = true;
+        let version = SUPPORTED
+            .iter()
+            .copied()
+            .find(|v| p["protocolVersion"] == *v)
+            .unwrap_or(LATEST);
+        self.version = Some(version);
+        let mut instructions = String::from(INSTRUCTIONS);
+        if self.compact {
+            instructions
+                .push_str(" Use tool_schema with the operation name to get its full input schema.");
+        }
+        instructions.push_str(" On a persistent connection, call check_update at the beginning of each new Feta chat. Report available updates to the user. Never install an update automatically.");
+        #[cfg(not(test))]
+        {
+            instructions.push(' ');
+            instructions.push_str(&crate::updates::summary(&crate::updates::check()));
+        }
         Ok(json!({
-            "protocolVersion":VERSION,"serverInfo":{"name":"feta","version":env!("CARGO_PKG_VERSION")},
+            "protocolVersion":version,"serverInfo":{"name":"feta","version":env!("CARGO_PKG_VERSION")},
             "capabilities":{"tools":{}},
-            "instructions":"One modeling session per connection. Put a named part or load a scene, edit parts by name, then call export with a format to receive the file or batch for multiple files in a new directory. GLB defaults to Packed. Use history for shared branches and check out the desired revision before export."
+            "instructions":instructions
         }))
     }
 
-    fn call(s: &mut Session, mut params: Value) -> Result<Value, RpcError> {
+    fn call(&self, s: &mut Session, mut params: Value) -> Result<Value, RpcError> {
         let args = params
             .as_object_mut()
             .and_then(|p| p.remove("arguments"))
@@ -130,7 +202,15 @@ impl Connection {
             ));
         }
         let name = name.unwrap_or_default();
-        let (data, failed) = match operations::run(s, name, args) {
+        let result = if self.compact && name == "tool_schema" {
+            tools::input_schema(&args).map_err(operations::Fault::from)
+        } else {
+            operations::run(s, name, args)
+        };
+        // structuredContent was added in June 2025. Keep metadata available
+        // to legacy clients as JSON text without duplicating binary data.
+        let structured = !matches!(self.version, Some("2024-11-05" | "2025-03-26"));
+        let (data, failed) = match result {
             Ok(mut result) if name == "preview" => {
                 let png = result
                     .get_mut("pngBase64")
@@ -151,10 +231,17 @@ impl Connection {
                     .ok_or_else(|| RpcError(-32603, "Missing export filename".into()))?;
                 let uri = format!("feta://exports/{}/{filename}", s.revision);
                 let mut reply = json!({
-                    "content":[{"type":"resource","resource":{"uri":uri,"mimeType":metadata["mimeType"]}}],
-                    "structuredContent":metadata
+                    "content":[{"type":"resource","resource":{"uri":uri,"mimeType":metadata["mimeType"]}}]
                 });
                 reply["content"][0]["resource"]["blob"] = blob;
+                if structured {
+                    reply["structuredContent"] = metadata;
+                } else {
+                    reply["content"]
+                        .as_array_mut()
+                        .unwrap()
+                        .push(json!({"type":"text","text":metadata.to_string()}));
+                }
                 return Ok(reply);
             }
             Ok(result) => (result, false),
@@ -163,9 +250,11 @@ impl Connection {
             }
             Err(e) => (json!({"error":e,"revision":s.revision}), true),
         };
-        let text = data.to_string();
-        Ok(
-            json!({"isError":failed,"structuredContent":data,"content":[{"type":"text","text":text}]}),
-        )
+        let mut reply =
+            json!({"isError":failed,"content":[{"type":"text","text":data.to_string()}]});
+        if structured {
+            reply["structuredContent"] = data;
+        }
+        Ok(reply)
     }
 }

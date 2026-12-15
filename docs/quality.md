@@ -9,7 +9,7 @@ A mode sets how many designs Studio explores, how it judges changes and when it 
 | `professional` | Independent projects share a survey. Compare approved designs and keep the best. | 36 | 1 hour |
 | `masterpiece` | Compare designs, refine the leader and try alternatives until progress stalls or the budget runs out. | 120 | 3 hours |
 
-Use a signed-in Codex CLI. Generation can consume significant provider usage. Each survey, artist, reviewer, judge or retry counts as an invocation. These limits count calls, not tokens or currency. A worker can use many tokens.
+Sign in to your [chosen agent CLI](studio.md#choose-an-agent). Generation can consume significant provider usage. Each survey, artist, reviewer, judge or retry counts as an invocation. These limits count calls, not tokens or currency. A worker can use many tokens.
 
 ```sh
 cargo build --release --locked

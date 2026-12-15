@@ -57,7 +57,7 @@ fn required<T: DeserializeOwned>(fields: &mut Map<String, Value>, key: &str) -> 
 
 pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
     let allowed: &[&str] = match op {
-        "schema" => &[],
+        "schema" | "check_update" => &[],
         "reverse" => &["glbBase64", "split", "toleranceMm", "ifRevision"],
         "understand" => &["glbBase64", "animate", "ifRevision"],
         "parametric" => &["plan", "groups", "overrides", "ifRevision"],
@@ -125,6 +125,7 @@ pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
     }
     Ok(match op {
         "schema" => protocol::schema(),
+        "check_update" => crate::updates::check(),
         "assembly" | "electronics" | "tolerance" | "wiring" => {
             let dir: Option<String> = fields
                 .remove("dir")

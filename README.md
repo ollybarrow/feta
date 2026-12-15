@@ -65,11 +65,24 @@ Every frame below comes from a Feta model. Follow a title to try it yourself.
 | ![Reflections move over brushed aluminium, green paint, leather, carbon fibre, copper and rubber.](docs/images/gallery/material.gif) | ![A telescope, observatory dome and ladder ride on the back of a giant tortoise.](docs/images/gallery/orbit.gif) |
 | See how the same light catches brushed aluminium, clearcoat, leather, carbon fibre, copper and rubber. | One agent built this 471-part observatory from a brief. Orbit the tortoise to find the astronomer’s ladder. |
 
+## Use Claude Code or another agent
+
+Build Feta on the machine running your agent. To connect an existing chat, print the server entry and merge it into the client's settings. For Claude Code the project file is `.mcp.json`.
+
+```sh
+cargo build --release --locked
+target/release/feta mcp config claude-code --compact
+```
+
+[Client setup](docs/agent-interfaces.md#connect-your-client) covers Claude Desktop, Cursor, VS Code, Gemini CLI and Codex. Compact mode keeps every modeling tool and loads detailed schemas on demand.
+
+In a trusted checkout, Claude Code, Codex and Gemini CLI can [check GitHub at chat startup](docs/agent-interfaces.md#chat-update-checks). Feta also checks whenever an MCP connection initializes. Checks never install anything. Set `FETA_UPDATE_CHECK=0` to disable them.
+
 ## Give a team a brief
 
 For a new design, [Studio](docs/studio.md) can split the work across two to four modelers. A surveyor sets the measurements. Feta assembles the parts, checks the exported model and sends the renders to an independent reviewer. The team can repair a failed round against the same measurements.
 
-From the checkout, with a signed-in Codex CLI, try this brief. Studio makes several agent calls and shares the brief, renders and any supplied references with those sessions.
+Sign in to your chosen CLI. Studio and Team use Codex by default. Add `--agent claude` to use Claude Code or [configure a custom agent](docs/studio.md#choose-an-agent). Studio makes several agent calls and shares the brief, renders and any supplied references with those sessions.
 
 ```sh
 cargo build --release --locked

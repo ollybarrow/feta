@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "start=\"${GEMINI_PROJECT_DIR:-$PWD}\"; root=$(git -C \"$start\" rev-parse --show-toplevel 2>/dev/null) || root=$start; sh \"$root/scripts/chat-start.sh\"",
+            "timeout": 6000,
+            "name": "feta-update-check"
+          }
+        ]
+      }
+    ]
+  }
+}
