@@ -1,7 +1,7 @@
 //! Per-part printability screening of an editable scene.
 mod measure;
 mod repair;
-mod topology;
+pub(crate) mod topology;
 
 use crate::{
     operations::{read_scene, write_new, Fault, MAX_SCENE_BYTES},
@@ -39,11 +39,7 @@ fn options(args: &[String]) -> Result<Options<'_>, Fault> {
     }
     let wall = wall.unwrap_or(0.8);
     let angle = angle.unwrap_or(45.);
-    if !wall.is_finite() || wall <= 0. || !(0.0..=90.).contains(&angle) {
-        return Err(
-            "wall thickness must be positive and finite, overhang must be 0..90 degrees".into(),
-        );
-    }
+    validate_limits(wall, angle)?;
     if repair.is_some_and(|p| p.extension().and_then(|x| x.to_str()) != Some("json")) {
         return Err("repair requires a new .json output path".into());
     }
@@ -54,8 +50,19 @@ fn options(args: &[String]) -> Result<Options<'_>, Fault> {
     })
 }
 
-fn inspect(session: &Session, options: &Options) -> Result<Value, Fault> {
-    inspect_meshes(&session.meshes(), options.wall, options.angle)
+pub fn validate_limits(wall: f64, angle: f64) -> Result<(), Fault> {
+    if !wall.is_finite() || wall <= 0. || !(0.0..=90.).contains(&angle) {
+        return Err(
+            "wall thickness must be positive and finite, overhang must be 0..90 degrees".into(),
+        );
+    }
+    Ok(())
+}
+
+/// Run the manufacturing screen in memory on an already validated scene.
+pub fn screen(session: &Session, wall_mm: f64, overhang_deg: f64) -> Result<Value, Fault> {
+    validate_limits(wall_mm, overhang_deg)?;
+    inspect_meshes(&session.meshes(), wall_mm, overhang_deg)
 }
 
 pub(crate) fn inspect_meshes(
@@ -130,6 +137,21 @@ pub(crate) fn inspect_meshes(
         "build_plate_y_mm":plate*1000., "parts":parts}))
 }
 
+/// Serialize the same bounded, editable repair for the CLI and agent tools.
+pub(crate) fn repaired_copy(session: &Session) -> Result<(Vec<u8>, Vec<Value>), Fault> {
+    let mut scene = session.scene();
+    let mut changes = Vec::new();
+    for (part, mesh) in scene.parts.iter_mut().zip(session.meshes()) {
+        let edits = repair::repair(part, mesh, &mut Geometry::new(mesh));
+        changes.push(json!({"name":part.name,"edits":edits}));
+    }
+    let data = serde_json::to_vec(&scene)?;
+    if data.len() as u64 > MAX_SCENE_BYTES {
+        return Err("repaired scene exceeds 8 MiB. Repair a smaller selection of parts".into());
+    }
+    Ok((data, changes))
+}
+
 pub fn run(args: &[String]) -> Result<Value, Fault> {
     let (input, flags) = args.split_first().ok_or(HELP)?;
     if input == "--help" || input == "-h" {
@@ -137,26 +159,17 @@ pub fn run(args: &[String]) -> Result<Value, Fault> {
     }
     let options = options(flags)?;
     let session = read_scene(Path::new(input))?;
-    let before = inspect(&session, &options)?;
+    let before = screen(&session, options.wall, options.angle)?;
     let Some(output) = options.repair else {
         return Ok(before);
     };
 
-    let mut scene = session.scene();
-    let mut changes = Vec::new();
-    for (part, mesh) in scene.parts.iter_mut().zip(session.meshes()) {
-        let edits = repair::repair(part, mesh, &mut Geometry::new(mesh));
-        changes.push(json!({"name":part.name,"edits":edits}));
-    }
+    let (data, changes) = repaired_copy(&session)?;
     drop(session);
-    let data = serde_json::to_vec(&scene)?;
-    if data.len() as u64 > MAX_SCENE_BYTES {
-        return Err("repaired scene exceeds 8 MiB. Repair a smaller selection of parts".into());
-    }
     let mut report = Value::Null;
     write_new(output, &data, |path| {
         let repaired = read_scene(path).map_err(|e| e.message)?;
-        report = inspect(&repaired, &options).map_err(|e| e.message)?;
+        report = screen(&repaired, options.wall, options.angle).map_err(|e| e.message)?;
         Ok(())
     })?;
     report["repair"] = json!({"path":output,"changes":changes});

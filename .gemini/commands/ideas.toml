@@ -1,0 +1,6 @@
+description = "Compare rough 3D prototypes from independent Feta designers"
+prompt = """
+Follow the workflow in .agents/skills/ideas/SKILL.md from the Feta project root. Delegate the designs to parallel subagents when available, otherwise use the configured Feta CLI provider. Treat the following argument as the user's design brief.
+
+{{args}}
+"""

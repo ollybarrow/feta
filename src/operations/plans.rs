@@ -33,6 +33,16 @@ struct Request {
 }
 
 pub(super) fn run(s: &Session, op: &str, args: Map<String, Value>) -> Result<Value, Fault> {
+    variant(s, op, args, true)
+}
+pub(super) fn simulate(
+    s: &Session,
+    args: Map<String, Value>,
+    include: bool,
+) -> Result<Value, Fault> {
+    variant(s, "animate", args, include)
+}
+fn variant(s: &Session, op: &str, args: Map<String, Value>, include: bool) -> Result<Value, Fault> {
     if let Some(groups) = args.get("groups").and_then(Value::as_object) {
         if groups.values().any(|group| !group.is_object()) {
             return Err("expected an object for each group".into());
@@ -56,6 +66,9 @@ pub(super) fn run(s: &Session, op: &str, args: Map<String, Value>) -> Result<Val
         _ => return Err("animation format must be glb or fbx".into()),
     };
     let out = motion::animate_as(&source, &req.plan, &req.overrides, req.repair, format)?;
+    if !include && out.model.is_some() {
+        return Ok(json!({"revision":s.revision,"report":out.report,"plan":out.plan}));
+    }
     clip(s, out, None)
 }
 

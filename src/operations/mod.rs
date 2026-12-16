@@ -1,17 +1,51 @@
+mod catalog;
+mod components;
+mod construction;
+mod coordination;
+mod delivery;
+mod design;
+mod disassembly;
+pub use disassembly::run_cli as disassemble_cli;
+mod electrical;
+mod fabrication;
+mod feedback;
 mod files;
 mod history;
+mod intelligence;
+mod mechanical;
+mod modelling;
+mod part_library;
+mod physics;
 mod plans;
+mod print_design;
+mod production;
+mod profiles;
 mod render;
 mod reverse;
+mod spatial;
+mod structural;
+mod variants;
+mod vision;
+mod workflows;
+mod workspace;
+pub(crate) use catalog::is_read_only;
 pub use files::{
     atomic_write, batch, export, export_standard, output_directory, read_scene, save_preview,
     save_preview_with_options, write_new, MAX_SCENE_BYTES,
 };
 pub use render::Preview;
+pub use workflows::register_cli;
+pub(crate) use workspace::Journal;
 
 use crate::{model, protocol, session::Session};
 use serde::{de::DeserializeOwned, Serialize};
 use serde_json::{json, Map, Value};
+
+pub(crate) fn extra_descriptors() -> Vec<Value> {
+    let mut descriptors = catalog::descriptors();
+    descriptors.extend(workspace::descriptors());
+    descriptors
+}
 
 #[derive(Debug, Serialize)]
 pub struct Fault {
@@ -57,64 +91,27 @@ fn required<T: DeserializeOwned>(fields: &mut Map<String, Value>, key: &str) -> 
 }
 
 pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
-    let allowed: &[&str] = match op {
-        "schema" | "check_update" => &[],
-        "reverse" => &["glbBase64", "split", "toleranceMm", "ifRevision"],
-        "understand" => &["glbBase64", "animate", "ifRevision"],
-        "parametric" => &["plan", "groups", "overrides", "ifRevision"],
-        "animate" => &[
-            "plan",
-            "groups",
-            "overrides",
-            "repair",
-            "format",
-            "standard",
-            "ifRevision",
-        ],
-        "history" => &[
-            "action",
-            "dir",
-            "branch",
-            "from",
-            "to",
-            "at",
-            "select",
-            "patch",
-            "ifRevision",
-        ],
-        "load" => &["scene", "ifRevision"],
-        "put" => &["part", "ifRevision"],
-        "edit" => &["name", "changes", "ifRevision"],
-        "remove" => &["name", "ifRevision"],
-        "inspect" => &["name"],
-        "preview" => &[
-            "view",
-            "size",
-            "resolution",
-            "studio",
-            "samples",
-            "exposure",
-            "background",
-            "transparent",
-            "keepShadow",
-        ],
-        "batch" => &["dir", "formats", "ifRevision"],
-        "assembly" | "electronics" | "tolerance" | "wiring" => &["plan", "dir", "ifRevision"],
-        "print" => &["dir", "settings", "ifRevision"],
-        "export" => &["path", "format", "standard", "ifRevision"],
-        _ => {
-            return Err(Fault {
-                code: "unknown_operation".into(),
-                message: format!("unknown operation {op}"),
-                report: None,
-            })
-        }
-    };
+    let fields = validate(s, op, args)?;
+    if matches!(op, "load" | "put" | "edit" | "remove" | "transaction")
+        || (op == "history" && fields.get("action").is_some_and(|v| v == "checkout"))
+    {
+        return workspace::record(s, |s| dispatch(s, op, fields));
+    }
+    dispatch(s, op, fields)
+}
+
+fn validate(s: &Session, op: &str, args: Value) -> Result<Map<String, Value>, Fault> {
+    let descriptor = protocol::descriptor(op).ok_or_else(|| Fault {
+        code: "unknown_operation".into(),
+        message: format!("unknown operation {op}. Use discover_tools to find a tool."),
+        report: None,
+    })?;
+    let schema = &descriptor["inputSchema"];
     let Value::Object(mut fields) = args else {
         return Err("args must be an object".into());
     };
     for (field, value) in &fields {
-        if !allowed.contains(&field.as_str()) {
+        if schema["properties"].get(field).is_none() {
             return Err(format!("{op} does not accept {field:?}").into());
         }
         if value.is_null() {
@@ -134,7 +131,62 @@ pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
             });
         }
     }
+    for key in schema["required"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+    {
+        if !fields.contains_key(key) {
+            return Err(format!("missing argument {key:?} for {op}").into());
+        }
+    }
+    // Check primitive types before dispatch so malformed optional values
+    // cannot silently fall back to a default. Tool implementations validate
+    // nested structures, ranges, units and any cross-field constraints.
+    for (name, value) in &fields {
+        let property = &schema["properties"][name];
+        let Some(kind) = property["type"].as_str() else {
+            continue;
+        };
+        let valid = match kind {
+            "object" => value.is_object(),
+            "array" => value.is_array(),
+            "number" => value.is_number(),
+            "integer" => value.is_i64() || value.is_u64(),
+            "string" => value.is_string(),
+            "boolean" => value.is_boolean(),
+            _ => true,
+        };
+        if !valid {
+            return Err(format!("{op} argument {name:?} expects {kind}").into());
+        }
+    }
+    Ok(fields)
+}
+
+fn dispatch(s: &mut Session, op: &str, mut fields: Map<String, Value>) -> Result<Value, Fault> {
     Ok(match op {
+        "transaction" | "undo" | "redo" => workspace::run(s, op, fields)?,
+        "simulate_motion" => {
+            let include: bool = fields
+                .remove("includeModel")
+                .map(serde_json::from_value)
+                .transpose()?
+                .unwrap_or(false);
+            plans::simulate(s, fields, include)?
+        }
+        "validate_tolerances" => {
+            let mut result = crate::engineering::run(
+                s,
+                "tolerance",
+                required(&mut fields, "plan")?,
+                None,
+                false,
+            )?;
+            result["revision"] = json!(s.revision);
+            result
+        }
         "schema" => protocol::schema(),
         "check_update" => crate::updates::check(),
         "assembly" | "electronics" | "tolerance" | "wiring" => {
@@ -216,6 +268,17 @@ pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
                 _ => return Err("export requires exactly one of format or path".into()),
             }
         }
-        _ => unreachable!("operation already validated"),
+        _ => catalog::run(s, op, Value::Object(fields))?,
     })
+}
+
+/// All additional tools support the same optimistic revision guard.
+pub(crate) fn tool(
+    name: &str,
+    description: &str,
+    mut properties: Value,
+    required: &[&str],
+) -> Value {
+    properties["ifRevision"] = json!({"type":"integer","minimum":0});
+    protocol::tool(name, description, properties, required)
 }

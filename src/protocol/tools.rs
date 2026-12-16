@@ -1,4 +1,5 @@
 mod plans;
+use super::Mode;
 
 use serde_json::{json, Value};
 
@@ -6,7 +7,7 @@ pub fn schema() -> Value {
     serde_json::from_str(include_str!("scene.json")).expect("embedded Feta scene schema")
 }
 
-fn tool(name: &str, description: &str, properties: Value, required: &[&str]) -> Value {
+pub(crate) fn tool(name: &str, description: &str, properties: Value, required: &[&str]) -> Value {
     let mut input = json!({"type":"object","additionalProperties":false,"properties":properties});
     if !required.is_empty() {
         input["required"] = json!(required);
@@ -42,64 +43,56 @@ fn export_tool(revision: &Value) -> Value {
 /// Compact discovery keeps all argument names and uses a small schema for
 /// nested objects. The same operation validates calls in both modes.
 fn compact_input(tool: &mut Value) {
-    let input = tool["inputSchema"].as_object_mut().unwrap();
-    for key in ["oneOf", "if", "then"] {
-        input.remove(key);
-    }
-    for (name, field) in input["properties"].as_object_mut().unwrap() {
-        if field["type"] == "object"
-            && (field.get("properties").is_some() || field["additionalProperties"].is_object())
-        {
-            let mut hint = String::new();
-            if let Some(description) = field["description"].as_str() {
-                hint.push_str(description);
-                hint.push(' ');
-            }
-            let required: Vec<_> = field["required"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(Value::as_str)
-                .collect();
-            if !required.is_empty() {
-                hint.push_str(&format!("Requires {}. ", required.join(", ")));
-            }
-            if let Some(properties) = field["properties"].as_object() {
-                let optional: Vec<_> = properties
-                    .keys()
-                    .map(String::as_str)
-                    .filter(|key| !required.contains(key))
-                    .collect();
-                if !optional.is_empty() {
-                    hint.push_str(&format!(
-                        "Optional fields include {}. ",
-                        optional.join(", ")
-                    ));
-                }
-            }
-            if field["properties"]["version"]["const"] == 1 {
-                hint.push_str("Set version to 1. ");
-            }
-            if name == "overrides" {
-                hint.push_str("Values must be numbers.");
-            }
-            *field = json!({"type":"object","description":hint.trim_end()});
-        } else if field.get("enum").is_some() && field.get("type").is_none() {
-            field["type"] = json!("string");
+    // Compact clients can ask for the complete schema via tool_schema.
+    // Keep top-level argument types, including string alternatives for
+    // arguments that also accept a detailed object in the full schema.
+    if let Some(text) = tool["description"].as_str() {
+        if let Some((first, _)) = text.split_once(". ") {
+            tool["description"] = json!(format!("{first}."));
         }
+    }
+    let input = tool["inputSchema"].as_object_mut().unwrap();
+    input.retain(|name, _| {
+        matches!(
+            name.as_str(),
+            "type" | "properties" | "required" | "additionalProperties"
+        )
+    });
+    for field in input["properties"].as_object_mut().unwrap().values_mut() {
+        let kind = field["type"].as_str().unwrap_or("string");
+        let mut small = json!({"type":kind});
+        if let ("array", Some(t)) = (kind, field["items"]["type"].as_str()) {
+            small["items"] = json!({"type":t});
+        }
+        if kind == "string" && field["enum"].as_array().is_some_and(|v| v.len() <= 10) {
+            small["enum"] = field["enum"].clone();
+        }
+        *field = small;
     }
 }
 
-pub(super) fn descriptors(compact: bool, annotations: bool) -> Vec<Value> {
-    let mut tools = full_descriptors();
-    if compact {
-        let names: Vec<_> = tools.iter().map(|d| d["name"].clone()).collect();
+pub(super) fn descriptors(mode: Mode, annotations: bool) -> Vec<Value> {
+    let mut tools = if mode == Mode::Discover {
+        vec![
+            descriptor("discover_tools").unwrap().clone(),
+            descriptor("check_update").unwrap().clone(),
+            tool("call_tool",
+                "Run one Feta operation found with discover_tools. Check its schema and effects first. Can change the session, write files or invoke configured workers. Put ifRevision inside arguments.",
+                json!({"name":{"type":"string","minLength":1},"arguments":{"type":"object","additionalProperties":true}}),
+                &["name","arguments"]),
+        ]
+    } else {
+        catalogue().to_vec()
+    };
+    if mode != Mode::Full {
         tools.push(tool(
             "tool_schema",
-            "Get the full input JSON Schema for a named tool when the compact fields are insufficient.",
-            json!({"name":{"type":"string","enum":names}}),
+            "Get the full input JSON Schema for a named Feta operation, including examples when available.",
+            json!({"name":{"type":"string","minLength":1}}),
             &["name"],
         ));
+    }
+    if mode == Mode::Compact {
         for descriptor in &mut tools {
             compact_input(descriptor);
         }
@@ -108,10 +101,7 @@ pub(super) fn descriptors(compact: bool, annotations: bool) -> Vec<Value> {
         for descriptor in &mut tools {
             let external = match descriptor["name"].as_str() {
                 Some("check_update") => true,
-                Some(
-                    "schema" | "tool_schema" | "inspect" | "preview" | "reverse" | "understand"
-                    | "parametric" | "animate",
-                ) => false,
+                Some(name) if crate::operations::is_read_only(name) => false,
                 _ => continue,
             };
             descriptor["annotations"] = json!({"readOnlyHint":true,"openWorldHint":external});
@@ -125,11 +115,25 @@ pub(super) fn input_schema(args: &Value) -> Result<Value, String> {
         .as_str()
         .filter(|_| args.as_object().is_some_and(|args| args.len() == 1))
         .ok_or("tool_schema requires only a tool name")?;
-    full_descriptors()
-        .into_iter()
-        .find(|d| d["name"] == name)
-        .map(|mut d| d["inputSchema"].take())
+    descriptor(name)
+        .map(|d| d["inputSchema"].clone())
         .ok_or_else(|| format!("unknown tool {name:?}"))
+}
+
+pub(crate) fn catalogue() -> &'static [Value] {
+    static TOOLS: std::sync::LazyLock<Vec<Value>> = std::sync::LazyLock::new(full_descriptors);
+    &TOOLS
+}
+
+pub(crate) fn descriptor(name: &str) -> Option<&'static Value> {
+    static INDEX: std::sync::LazyLock<std::collections::HashMap<&str, &Value>> =
+        std::sync::LazyLock::new(|| {
+            catalogue()
+                .iter()
+                .map(|d| (d["name"].as_str().unwrap(), d))
+                .collect()
+        });
+    INDEX.get(name).copied()
 }
 
 fn full_descriptors() -> Vec<Value> {
@@ -138,7 +142,7 @@ fn full_descriptors() -> Vec<Value> {
     let part = &scene["properties"]["parts"]["items"];
     let revision =
         json!({"type":"integer","minimum":0,"description":"Require this current revision."});
-    vec![
+    let mut tools=vec![
         tool(
             "load",
             "Replace the whole session with an editable version 1 scene. Use metres and Y up. For one part use put.",
@@ -291,7 +295,27 @@ fn full_descriptors() -> Vec<Value> {
             json!({}),
             &[],
         ),
-    ]
+    ];
+    let mut simulation = plans::animate(&revision);
+    simulation["name"] = json!("simulate_motion");
+    simulation["description"]=json!("Simulate joints and motion checks on a session copy. Returns measurements and plan. Set includeModel for the passing animation.");
+    simulation["inputSchema"]["properties"]["includeModel"] =
+        json!({"type":"boolean","default":false});
+    tools.push(simulation);
+    let mut fits = tools
+        .iter()
+        .find(|d| d["name"] == "tolerance")
+        .unwrap()
+        .clone();
+    fits["name"] = json!("validate_tolerances");
+    fits["description"]=json!("Check worst-case fits and stacks in mm and return the tolerance report. Use tolerance for a compensated scene or files.");
+    fits["inputSchema"]["properties"]
+        .as_object_mut()
+        .unwrap()
+        .remove("dir");
+    tools.push(fits);
+    tools.extend(crate::operations::extra_descriptors());
+    tools
 }
 
 fn history_tool(revision: &Value) -> Value {

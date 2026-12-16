@@ -1,10 +1,8 @@
 mod agent;
 mod agent_config;
-mod cad;
 mod delivery_cli;
 mod engineering_cli;
 mod live;
-mod lod;
 mod mechanical_cli;
 mod motion_cli;
 mod native_cli;
@@ -12,13 +10,13 @@ mod photo_cli;
 mod printing_cli;
 mod reverse_cli;
 mod reverse_input;
-mod simplify;
 mod studio;
 mod team;
 mod versioning;
 use feta::{
+    cad, lod,
     operations::{self, Fault},
-    protocol,
+    protocol, simplify,
 };
 use serde_json::{json, Value};
 use std::{
@@ -27,7 +25,7 @@ use std::{
     path::Path,
 };
 
-const USAGE: &str = "feta assembly (mates and exploded views) | feta electronics (PCB design and KiCad) | feta tolerance (fits, stacks and compensation) | feta wiring (connectors, harness routing, pinouts and cut lists) | feta print (3D print, slice and G-code review help) | feta cad (precision STEP, IGES, booleans and import help) | feta reverse MODEL.glb|MODEL.obj|MODEL.stl|MODEL.3mf|MODEL.step|MODEL.iges [--split] [--tolerance-mm N] -o NEW_DIR | feta understand MODEL.glb|SOURCE.json [--split] [--analysis-only] -o NEW_DIR | feta motion (parameters, joints, tests and animation help) | feta history (model versioning help) | feta live PROJECT [--swarm [--movie NEW.mp4] | --json | pause | resume | cancel | redirect TEXT] | feta studio BRIEF -o NEW_DIR [--agent codex|claude | --agent-command PATH] [--model NAME] [--live [--swarm]] [--mode sketch|studio|professional|masterpiece] [--parallel 2..4] [--reference IMAGE]... [--style IMAGE] [--research | --blender PATH] | lod SCENE.json --triangles N --bytes N [--levels 1..4] [--bake-size N] [--audit PLAN.json] -o DIR | optimize MODEL.glb [--meshopt [--keep-positions NAME]...] -o NEW.glb | simplify SCENE.json --chord-mm NUMBER [--keep NAME]... -o NEW.json | audit MODEL.glb PLAN.json | render MODEL.glb -o DIR [--camera FILE] [--transparent | --background COLOR] | render MODEL.glb [--studio] [--transparent [--keep-shadow] | --background COLOR] [--photoreal | --gpu | --interactive] [--4k | --size WxH] [-o IMAGE.png] (render --help for options) | project SCENE.json PLAN.json -o RESULT.json | team BRIEF -o NEW_DIR [--agent codex|claude] [--model NAME] [-- WORKER ARG...] | assemble TEAM_DIR -o MODEL.ext | build SCENE.json [--standard] -o MODEL.ext (build --help for formats) | batch SCENE.json --formats glb,step,3mf -o NEW_DIR | draw SCENE.json [--view VIEW] [--section-mm N] -o NEW.svg|NEW.pdf|NEW.dxf | manufacture SCENE.json [--wall-mm N] [--overhang-deg N] [--repair NEW.json] | inspect SCENE.json | preview SCENE.json -o VIEW.png [--4k | --size PIXELS] [--transparent | --background COLOR] [--studio] | schema | serve | mcp [--compact] | mcp config CLIENT [--compact] | check-update | version";
+const USAGE: &str = "feta assembly (mates and exploded views) | feta disassemble SCENE.json [-o NEW_DIR] [--plan RULES.json] | feta electronics (PCB design and KiCad) | feta tolerance (fits, stacks and compensation) | feta wiring (connectors, harness routing, pinouts and cut lists) | feta print (3D print, slice and G-code review help) | feta cad (sketch constraints, feature history, precision STEP, IGES and import help) | feta engineer DESIGN.json PLAN.json -o NEW_DIR | feta reverse MODEL.glb|MODEL.obj|MODEL.stl|MODEL.3mf|MODEL.step|MODEL.iges [--split] [--tolerance-mm N] -o NEW_DIR | feta understand MODEL.glb|SOURCE.json [--split] [--analysis-only] -o NEW_DIR | feta motion (parameters, joints, tests and animation help) | feta history (model versioning help) | feta live PROJECT [--swarm [--movie NEW.mp4] | --json | pause | resume | cancel | redirect TEXT] | feta ideas BRIEF [-o NEW_DIR] [--count 2..4] [--agent codex|claude | --agent-command PATH] | feta studio BRIEF -o NEW_DIR [--agent codex|claude | --agent-command PATH] [--model NAME] [--live [--swarm]] [--mode sketch|studio|professional|masterpiece] [--parallel 2..4] [--reference IMAGE]... [--style IMAGE] [--research | --blender PATH] | lod SCENE.json --triangles N --bytes N [--levels 1..4] [--bake-size N] [--audit PLAN.json] -o DIR | optimize MODEL.glb [--meshopt [--keep-positions NAME]...] -o NEW.glb | simplify SCENE.json --chord-mm NUMBER [--keep NAME]... -o NEW.json | audit MODEL.glb PLAN.json | render MODEL.glb -o DIR [--camera FILE] [--transparent | --background COLOR] | render MODEL.glb [--studio] [--transparent [--keep-shadow] | --background COLOR] [--photoreal | --gpu | --interactive] [--4k | --size WxH] [-o IMAGE.png] (render --help for options) | project SCENE.json PLAN.json -o RESULT.json | team BRIEF -o NEW_DIR [--agent codex|claude] [--model NAME] [-- WORKER ARG...] | assemble TEAM_DIR -o MODEL.ext | build SCENE.json [--standard] -o MODEL.ext (build --help for formats) | batch SCENE.json --formats glb,step,3mf -o NEW_DIR | draw SCENE.json [--view VIEW] [--section-mm N] -o NEW.svg|NEW.pdf|NEW.dxf | manufacture SCENE.json [--wall-mm N] [--overhang-deg N] [--repair NEW.json] | inspect SCENE.json | preview SCENE.json -o VIEW.png [--4k | --size PIXELS] [--transparent | --background COLOR] [--studio] | schema | serve | mcp [--compact|--discover] | mcp config CLIENT [--compact|--discover] | check-update | version";
 
 const BUILD_HELP: &str = r#"feta build SCENE.json -o MODEL.ext
 feta build SCENE.json --standard -o MODEL.glb
@@ -48,7 +46,18 @@ The output extension selects the format.
 See cad --help for precision solids, draw --help for sections, batch --help for multiple files."#;
 
 fn run(args: &[String]) -> Result<(), Fault> {
+    if matches!(args.first().map(String::as_str), Some("mcp" | "serve")) {
+        operations::register_cli()?;
+    }
     let result: Value = match args {
+        [cmd, opts @ ..] if matches!(cmd.as_str(), "disassemble" | "explode") => {
+            operations::disassemble_cli(opts)?
+        }
+        [cmd, sub, opts @ ..]
+            if cmd == "assembly" && matches!(sub.as_str(), "disassemble" | "explode") =>
+        {
+            operations::disassemble_cli(opts)?
+        }
         [cmd, opts @ ..] if cmd == "wire" => engineering_cli::run("wiring", opts)?,
         [cmd, opts @ ..]
             if matches!(
@@ -60,6 +69,7 @@ fn run(args: &[String]) -> Result<(), Fault> {
         }
         [cmd, opts @ ..] if cmd == "print" => printing_cli::run(opts)?,
         [cmd, opts @ ..] if cmd == "cad" => cad::run(opts)?,
+        [cmd, opts @ ..] if cmd == "engineer" => cad::engineer_cli(opts)?,
         [cmd, flag] if cmd == "check-update" && flag == "--hook" => {
             let report = feta::updates::check();
             if report["status"] == "disabled" {
@@ -75,9 +85,12 @@ fn run(args: &[String]) -> Result<(), Fault> {
         }
         [cmd] if cmd == "check-update" => feta::updates::check(),
         [cmd, sub, args @ ..] if cmd == "mcp" && sub == "config" => agent_config::run(args)?,
+        [cmd, flag] if cmd == "mcp" && flag == "--discover" => {
+            return Ok(protocol::serve_discovery()?)
+        }
         [cmd, flag] if cmd == "mcp" && flag == "--compact" => return Ok(protocol::serve_compact()?),
         [cmd, flag] if cmd == "mcp" && matches!(flag.as_str(), "-h" | "--help") => {
-            json!({"usage":"feta mcp [--compact] | feta mcp config CLIENT [--compact]","help":"Use --compact for smaller tool schemas. Run feta mcp config for available clients. See docs/agent-interfaces.md."})
+            json!({"usage":"feta mcp [--compact|--discover] | feta mcp config CLIENT [--compact|--discover]","help":"Use --compact for smaller schemas or --discover for four entry points and on-demand schemas. Run feta mcp config for available clients. See docs/agent-interfaces.md."})
         }
         [cmd] if cmd == "serve" || cmd == "mcp" => return Ok(protocol::serve(cmd == "mcp")?),
         [cmd, options @ ..] if cmd == "draw" || cmd == "batch" => delivery_cli::run(cmd, options)?,
@@ -128,6 +141,9 @@ fn run(args: &[String]) -> Result<(), Fault> {
                 live::HELP
             )?;
             return Ok(());
+        }
+        [cmd, options @ ..] if matches!(cmd.as_str(), "ideas" | "/ideas" | "*/ideas") => {
+            studio::ideas::run(options)?
         }
         [cmd, options @ ..] if cmd == "studio" => live::start(options)?,
         [cmd, options @ ..] if cmd == "team" => team::cli(options)?,

@@ -1,17 +1,24 @@
-use super::tools;
+use super::{tools, Mode};
 use crate::{operations, session::Session};
 use serde_json::{json, Value};
 
 const LATEST: &str = "2025-11-25";
 const SUPPORTED: &[&str] = &[LATEST, "2025-06-18", "2025-03-26", "2024-11-05"];
 
-const INSTRUCTIONS: &str = "One editable scene per connection. Use metres and Y up for scene geometry. Engineering plans use mm. Start with put for one part or load for a whole scene. Inspect before editing and supply ifRevision to guard changes. Preview before export. Use export with format to receive a file, or path for a shared filesystem. GLB defaults to Packed. Save JSON for later editing. Set dir on engineering tools for files and a small summary. Otherwise load the returned scene to adopt the result.";
+const INSTRUCTIONS: &str = "One editable scene per connection. Find operations and input schemas with discover_tools. Pass explicit CAD designs in millimetres between calls. Use transaction for atomic scene edits and undo or redo for recent changes. Use metres and Y up for scene geometry. Engineering plans use mm. Start with put for one part or load for a whole scene. Inspect before editing and supply ifRevision to guard changes. Preview before export. Use export with format to receive a file, or path for a shared filesystem. GLB defaults to Packed. Save JSON for later editing. Set dir on engineering tools for files and a small summary. Otherwise load the returned scene to adopt the result.";
 
 #[derive(Default)]
 pub(super) struct Connection {
-    compact: bool,
+    mode: Mode,
     version: Option<&'static str>,
     initialized: bool,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Invocation {
+    name: String,
+    arguments: serde_json::Map<String, Value>,
 }
 
 struct RpcError(i32, String);
@@ -31,9 +38,9 @@ fn nonempty(value: &Value) -> Option<&str> {
 }
 
 impl Connection {
-    pub(super) fn new(compact: bool) -> Self {
+    pub(super) fn new(mode: Mode) -> Self {
         Self {
-            compact,
+            mode,
             ..Self::default()
         }
     }
@@ -145,7 +152,7 @@ impl Connection {
                     return Err(RpcError::invalid("Unknown pagination cursor"));
                 }
                 Ok(
-                    json!({"tools":tools::descriptors(self.compact, self.version != Some("2024-11-05"))}),
+                    json!({"tools":tools::descriptors(self.mode, self.version != Some("2024-11-05"))}),
                 )
             }
             "tools/call" => self.call(s, p),
@@ -173,7 +180,9 @@ impl Connection {
             .unwrap_or(LATEST);
         self.version = Some(version);
         let mut instructions = String::from(INSTRUCTIONS);
-        if self.compact {
+        if self.mode == Mode::Discover {
+            instructions.push_str(" In discovery mode start with discover_tools({summary:true}) or search with query, details and limit. Get tool_schema({name}), then use call_tool({name, arguments}) for operations. Check the operation and arguments before approving each call, including any file paths and worker requests.");
+        } else if self.mode == Mode::Compact {
             instructions
                 .push_str(" Use tool_schema with the operation name to get its full input schema.");
         }
@@ -195,14 +204,31 @@ impl Connection {
             .as_object_mut()
             .and_then(|p| p.remove("arguments"))
             .unwrap_or_else(|| json!({}));
-        let name = nonempty(&params["name"]);
-        if !args.is_object() || name.is_none() {
-            return Err(RpcError::invalid(
-                "Expected a tool name and an arguments object",
-            ));
-        }
-        let name = name.unwrap_or_default();
-        let result = if self.compact && name == "tool_schema" {
+        let requested = nonempty(&params["name"])
+            .filter(|_| args.is_object())
+            .ok_or_else(|| RpcError::invalid("Expected a tool name and an arguments object"))?;
+        // Resolve once. Only normal operations can be invoked through the
+        // wrapper, and their real names determine image and file handling.
+        let target;
+        let (name, args) = match (self.mode, requested) {
+            (Mode::Discover, "call_tool") => {
+                let call: Invocation = serde_json::from_value(args).map_err(|_| {
+                    RpcError::invalid("call_tool requires only name and an arguments object")
+                })?;
+                target = call.name;
+                (target.as_str(), Value::Object(call.arguments))
+            }
+            (Mode::Discover, "check_update" | "discover_tools" | "tool_schema") => {
+                (requested, args)
+            }
+            (Mode::Discover, _) => {
+                return Err(RpcError::invalid(
+                    "Use call_tool to run a discovered operation",
+                ))
+            }
+            _ => (requested, args),
+        };
+        let result = if self.mode != Mode::Full && requested == "tool_schema" {
             tools::input_schema(&args).map_err(operations::Fault::from)
         } else {
             operations::run(s, name, args)
@@ -211,7 +237,15 @@ impl Connection {
         // to legacy clients as JSON text without duplicating binary data.
         let structured = !matches!(self.version, Some("2024-11-05" | "2025-03-26"));
         let (data, failed) = match result {
-            Ok(mut result) if name == "preview" => {
+            Ok(mut result) if name == "transaction" && result.get("pngBase64").is_some() => {
+                let data = result.as_object_mut().unwrap().remove("pngBase64").unwrap();
+                let mut reply = json!({"isError":false,"content":[{"type":"text","text":result.to_string()},{"type":"image","mimeType":"image/png","data":data}]});
+                if structured {
+                    reply["structuredContent"] = result;
+                }
+                return Ok(reply);
+            }
+            Ok(mut result) if matches!(name, "preview" | "render") => {
                 let png = result
                     .get_mut("pngBase64")
                     .map(Value::take)
@@ -219,8 +253,9 @@ impl Connection {
                 return Ok(json!({"content":[{"type":"image","mimeType":"image/png","data":png}]}));
             }
             Ok(mut metadata)
-                if matches!(name, "export" | "animate" | "understand")
-                    && metadata.get("dataBase64").is_some() =>
+                if metadata.get("dataBase64").is_some()
+                    && metadata.get("mimeType").is_some()
+                    && metadata.get("filename").is_some() =>
             {
                 let blob = metadata
                     .as_object_mut()

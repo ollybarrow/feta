@@ -9,8 +9,9 @@ mod rings;
 mod search;
 mod stations;
 
+use crate::model::{Mesh, Scene, Shape};
+pub(crate) use cli::from_session;
 pub use cli::run;
-use feta::model::{Mesh, Scene, Shape};
 
 fn count(m: &Mesh) -> usize {
     m.indices.len() / 3
@@ -48,7 +49,7 @@ fn bake_selected(high: &[&Mesh], low: &mut [Mesh], resolution: usize) -> Vec<Str
     baked
 }
 
-fn axial(l: &feta::model::Lathe) -> f64 {
+fn axial(l: &crate::model::Lathe) -> f64 {
     let x = l.profile.iter().map(|p| p[0]);
     let r = l.profile.iter().map(|p| p[1]).fold(0., f64::max);
     (x.clone().fold(f64::MIN, f64::max) - x.fold(f64::MAX, f64::min)) / r
@@ -124,7 +125,7 @@ fn generate(scene: &Scene, high: &[&Mesh], tol: f32, ratio: f32, err: f32) -> Ve
     }
     for mesh in &mut low {
         if !mesh.tangents.is_empty() {
-            mesh.tangents = feta::model::tangents(mesh);
+            mesh.tangents = crate::model::tangents(mesh);
         }
     }
     low

@@ -195,3 +195,14 @@ pub(crate) fn pack_glb(
     let (bytes, _, after) = optimize(&input, true, keep, true)?;
     Ok((bytes, after.triangles, after.vertices))
 }
+
+pub(crate) fn from_bytes(raw: Vec<u8>, packed: bool, names: &[String]) -> Result<Vec<u8>, Fault> {
+    if !packed && !names.is_empty() {
+        return Err("keepPositions requires meshopt".into());
+    }
+    let keep = names.iter().map(String::as_str).collect();
+    let input = Document::from_bytes(raw)?;
+    let (bytes, _, _) = optimize(&input, packed, &keep, false)?;
+    crate::inspect::bounds_from_bytes(bytes.clone())?;
+    Ok(bytes)
+}

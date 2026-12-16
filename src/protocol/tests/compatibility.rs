@@ -124,7 +124,7 @@ fn only_march_2025_accepts_batches_after_initialization() {
 
 #[test]
 fn compact_discovery_preserves_tool_arguments_and_validation() {
-    let mut connection = mcp::Connection::new(true);
+    let mut connection = mcp::Connection::new(Mode::Compact);
     let mut session = Session::default();
     let mut send = |msg| connection.handle(&mut session, Ok(msg));
     let init = send(hello()).unwrap();

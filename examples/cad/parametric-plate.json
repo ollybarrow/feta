@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "name": "Mounting plate",
+  "units": "mm",
+  "parameters": {
+    "width": 96,
+    "depth": 60,
+    "thickness": 8,
+    "corner_radius": 8,
+    "edge_offset": 10,
+    "mount_diameter": 6.6,
+    "boss_diameter": 34,
+    "boss_height": 10,
+    "boss_offset": 0,
+    "bore": 14,
+    "mount_x": {"$sub":[{"$div":["$width",2]},"$edge_offset"]},
+    "mount_z": {"$sub":[{"$div":["$depth",2]},"$edge_offset"]},
+    "midplane": {"$div":["$thickness",2]},
+    "boss_radius": {"$div":["$boss_diameter",2]}
+  },
+  "constraints": [
+    {"label":"Bore fits inside boss","left":"$bore","op":"<","right":"$boss_diameter"},
+    {"label":"Mounts clear outside edges","left":"$mount_diameter","op":"<","right":{"$mul":[2,"$edge_offset"]}},
+    {"label":"Boss fits across plate","left":{"$add":[{"$abs":["$boss_offset"]},"$boss_radius"]},"op":"<","right":{"$div":["$width",2]}}
+  ],
+  "features": [
+    {
+      "id": "outline",
+      "op": "sketch",
+      "plane": "xz",
+      "profile": {"type":"rectangle","size_mm":["$width","$depth"],"center_mm":[0,0]}
+    },
+    {"id":"pad","op":"extrude","sketch":"outline","distance_mm":"$thickness"},
+    {"id":"rounds","op":"fillet","target":"pad","axis":"y","radius_mm":"$corner_radius"},
+    {
+      "id": "boss",
+      "op": "cylinder",
+      "origin_mm": ["$boss_offset","$midplane",0],
+      "axis": "y",
+      "radius_mm": "$boss_radius",
+      "height_mm": {"$add":["$midplane","$boss_height"]}
+    },
+    {"id":"join","op":"union","target":"rounds","tool":"boss"},
+    {"id":"center_bore","op":"hole","target":"join","axis":"y","center_mm":["$boss_offset",0,0],"diameter_mm":"$bore"},
+    {"id":"mount_1","op":"hole","target":"center_bore","axis":"y","center_mm":["$mount_x",0,"$mount_z"],"diameter_mm":"$mount_diameter"},
+    {"id":"mount_2","op":"hole","target":"mount_1","axis":"y","center_mm":[{"$neg":["$mount_x"]},0,"$mount_z"],"diameter_mm":"$mount_diameter"},
+    {"id":"mount_3","op":"hole","target":"mount_2","axis":"y","center_mm":[{"$neg":["$mount_x"]},0,{"$neg":["$mount_z"]}],"diameter_mm":"$mount_diameter"},
+    {"id":"mount_4","op":"hole","target":"mount_3","axis":"y","center_mm":["$mount_x",0,{"$neg":["$mount_z"]}],"diameter_mm":"$mount_diameter"}
+  ],
+  "outputs": ["mount_4"]
+}

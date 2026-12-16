@@ -5,6 +5,7 @@ mod worker;
 
 use crate::agent::{Agent, Provider};
 pub use assembly::assemble;
+pub(crate) use assembly::source_bytes;
 use assembly::Assembly;
 use feta::operations::Fault;
 use modeler::JobStatus;

@@ -61,6 +61,8 @@ Translations preserve native shape definitions. Rotated lathes, section lofts, i
 
 ### Exploded views and verification
 
+For an automatic sequence use [intelligent disassembly](disassembly.md) on the solved scene. It finds straight extraction paths and exports an interactive viewer, an animated GLB and a separated scene. Use manual offsets below for an authored illustration.
+
 An optional top-level `"explode_mm": {"slider": [0, 44, 0]}` moves the assembled slider up 44 mm in a separate view. Give one world-space translation per moving body. Children receive only their own listed translations. At least one nonzero translation enables the view.
 
 The report maps each input mate to its solved step and measured `residual_mm`. Each step lists parts, references, one-based mate numbers and the transformation from the original scene. The three `axes` vectors are the columns of the rotation matrix. Apply the rotation to a point in millimetres, then add `offset_mm`.

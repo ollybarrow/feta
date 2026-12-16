@@ -1,6 +1,6 @@
 //! Adapt the source construction curves before spending triangles on a mesh.
+use crate::model::{self, Mesh, Part, Shape};
 use crate::simplify::curves::samples;
-use feta::model::{self, Mesh, Part, Shape};
 use std::f64::consts::PI;
 
 // Subdivide until the sagitta fits. Sample the cardinal points on larger arcs.

@@ -28,6 +28,7 @@ struct Entry {
 pub struct Session {
     name: String,
     pub revision: u64,
+    pub(crate) journal: crate::operations::Journal,
     entries: Vec<Entry>,
     indices: HashMap<String, usize>,
     vertices: usize,
@@ -39,6 +40,7 @@ impl Default for Session {
         Self {
             name: "Untitled".into(),
             revision: 0,
+            journal: Default::default(),
             entries: Vec::new(),
             indices: HashMap::new(),
             vertices: 0,
@@ -150,6 +152,10 @@ impl Session {
         let mut result = self.summary();
         result["meshes"] = json!(self.entries.iter().map(|e| &e.stats).collect::<Vec<_>>());
         Ok(result)
+    }
+
+    pub(crate) fn part(&self, name: &str) -> Option<&Part> {
+        self.indices.get(name).map(|&i| &self.entries[i].source)
     }
 
     pub fn meshes(&self) -> Vec<&Mesh> {

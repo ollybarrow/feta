@@ -1,6 +1,6 @@
 //! Search from the master every time. Byte cost includes JSON, PNGs and padding.
 use super::{bake_selected, generate};
-use feta::{
+use crate::{
     audit::{Plan, Report},
     glb, inspect,
     model::{Mesh, Scene},

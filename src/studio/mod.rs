@@ -8,6 +8,7 @@ mod checkpoints;
 pub(crate) mod control;
 mod design;
 mod focal;
+pub(crate) mod ideas;
 mod options;
 mod parallel;
 mod prompts;

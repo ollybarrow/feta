@@ -4,7 +4,7 @@ use super::{
     quadric::{cross, dot, sub, Point},
     Edge, Fan,
 };
-use feta::model::Mesh;
+use crate::model::Mesh;
 use std::collections::HashMap;
 
 // A paired seam can contract only if both sides follow the same edge.

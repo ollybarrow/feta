@@ -4,7 +4,7 @@ mod indexed;
 #[cfg(test)]
 mod tests;
 
-use feta::{
+use crate::{
     model::{self, Mesh, Scene},
     operations::{self, Fault},
     session::Session,
@@ -54,19 +54,24 @@ impl<'a> Options<'a> {
     }
 }
 
-fn reduce(scene: &mut Scene, before: &[&Mesh], opts: &Options) -> Result<usize, Fault> {
-    for name in &opts.keep {
+fn reduce(
+    scene: &mut Scene,
+    before: &[&Mesh],
+    chord_mm: f64,
+    keep: &HashSet<&str>,
+) -> Result<usize, Fault> {
+    for name in keep {
         if !scene.parts.iter().any(|p| p.name == *name) {
             return Err(format!("unknown part to keep: {name:?}").into());
         }
     }
     let mut changed = 0;
     for (part, original) in scene.parts.iter_mut().zip(before) {
-        if opts.keep.contains(part.name.as_str()) {
+        if keep.contains(part.name.as_str()) {
             continue;
         }
         let mut next = part.clone();
-        curves::reduce(&mut next.shape, opts.chord_mm / 1000.);
+        curves::reduce(&mut next.shape, chord_mm / 1000.);
         // A coarser path can fail cap triangulation or fold back on itself.
         // Validate before replacing even a single original part.
         if next.shape != part.shape
@@ -85,21 +90,51 @@ fn reduce(scene: &mut Scene, before: &[&Mesh], opts: &Options) -> Result<usize, 
 pub fn run(args: &[String]) -> Result<Value, Fault> {
     let opts = Options::parse(args)?;
     let input = operations::read_scene(opts.input)?;
+    let (bytes, mut report) = simplify(&input, opts.chord_mm, &opts.keep)?;
+    report["path"] = json!(opts.output);
+    operations::write_new(opts.output, &bytes, |_| Ok(()))?;
+    Ok(report)
+}
+
+pub(crate) fn from_session(
+    input: &Session,
+    chord_mm: f64,
+    keep: &[String],
+) -> Result<Value, Fault> {
+    if chord_mm <= 0. || !chord_mm.is_finite() || chord_mm / 1000. == 0. {
+        return Err("expected positive chordMm".into());
+    }
+    let names: HashSet<_> = keep.iter().map(String::as_str).collect();
+    if names.len() != keep.len() {
+        return Err("keep names must be distinct".into());
+    }
+    let (bytes, mut report) = simplify(input, chord_mm, &names)?;
+    report["scene"] = serde_json::from_slice(&bytes)?;
+    Ok(report)
+}
+
+fn simplify(
+    input: &Session,
+    chord_mm: f64,
+    keep: &HashSet<&str>,
+) -> Result<(Vec<u8>, Value), Fault> {
     let mut scene = input.scene();
-    let changed = reduce(&mut scene, &input.meshes(), &opts)?;
+    let changed = reduce(&mut scene, &input.meshes(), chord_mm, keep)?;
     let bytes = serde_json::to_vec(&scene)?;
     if bytes.len() as u64 > operations::MAX_SCENE_BYTES {
         return Err("simplified JSON exceeds 8 MiB".into());
     }
     let mut output = Session::default();
     output.load(scene)?;
-    feta::glb::standard(&output.meshes())?;
-    operations::write_new(opts.output, &bytes, |_| Ok(()))?;
+    crate::glb::standard(&output.meshes())?;
     let info = output.summary();
-    Ok(json!({
-        "path":opts.output, "chord_mm":opts.chord_mm,
-        "parts":info["parts"], "changed_parts":changed,
-        "triangles_before":input.summary()["triangles"], "triangles_after":info["triangles"],
-        "vertices_before":input.summary()["vertices"], "vertices_after":info["vertices"]
-    }))
+    Ok((
+        bytes,
+        json!({
+            "chord_mm":chord_mm,
+            "parts":info["parts"], "changed_parts":changed,
+            "triangles_before":input.summary()["triangles"], "triangles_after":info["triangles"],
+            "vertices_before":input.summary()["vertices"], "vertices_after":info["vertices"]
+        }),
+    ))
 }

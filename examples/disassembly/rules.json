@@ -1,0 +1,14 @@
+{
+  "anchor": "base",
+  "preferredDirection": "+y",
+  "gapMm": 12,
+  "before": [
+    ["screw-1", "lid"],
+    ["screw-2", "lid"],
+    ["screw-3", "lid"],
+    ["lid", "trim-band"],
+    ["lid", "suspension"],
+    ["suspension", "dust-cap"],
+    ["dust-cap", "diaphragm"]
+  ]
+}

@@ -31,7 +31,7 @@ fn signed_normals_use_the_exported_tangent_basis() {
             assert!((rgb[1] as f32 - (1. + sign * 0.6) * 127.5).abs() <= 1.);
             assert_eq!(rgb[2], 230);
         }
-        feta::glb::encode(&[&low]).unwrap();
+        crate::glb::encode(&[&low]).unwrap();
         let old = low.surface.clone();
         assert!(!transfer(&high, &mut low, 8));
         assert_eq!(old, low.surface);

@@ -1,6 +1,6 @@
 //! Small raised rectangular patches with a folded skirt on each side.
 //! All decisions are local distances and survive radial instancing.
-use feta::model::Mesh;
+use crate::model::Mesh;
 type P = [f32; 3];
 fn sub(a: P, b: P) -> P {
     std::array::from_fn(|i| a[i] - b[i])

@@ -4,7 +4,7 @@ mod quadric;
 mod tests;
 mod topology;
 
-use feta::model::Mesh;
+use crate::model::Mesh;
 use quadric::{cost, dot, sub, Point, Quadric};
 
 #[derive(Clone, Copy)]

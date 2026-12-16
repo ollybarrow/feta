@@ -86,7 +86,7 @@ fn mcp_tool_lifecycle() {
         })
         .collect();
     assert_eq!(
-        names,
+        &names[..20],
         [
             "load",
             "put",

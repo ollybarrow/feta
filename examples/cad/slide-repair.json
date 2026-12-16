@@ -1,0 +1,30 @@
+{
+  "max_attempts": 6,
+  "variables": {
+    "stop_x": {"min":45,"max":53,"step":2}
+  },
+  "checks": [
+    {"label":"Keep the carriage length","part":"carriage","metric":"span_x_mm","min":29.99,"max":30.01}
+  ],
+  "motion": {
+    "name": "Slide out and return",
+    "duration": 2,
+    "fps": 12,
+    "joints": [
+      {
+        "id": "feed",
+        "kind": "slider",
+        "parts": ["carriage"],
+        "axis": [1,0,0],
+        "ease": "smooth",
+        "keys": [[0,0],[1,0.056],[2,0]],
+        "limits": [0,0.056]
+      }
+    ],
+    "checks": [
+      {"kind":"clearance","a":["carriage"],"b":["stop"],"min":0.002,"probe":0.01},
+      {"kind":"travel","joint":"feed","min":0.056,"max":0.056},
+      {"kind":"loop","max":0.000001}
+    ]
+  }
+}

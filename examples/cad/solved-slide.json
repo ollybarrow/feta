@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "name": "Adjustable linear slide",
+  "units": "mm",
+  "parameters": {
+    "carriage_length": 30,
+    "carriage_depth": 24,
+    "bore": 8,
+    "guide_offset": {"$add":[{"$div":["$carriage_depth",2]},2.5]},
+    "stop_x": 45
+  },
+  "constraints": [
+    {"label":"Bore fits inside carriage","left":"$bore","op":"<","right":{"$min":["$carriage_length","$carriage_depth"]}},
+    {"label":"Guides stay on the base","left":"$guide_offset","op":"<=","right":17},
+    {"label":"Stop fits between guides","left":"$guide_offset","op":">","right":12}
+  ],
+  "features": [
+    {
+      "id": "footprint",
+      "op": "sketch",
+      "plane": "xz",
+      "profile": {"type":"rectangle","size_mm":[120,38]},
+      "holes": [
+        {"type":"circle","center_mm":[-55,-14],"radius_mm":2.1},
+        {"type":"circle","center_mm":[-55,14],"radius_mm":2.1},
+        {"type":"circle","center_mm":[55,-14],"radius_mm":2.1},
+        {"type":"circle","center_mm":[55,14],"radius_mm":2.1}
+      ]
+    },
+    {"id":"plate","op":"extrude","sketch":"footprint","distance_mm":5},
+    {"id":"base","op":"fillet","target":"plate","axis":"y","radius_mm":4},
+    {"id":"guide_left","op":"box","center_mm":[0,7,{"$neg":["$guide_offset"]}],"size_mm":[104,4,4]},
+    {"id":"guide_right","op":"box","center_mm":[0,7,"$guide_offset"],"size_mm":[104,4,4]},
+    {
+      "id": "outline",
+      "op": "sketch",
+      "plane": "xz",
+      "origin_mm": [-30,5,0],
+      "points_mm": {
+        "A": [-14,-10],
+        "B": [13,-11],
+        "C": [16,10],
+        "D": [-15,13],
+        "M": [1,-1]
+      },
+      "constraints": [
+        {"label":"Bore axis","type":"fix","points":["M"],"at_mm":[0,0]},
+        {"label":"Centre bore","type":"midpoint","points":["M","A","C"]},
+        {"type":"horizontal","points":["A","B"]},
+        {"type":"vertical","points":["B","C"]},
+        {"type":"horizontal","points":["C","D"]},
+        {"type":"vertical","points":["D","A"]},
+        {"label":"Carriage length","type":"delta_u","points":["A","B"],"value_mm":"$carriage_length"},
+        {"label":"Carriage depth","type":"delta_v","points":["B","C"],"value_mm":"$carriage_depth"}
+      ],
+      "require_fully_constrained": true,
+      "profile": {"type":"polygon","points":["A","B","C","D"]},
+      "holes": [{"type":"circle","center":"M","radius_mm":{"$div":["$bore",2]}}]
+    },
+    {"id":"block","op":"extrude","sketch":"outline","distance_mm":10},
+    {"id":"carriage","op":"chamfer","target":"block","axis":"y","distance_mm":2},
+    {"id":"stop","op":"box","center_mm":["$stop_x",10,0],"size_mm":[6,10,20]}
+  ],
+  "outputs": ["base","guide_left","guide_right","carriage","stop"]
+}

@@ -8,28 +8,46 @@ use std::io::{self, BufRead, Read, Write};
 
 pub use json::parse as parse_unique;
 pub use tools::schema;
+pub(crate) use tools::{catalogue, descriptor, tool};
 pub const MAX_INPUT: usize = 8 << 20;
 
 pub fn serve(mcp: bool) -> Result<(), String> {
     serve_io(mcp, io::stdin().lock(), io::stdout().lock())
 }
 
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum Mode {
+    #[default]
+    Full,
+    Compact,
+    Discover,
+}
+
+pub fn serve_discovery() -> Result<(), String> {
+    serve_mode(
+        true,
+        Mode::Discover,
+        io::stdin().lock(),
+        io::stdout().lock(),
+    )
+}
+
 pub fn serve_compact() -> Result<(), String> {
-    serve_mode(true, true, io::stdin().lock(), io::stdout().lock())
+    serve_mode(true, Mode::Compact, io::stdin().lock(), io::stdout().lock())
 }
 
 fn serve_io(mcp: bool, input: impl BufRead, output: impl Write) -> Result<(), String> {
-    serve_mode(mcp, false, input, output)
+    serve_mode(mcp, Mode::Full, input, output)
 }
 
 fn serve_mode(
     mcp: bool,
-    compact: bool,
+    mode: Mode,
     mut input: impl BufRead,
     mut output: impl Write,
 ) -> Result<(), String> {
     let mut session = Session::default();
-    let mut rpc = mcp::Connection::new(compact);
+    let mut rpc = mcp::Connection::new(mode);
     let mut line = Vec::with_capacity(4096);
     loop {
         line.clear();

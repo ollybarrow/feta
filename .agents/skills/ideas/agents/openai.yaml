@@ -1,0 +1,4 @@
+interface:
+  display_name: "Feta Ideas"
+  short_description: "Compare rough 3D prototypes from parallel agents"
+  default_prompt: "Use $ideas to explore three editable 3D prototypes for my brief."

@@ -14,7 +14,7 @@ For the [optional CAD kernel](docs/cad.md), use a Python environment with `cadqu
 ```sh
 export FETA_CAD_PYTHON="$HOME/.local/share/feta/cad/bin/python"
 "$FETA_CAD_PYTHON" -IB -m unittest discover -s tests -p 'cad_*.py'
-cargo test --release --locked --test delivery -- --ignored
+cargo test --release --locked --test delivery --test cad_history --test cad_loft --test cad_tools --test engineer -- --ignored
 ```
 
 The [printing workflow](docs/printing.md) has an optional integration test. With a local PrusaSlicer installation, run `cargo test --release --locked --test printing -- --ignored` to generate and inspect both G-code and SL1 output in a temporary directory.
@@ -33,7 +33,7 @@ The [printing workflow](docs/printing.md) has an optional integration test. With
 | Engineering | [Assembly mates](src/assembly/), [PCB checks and KiCad](src/electronics/), [tolerances](src/tolerance/), [shared output](src/engineering.rs) and [workflow tests](tests/engineering.rs) |
 | Wiring | [Connector geometry, routing, connectivity and diagrams](src/wiring/), [CLI](src/engineering_cli.rs) and [integration tests](tests/wiring.rs) |
 | 3D printing | [Print preparation, viewers, slicer and 3MF input](src/printing/), [CLI](src/printing_cli.rs) and [end-to-end tests](tests/printing.rs) |
-| CAD, drawings and manufacturing | [CAD bridge](src/cad/), [exchange formats](src/exchange/), [drawings](src/drawing/) and [manufacturing checks](src/manufacture/) |
+| CAD, drawings and manufacturing | [feature history](src/cad/history.rs), [CAD bridge](src/cad/), [exchange formats](src/exchange/), [drawings](src/drawing/) and [manufacturing checks](src/manufacture/) |
 | GLB encoding and optimization | [glb](src/glb/), [optimize](src/optimize/), [simplify](src/simplify/) and [lod](src/lod/) |
 
 ## Verify a change

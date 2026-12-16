@@ -4,8 +4,8 @@ mod raster;
 #[cfg(test)]
 mod tests;
 
+use crate::model::{tangents, Mesh};
 use base64::{engine::general_purpose::STANDARD, Engine};
-use feta::model::{tangents, Mesh};
 use raster::Hit;
 
 type V = [f32; 3];

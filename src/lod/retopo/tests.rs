@@ -46,7 +46,7 @@ fn disconnected_grids_keep_both_islands_and_original_attributes() {
 
 #[test]
 fn shared_cap_seams_remain_closed_and_extrema_survive() {
-    let part: feta::model::Part = serde_json::from_value(serde_json::json!({
+    let part: crate::model::Part = serde_json::from_value(serde_json::json!({
         "name":"tube",
         "shape":{"type":"loft","segments":40,"rings":[
             {"center":[0.,0.,0.],"radius":[0.023,0.023]},
@@ -54,7 +54,7 @@ fn shared_cap_seams_remain_closed_and_extrema_survive() {
         ]}
     }))
     .unwrap();
-    let mut mesh = feta::model::generate(&part).unwrap();
+    let mut mesh = crate::model::generate(&part).unwrap();
     let old = mesh.clone();
     reduce(&mut mesh, 24, 0.002);
     assert!(mesh.indices.len() < old.indices.len());

@@ -121,6 +121,41 @@ impl Solid {
     }
 }
 
+/// Extrude a rectangular mechanical panel with rectangular and round
+/// openings. Callers check that cutouts are internal and disjoint in XZ.
+pub(crate) fn drilled_panel(
+    name: &str,
+    size: [f64; 2],
+    height: [f64; 2],
+    cutouts: &[(P, P, bool)],
+    color: &str,
+    metal: bool,
+) -> Result<Part, String> {
+    let mut solid = Solid::default();
+    let holes = cutouts
+        .iter()
+        .map(|&(at, dimensions, round)| {
+            if !round {
+                return outline(at, dimensions, "rect");
+            }
+            // Resolve large bores more finely than PCB vias to reduce bias
+            // in minimum clearance and net volume measurements.
+            let radius = dimensions[0] * 0.5;
+            let sides = ((radius.sqrt() * 48.).ceil() as usize)
+                .clamp(64, 512)
+                .next_multiple_of(4);
+            (0..sides)
+                .map(|i| {
+                    let (s, c) = ((i as f64 + 0.5) * TAU / sides as f64).sin_cos();
+                    [at[0] + radius * c, at[1] + radius * s]
+                })
+                .collect()
+        })
+        .collect();
+    solid.extrude(outline([0.; 2], size, "rect"), holes, height[0], height[1])?;
+    Ok(solid.part(name.to_owned(), color, metal))
+}
+
 fn transform(c: &Component, shape: Vec<P>) -> Vec<P> {
     shape.into_iter().map(|p| c.point(p)).collect()
 }

@@ -12,7 +12,7 @@ pub use gpu::live::{LiveMesh, LivePart, LiveProjection, LiveTarget, Orbit};
 pub mod photo;
 pub(crate) use colliders::colliders;
 mod geometry;
-mod image;
+pub(crate) mod image;
 pub mod import;
 mod material;
 mod math;
@@ -234,3 +234,7 @@ pub fn render_with_background(
 
 #[cfg(test)]
 mod tests;
+
+pub(crate) fn bounds_from_bytes(data: Vec<u8>) -> Result<Vec<PartBounds>, String> {
+    bounds::measure(&World::from_doc(access::Document::from_bytes(data)?)?)
+}

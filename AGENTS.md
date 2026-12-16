@@ -4,6 +4,10 @@
 
 Check for a newer Feta version on GitHub once at the start of each new conversation in this project. Use the session hook result or a fresh MCP initialization result if supplied. Otherwise call the MCP `check_update` tool or run `feta check-update`. From any directory in a Git checkout, run `sh "$(git rev-parse --show-toplevel)/scripts/chat-start.sh"` if the CLI is missing. If an update is available, mention the version and link. A different commit alone does not establish that an upgrade is available. Continue offline on failure. Respect `FETA_UPDATE_CHECK=0` and skip this check for Feta worker subprocesses. Never pull or install an update without a user request.
 
+## Explore rough prototypes
+
+For `*/ideas`, `/ideas` or `$ideas`, follow the [Ideas skill](.agents/skills/ideas/SKILL.md). Give parallel agents the same brief and a distinct design direction each. Default to three whole-object drafts. Build the replies with `feta ideas "BRIEF" --collect DIR` or let `feta ideas "BRIEF"` launch the workers when the host lacks subagents. Show the comparison gallery and keep the editable scene for each design.
+
 ## Model workflow
 
 Start with the [first-model walkthrough](docs/first-model.md). Use the user's brief to author an original scene. Use meters, Y up and a stable name for each part.
@@ -25,6 +29,10 @@ For [automatic delivery budgets](docs/exports.md#export-automatically-against-tw
 
 For a [smaller model](docs/exports.md#make-a-smaller-glb) with manual control, use `feta simplify` on a copy of the editable scene for fewer triangles and `feta optimize` on a Standard GLB for cleanup. Add `--meshopt` to pack a second copy for compatible viewers. Report both triangle counts and byte sizes. Audit and inspect the delivery files, including any close-ups and part contacts.
 
+## Find and verify agent tools
+
+Use the [agent toolkit](docs/agent-toolkit.md) through MCP or JSON Lines. Call `discover_tools` with `{"summary":true}` for groups, or search with `query`, `details` and `limit`. Use `name` to get a full schema and any examples. On `feta mcp --discover`, invoke a discovered operation with `call_tool` and its `name` and `arguments`. Check the inner operation and side effects before approval. Inspect the current revision before changes. Use `transaction` for related edits and `ifRevision` to guard them. Preserve editable CAD designs separately. Check the returned measurements and solver assumptions before reporting success. Store reusable solutions only when requested.
+
 ## Set materials and lighting
 
 For the motorcycle in the opening README animation, follow the [Swarm Replay guide](benchmarks/meridian-650/swarm/). The 507-part touring bike is in `benchmarks/meridian-650/swarm/source/scene.json`. Use the accompanying measurement plan for its 24 checks. Describe the animated cursors as a replay of component ownership.
@@ -33,6 +41,16 @@ For the 4K scrambler, follow the [Heritage replay](benchmarks/meridian-650/herit
 
 Use [named materials and detail strengths](docs/materials.md) for repeatable finishes. Keep the editable recipe. Check the Packed GLB with `feta render model.glb --studio -o test.png` or send `preview` with `{"studio":true}` in MCP. For a final image use [studio rendering](docs/rendering.md) with `--photoreal --4k`. Use an explicit camera and preserve the HDR file when lighting must be reproducible. Keep inspection views for measurements and silhouette comparisons.
 
+## Design a parametric solid
+
+For dimension-driven sketches and editable CAD features, follow [parametric CAD](docs/parametric-cad.md). The design file uses millimetres. Check its dependencies with `feta cad history DESIGN.json` and use `feta cad rebuild DESIGN.json -o NEW_DIR` with Open CASCADE. Inspect the generated preview, bounds and volume. Keep `design.json` for edits, `model.step` for precision exchange and `scene.json` for Feta's metre-based tools.
+
+Use `feta cad solve DESIGN.json` for [geometric constraints](docs/parametric-cad.md#solve-a-sketch). Check free dimensions and conflicting rules. For bounded repairs, use the [engineering loop](docs/engineering-loop.md) with `feta engineer DESIGN.json PLAN.json -o NEW_DIR`. Limit changes to permitted inputs, keep acceptance tests fixed and inspect `report.json` before reporting success. Describe the sampling limits of motion and manufacturing checks.
+
+## Run an engineering study
+
+Use the [design tools](docs/design-tools.md) to select a panel kit or compare independently rebuilt scenes. Supply numeric acceptance criteria and explicit bounds. Recheck the chosen scene with the right [load model](docs/physics-tools.md) and [visibility checks](docs/vision-tools.md). Separate intentional assembly contacts from issues on a packed print bed. Check [part sources](docs/part-library.md) before using footprint dimensions as body limits. Include [manufacturing evidence](docs/production-tools.md) and label assumptions, unmeasured properties and any remaining work. Only record [prototype feedback](docs/feedback-tools.md) from real observations with the matching design and process context. [Specialist reviews and benchmarks](docs/coordination-tools.md) run locally unless a worker is explicitly requested.
+
 ## Recover a supplied mesh
 
 When the brief calls for editing a static GLB, OBJ or STL, use [reverse engineering](docs/reverse.md). Run `feta reverse INPUT -o NEW_DIR`. Inspect `report.json` to distinguish native fits from retained meshes. Select controls by part and inferred group. Apply a small override to `parameters.json` with `feta parametric` against `snapshot.json`. Rebuild the edited snapshot and compare affected and protected geometry. Report sampled precision and assumptions about units. Keep an untouched copy of the input.
@@ -40,6 +58,10 @@ When the brief calls for editing a static GLB, OBJ or STL, use [reverse engineer
 ## Edit an existing design
 
 Keep a native scene and use [model history](docs/model-history.md) for variants. Start a branch per agent from one revision. Group named parts by function, record parent assemblies, and lock any geometry that must stay fixed. Use `feta show` and `feta diff` to review precisely what changed. Every `feta edit` batch needs the correct branch base revision. If it is stale, inspect the intervening changes before retrying. Export the accepted branch, render its GLB and repeat applicable measurements. Include the project directory or a snapshot when handing off semantic groups. In MCP and JSON Lines, use `history` with `action: "checkout"` to load a revision into the live session before exporting.
+
+## Separate an assembly
+
+For [intelligent disassembly and exploded views](docs/disassembly.md), start from separately named closed parts in their assembled pose. Run `feta disassemble SCENE.json -o NEW_DIR` or inspect `plan_disassembly` before using `exploded_view`. Preserve known release directions and order constraints. If blocked, report the obstructions and prerequisites. On success, share the offline viewer, animation and editable scene. Distinguish straight withdrawal from unlocking or unthreading.
 
 ## Animate a design
 

@@ -6,9 +6,9 @@ use crate::model::{
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 
-pub(super) type Face = [u32; 3];
+pub(crate) type Face = [u32; 3];
 
-pub(super) struct Geometry {
+pub(crate) struct Geometry {
     pub points: Vec<V>,
     pub faces: Vec<Face>,
     // Map each input vertex to a welded vertex, retaining the input order.
@@ -16,7 +16,7 @@ pub(super) struct Geometry {
 }
 
 #[derive(Default, Serialize)]
-pub(super) struct Stats {
+pub(crate) struct Stats {
     pub boundary_edges: usize,
     pub non_manifold_edges: usize,
     pub non_manifold_vertices: usize,
@@ -28,7 +28,7 @@ pub(super) struct Stats {
     pub components: usize,
 }
 
-pub(super) struct Analysis {
+pub(crate) struct Analysis {
     pub stats: Stats,
     pub flip: Vec<bool>,
     pub boundary: Vec<[u32; 2]>,

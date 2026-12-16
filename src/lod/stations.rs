@@ -1,6 +1,6 @@
 //! Profile simplification changes cumulative arc length. Keep the source
 //! texture coordinate and smooth normal at every retained lathe station.
-use feta::model::{Lathe, Mesh, Shape};
+use crate::model::{Lathe, Mesh, Shape};
 
 fn lathe(shape: &Shape) -> Option<&Lathe> {
     match shape {
@@ -58,7 +58,7 @@ pub(super) fn transfer(a: &Shape, b: &Shape, high: &Mesh, low: &mut Mesh) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use feta::model::{generate, Part};
+    use crate::model::{generate, Part};
 
     #[test]
     fn shortened_profile_retains_the_original_uv_distance() {

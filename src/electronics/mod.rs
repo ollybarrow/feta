@@ -6,6 +6,7 @@ mod kicad;
 mod spec;
 
 use crate::{model::Scene, session::Session};
+pub(crate) use geometry::drilled_panel;
 use serde_json::{json, Value};
 pub use spec::catalog;
 use std::{fs, path::Path};

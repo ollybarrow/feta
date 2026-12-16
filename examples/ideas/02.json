@@ -1,0 +1,31 @@
+{
+  "title": "Fulcrum",
+  "concept": "Twin links swing the bell shade over a book and fold back above the rechargeable base.",
+  "tradeoff": "The extended arm needs a counterweight in the base to keep the lamp steady.",
+  "scene": {
+    "version": 1,
+    "name": "Fulcrum",
+    "parts": [
+      {"name":"Battery base","color":"#165A45","shape":{"type":"lathe","origin":[0.0,0.0,0.0],"axis":[0.0,1.0,0.0],"profile":[[0.0,0.0],[0.0,0.056],[0.001,0.059],[0.004,0.063],[0.008,0.064],[0.022,0.064],[0.025,0.063],[0.028,0.06],[0.029,0.056],[0.029,0.0]],"segments":64},"material":{"metallic":0.24,"roughness":0.34,"clearcoat":0.7}},
+      {"name":"Brass belt","color":"#E5AF58","shape":{"type":"lathe","origin":[0.0,0.0,0.0],"axis":[0.0,1.0,0.0],"profile":[[0.005,0.0],[0.005,0.0641],[0.0055,0.0645],[0.0085,0.0645],[0.009,0.0641],[0.009,0.0]],"segments":64},"material":{"metallic":0.7,"roughness":0.3}},
+      {"name":"Touch dial","color":"#E5AF58","shape":{"type":"lathe","origin":[0.0317846,0.029,0.0070526],"axis":[0.0,1.0,0.0],"profile":[[0.0,0.0],[0.0,0.011],[0.004,0.011],[0.005,0.01],[0.005,0.0]],"segments":40},"material":{"metallic":0.7,"roughness":0.3}},
+      {"name":"Swivel mount","color":"#0B3830","shape":{"type":"lathe","origin":[-0.0155885,0.029,0.009],"axis":[0.0,1.0,0.0],"profile":[[0.0,0.0],[0.0,0.022],[0.003,0.022],[0.005,0.021],[0.01,0.012],[0.025,0.012],[0.025,0.0]],"segments":40},"material":{"metallic":0.24,"roughness":0.34,"clearcoat":0.7}},
+      {"name":"Lower pivot","color":"#165A45","shape":{"type":"lathe","origin":[-0.0155885,0.055,0.009],"axis":[0.5,0.0,0.8660254],"profile":[[-0.013,0.0],[-0.013,0.014],[-0.012,0.016],[-0.01,0.017],[0.01,0.017],[0.012,0.016],[0.013,0.014],[0.013,0.0]],"segments":40},"material":{"metallic":0.24,"roughness":0.34,"clearcoat":0.7}},
+      {"name":"Lower hinge pin","color":"#E5AF58","shape":{"type":"lathe","origin":[-0.0155885,0.055,0.009],"axis":[0.5,0.0,0.8660254],"profile":[[-0.015,0.0],[-0.015,0.01],[-0.014,0.011],[0.015,0.011],[0.016,0.01],[0.016,0.0]],"segments":40},"material":{"metallic":0.7,"roughness":0.3}},
+      {"name":"Lower screw","color":"#0B3830","shape":{"type":"lathe","origin":[-0.0155885,0.055,0.009],"axis":[0.5,0.0,0.8660254],"profile":[[0.016,0.0],[0.016,0.0045],[0.017,0.0045],[0.017,0.0]],"segments":6},"material":{"metallic":0.24,"roughness":0.34,"clearcoat":0.7}},
+      {"name":"Middle pivot","color":"#165A45","shape":{"type":"lathe","origin":[-0.0796743,0.211,0.046],"axis":[0.5,0.0,0.8660254],"profile":[[-0.013,0.0],[-0.013,0.014],[-0.012,0.016],[-0.01,0.017],[0.01,0.017],[0.012,0.016],[0.013,0.014],[0.013,0.0]],"segments":40},"material":{"metallic":0.24,"roughness":0.34,"clearcoat":0.7}},
+      {"name":"Middle hinge pin","color":"#E5AF58","shape":{"type":"lathe","origin":[-0.0796743,0.211,0.046],"axis":[0.5,0.0,0.8660254],"profile":[[-0.015,0.0],[-0.015,0.01],[-0.014,0.011],[0.015,0.011],[0.016,0.01],[0.016,0.0]],"segments":40},"material":{"metallic":0.7,"roughness":0.3}},
+      {"name":"Middle screw","color":"#0B3830","shape":{"type":"lathe","origin":[-0.0796743,0.211,0.046],"axis":[0.5,0.0,0.8660254],"profile":[[0.016,0.0],[0.016,0.0045],[0.017,0.0045],[0.017,0.0]],"segments":6},"material":{"metallic":0.24,"roughness":0.34,"clearcoat":0.7}},
+      {"name":"Upper pivot","color":"#165A45","shape":{"type":"lathe","origin":[0.0571577,0.32,-0.033],"axis":[0.5,0.0,0.8660254],"profile":[[-0.013,0.0],[-0.013,0.014],[-0.012,0.016],[-0.01,0.017],[0.01,0.017],[0.012,0.016],[0.013,0.014],[0.013,0.0]],"segments":40},"material":{"metallic":0.24,"roughness":0.34,"clearcoat":0.7}},
+      {"name":"Upper hinge pin","color":"#E5AF58","shape":{"type":"lathe","origin":[0.0571577,0.32,-0.033],"axis":[0.5,0.0,0.8660254],"profile":[[-0.015,0.0],[-0.015,0.01],[-0.014,0.011],[0.015,0.011],[0.016,0.01],[0.016,0.0]],"segments":40},"material":{"metallic":0.7,"roughness":0.3}},
+      {"name":"Lower link 1","color":"#165A45","shape":{"type":"lathe","origin":[-0.0255999,0.0583708,0.0147801],"axis":[-0.3711648,0.9035018,0.2142921],"profile":[[0.0,0.0],[0.0,0.006],[0.1566615,0.006],[0.1566615,0.0]],"segments":20},"material":{"metallic":0.24,"roughness":0.34,"clearcoat":0.7}},
+      {"name":"Lower link 2","color":"#E5AF58","shape":{"type":"lathe","origin":[-0.0115157,0.0660853,0.0066486],"axis":[-0.3711648,0.9035018,0.2142921],"profile":[[0.0,0.0],[0.0,0.0036],[0.1566615,0.0036],[0.1566615,0.0]],"segments":20},"material":{"metallic":0.7,"roughness":0.3}},
+      {"name":"Upper link 1","color":"#165A45","shape":{"type":"lathe","origin":[-0.0783975,0.222951,0.0452628],"axis":[0.7128505,0.5678547,-0.4115644],"profile":[[0.0,0.0],[0.0,0.006],[0.1759505,0.006],[0.1759505,0.0]],"segments":20},"material":{"metallic":0.24,"roughness":0.34,"clearcoat":0.7}},
+      {"name":"Upper link 2","color":"#E5AF58","shape":{"type":"lathe","origin":[-0.0695455,0.2081347,0.0401521],"axis":[0.7128505,0.5678547,-0.4115644],"profile":[[0.0,0.0],[0.0,0.0036],[0.1759505,0.0036],[0.1759505,0.0]],"segments":20},"material":{"metallic":0.7,"roughness":0.3}},
+      {"name":"Socket","color":"#E5AF58","shape":{"type":"lathe","origin":[0.0571577,0.32,-0.033],"axis":[0.7978541,-0.5582208,0.2276368],"profile":[[0.01,0.0],[0.01,0.01],[0.032,0.01],[0.033,0.009],[0.033,0.0]],"segments":40},"material":{"metallic":0.7,"roughness":0.3}},
+      {"name":"Bell shade","color":"#165A45","shape":{"type":"lathe","origin":[0.0571577,0.32,-0.033],"axis":[0.7978541,-0.5582208,0.2276368],"profile":[[0.026,0.0],[0.026,0.015],[0.027,0.018],[0.031,0.019],[0.043,0.019],[0.046,0.021],[0.05,0.03],[0.058,0.043],[0.067,0.051],[0.075,0.055],[0.081,0.056],[0.085,0.056],[0.085,0.0]],"segments":64},"material":{"metallic":0.24,"roughness":0.34,"clearcoat":0.7}},
+      {"name":"Rolled shade lip","color":"#E5AF58","shape":{"type":"lathe","origin":[0.0571577,0.32,-0.033],"axis":[0.7978541,-0.5582208,0.2276368],"profile":[[0.082,0.0],[0.082,0.056],[0.083,0.057],[0.086,0.057],[0.087,0.056],[0.087,0.0]],"segments":64},"material":{"metallic":0.7,"roughness":0.3}},
+      {"name":"Diffuser","color":"#FFF3CF","shape":{"type":"lathe","origin":[0.0571577,0.32,-0.033],"axis":[0.7978541,-0.5582208,0.2276368],"profile":[[0.087,0.0],[0.087,0.052],[0.089,0.05],[0.092,0.04],[0.095,0.024],[0.096,0.0]],"segments":64}}
+    ]
+  }
+}

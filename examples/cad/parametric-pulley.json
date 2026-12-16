@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "name": "Grooved pulley",
+  "units": "mm",
+  "parameters": {
+    "diameter": 80,
+    "rim_width": 16,
+    "rim_thickness": 4,
+    "groove_width": 10,
+    "groove_depth": 6,
+    "groove_floor_width": 4,
+    "hub_diameter": 26,
+    "hub_width": 22,
+    "bore": 12,
+    "web_thickness": 6,
+    "port_diameter": 10,
+    "radius": {"$div":["$diameter",2]},
+    "groove_radius": {"$sub":["$radius","$groove_depth"]},
+    "web_radius": {"$sub":["$groove_radius","$rim_thickness"]},
+    "hub_radius": {"$div":["$hub_diameter",2]},
+    "bore_radius": {"$div":["$bore",2]},
+    "half_hub": {"$div":["$hub_width",2]},
+    "half_web": {"$div":["$web_thickness",2]},
+    "half_rim": {"$div":["$rim_width",2]},
+    "half_mouth": {"$div":["$groove_width",2]},
+    "half_floor": {"$div":["$groove_floor_width",2]},
+    "pitch_radius": {"$div":[{"$add":["$hub_radius","$web_radius"]},2]},
+    "port_count": 6,
+    "port_spacing": {"$mul":[2,"$pitch_radius",{"$sin":[{"$rad":[{"$div":[180,"$port_count"]}]}]}]}
+  },
+  "constraints": [
+    {"label":"Bore fits hub","left":"$bore","op":"<","right":"$hub_diameter"},
+    {"label":"Groove fits rim","left":"$groove_width","op":"<","right":"$rim_width"},
+    {"label":"Ports clear hub and rim","left":"$port_diameter","op":"<","right":{"$sub":["$web_radius","$hub_radius"]}},
+    {"label":"Ports do not overlap","left":"$port_diameter","op":"<","right":"$port_spacing"}
+  ],
+  "features": [
+    {
+      "id": "section",
+      "op": "sketch",
+      "plane": "xy",
+      "profile": {
+        "type": "polygon",
+        "points_mm": [
+          ["$bore_radius",{"$neg":["$half_hub"]}],
+          ["$hub_radius",{"$neg":["$half_hub"]}],
+          ["$hub_radius",{"$neg":["$half_web"]}],
+          ["$web_radius",{"$neg":["$half_web"]}],
+          ["$web_radius",{"$neg":["$half_rim"]}],
+          ["$radius",{"$neg":["$half_rim"]}],
+          ["$radius",{"$neg":["$half_mouth"]}],
+          ["$groove_radius",{"$neg":["$half_floor"]}],
+          ["$groove_radius","$half_floor"],
+          ["$radius","$half_mouth"],
+          ["$radius","$half_rim"],
+          ["$web_radius","$half_rim"],
+          ["$web_radius","$half_web"],
+          ["$hub_radius","$half_web"],
+          ["$hub_radius","$half_hub"],
+          ["$bore_radius","$half_hub"]
+        ]
+      }
+    },
+    {"id":"turned","op":"revolve","sketch":"section","axis":"v","angle_deg":360},
+    {
+      "id": "cutter",
+      "op": "cylinder",
+      "axis": "y",
+      "origin_mm": ["$pitch_radius",{"$neg":["$web_thickness"]},0],
+      "radius_mm": {"$div":["$port_diameter",2]},
+      "height_mm": {"$mul":[2,"$web_thickness"]}
+    },
+    {"id":"ports","op":"circular_pattern","target":"cutter","axis":"y","count":"$port_count"},
+    {"id":"pulley","op":"subtract","target":"turned","tool":"ports"}
+  ],
+  "outputs": ["pulley"]
+}

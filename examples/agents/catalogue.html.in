@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Feta · Agent tool reference</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5f1;color:#162e32;font:15px/1.45 system-ui,sans-serif;--muted:#536764;--accent:#116658;--line:#d6ded9}
+main{max-width:1250px;margin:auto;padding:0 28px}
+header,section,.tabs,.row{display:flex;align-items:center;gap:10px}
+section,header{justify-content:space-between;flex-wrap:wrap}
+header{height:85px;border-bottom:1px solid var(--line);margin-bottom:23px}
+header strong{font-size:24px;letter-spacing:-1px;display:flex;align-items:center;gap:10px}
+header span{font-size:13px;color:var(--muted)}
+h1{font-size:clamp(24px,3.5vw,38px);letter-spacing:-.05em;margin:0 0 6px}
+h2{margin:12px 0;font:650 clamp(19px,2.45vw,28px) ui-monospace,monospace;overflow-wrap:anywhere}
+p{margin:6px 0 18px;max-width:74ch;color:var(--muted)}
+button,input,select{font:inherit;border:1px solid var(--line);border-radius:7px;background:white;padding:10px 14px;color:inherit;min-width:0}
+button,select{cursor:pointer}
+button:hover,button:focus-visible{background:#e6efeb}
+button:focus-visible,input:focus,select:focus{outline:2px solid #296f66;outline-offset:1px}
+select{flex:1}
+input{display:block;width:100%;margin-bottom:10px}
+small{color:var(--muted);font:600 12px/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1px}
+#count{white-space:nowrap;font-weight:500}
+aside{min-width:0}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;align-items:start;margin:18px 0 42px}
+nav{margin-top:12px;max-height:calc(100vh - 310px);min-height:300px;overflow:auto;padding:0 4px}
+nav button{overflow-wrap:anywhere;text-align:left;display:flex;justify-content:space-between;align-items:center;width:100%;font:14px/1.6 ui-monospace,monospace;border-color:transparent;background:none;padding:10px 10px}
+nav button:after{content:'›';font-size:18px;color:#96aaa3}
+nav button.on{background:#135d53;color:white}
+nav button.on:after{color:white}
+article{background:white;padding:clamp(16px,3vw,32px);border-radius:14px;border:1px solid var(--line);min-width:0}
+article p{font-size:16px;color:#3e514e;overflow-wrap:anywhere}
+.pill{background:#e6f2ed;border-radius:5px;color:#205e4f;font-size:12px;font-weight:550;padding:5px 10px}
+.neutral{background:#f3efe4;color:#674911}
+.tabs{gap:3px;border-bottom:1px solid var(--line);margin:12px 0}
+.tabs button{padding:10px 12px;background:white;border-radius:0;border-color:transparent;font-size:14px}
+.tabs button.on{border-bottom:2px solid var(--accent);color:var(--accent);font-weight:650}
+.tabs button:hover{background:#eff5f3}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{text-align:left;padding:12px 5px;border-bottom:1px solid #e6ebe7;vertical-align:top}
+th{color:var(--muted);font-size:12px;font-weight:600}
+td:first-child{font-family:ui-monospace,monospace;font-size:13px;overflow-wrap:anywhere}
+td:last-child{color:var(--muted);overflow-wrap:anywhere}
+td:nth-child(2){color:#136a61}
+i{color:#91442a;font:600 11px system-ui;display:block}
+pre{font:13px/1.6 ui-monospace,monospace;background:#102d30;color:#d5f6eb;border-radius:8px;padding:14px 18px;max-height:425px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+#copy{font-size:13px;padding:6px 11px}
+.note{font-size:13px;margin:12px 0}
+.row span{color:var(--muted);font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:760px){main{padding:0 14px}
+header{height:auto;padding:17px 0}
+header strong{font-size:19px}
+header span{font-size:12px}
+header svg{width:26px}
+.layout{grid-template-columns:1fr;gap:14px}
+nav{display:flex;min-height:0;max-height:110px;flex-wrap:wrap;gap:3px}
+nav button{width:auto;padding:6px 8px;background:#edf0ed;font-size:12px}
+nav button:after{display:none}
+.tabs button{padding:9px 5px;font-size:13px}
+td,th{padding:9px 4px}
+td:first-child{max-width:100px}
+td:last-child{font-size:13px}
+#sub{display:none}
+}
+
+figure{float:right;margin:4px 0 12px 16px;text-align:center;background:#eff5f2;border:1px solid #e2eee8;border-radius:12px;padding:6px}
+
+figure img{display:block;object-fit:contain}
+
+figcaption{font-size:11px;color:var(--muted);font-weight:500}
+
+.tabs{clear:both;flex-wrap:wrap}
+#group{max-width:100%}
+
+#detail section{margin-bottom:14px}
+
+@media(max-width:940px){figure img{width:110px;height:110px}
+.tabs button{padding:8px 6px;font-size:13px}
+}
+
+@media(max-width:760px){figure{margin:0 0 8px 6px}
+figure img{width:92px;height:92px}
+figcaption{font-size:10px}
+
+#detail section{gap:4px}
+#effect{padding:4px 6px}
+.tabs{gap:0}
+.tabs button{font-size:12px;padding:7px 4px}
+
+#detail{padding:13px}
+article p{font-size:14px}
+small{font-size:11px}
+.row{gap:5px}
+nav button{max-width:100%}
+}
+
+</style>
+<main>
+<header><strong><svg viewBox="0 0 36 36" width="36" aria-hidden="true"><path fill="#1b6256" d="M2 10 18 1l16 9v16l-16 9L2 26Z"/><path fill="#89dac1" d="m2 10 16-9 16 9-16 9Z"/><path fill="#428b78" d="M18 19v16l16-9V10Z"/><path fill="none" stroke="#fff" stroke-width="1.3" d="m2 10 16 9 16-9M18 19v16"/></svg>Feta <span id="sub">/ &nbsp; Agent reference</span></strong><span>Offline &nbsp; · &nbsp; MCP &amp; JSON Lines</span></header>
+<h1>Explore the tools</h1><p>Inspect inputs and copy requests. This offline reference never sends commands.</p>
+<div class="layout">
+<aside><input type="search" placeholder="Search names and descriptions" id="q" aria-label="Search tools"><div class="row"><select id="group" aria-label="Filter by group"><option value="">All groups</option></select><span id="count"></span></div><nav id="list" aria-label="Tool selection"></nav></aside>
+<article id="detail"><section><small id="groupname"></small><span class="pill" id="effect"></span></section><figure hidden><img id="preview" width="164" height="164" alt=""><figcaption id="legend"></figcaption></figure><h2 id="tool"></h2><p id="desc"></p>
+<div class="tabs"><button id="inputs">Inputs</button><button id="mcp">MCP</button><button id="discover">Discover</button><button id="jsonl">JSON Lines</button><button id="schema">Schema</button></div>
+<div id="table"></div><div id="sample" hidden><section><span id="kind"></span><button id="copy">Copy JSON</button></section><pre id="code"></pre><p class="note" id="hint"></p></div>
+</article>
+</div>
+</main>
+<script>
+const tools=__TOOLS__, $=id=>document.getElementById(id), tabs=['inputs','mcp','discover','jsonl','schema'];
+let current='make_roller_bearing',tab='inputs',raw='';
+const groups=[...new Set(tools.map(t=>t.group))].sort();
+for(const g of groups){
+ const count=tools.filter(t=>t.group===g).length;
+ $('group').add(new Option(g.charAt(0).toUpperCase()+g.slice(1).replaceAll('_',' ')+' ('+count+')',g));
+}
+function add(p,tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;p.appendChild(n);return n}
+function draw(){
+ const tool=tools.find(t=>t.name===current);if(!tool)return;
+ const preview=$('preview');
+ preview.parentElement.hidden=!tool.thumbnail;
+ if(tool.thumbnail) {
+   preview.src='data:image/png;base64,'+tool.thumbnail;
+   preview.alt="Example of "+current.replaceAll('_',' ');
+   $('legend').textContent=tool.group==='profiles'?'4 mm extrusion':'Example geometry';
+ } else preview.removeAttribute('src');
+ for(const b of $('list').children)b.classList.toggle('on',b.textContent===current);
+ $('groupname').textContent=tool.group;
+ $('effect').textContent=tool.annotations?.readOnlyHint?(tool.annotations.openWorldHint?'Reads GitHub':'Read only'):'Check side effects';
+ $('effect').classList.toggle('neutral',!tool.annotations?.readOnlyHint);
+ $('tool').textContent=current;$('desc').textContent=tool.description;
+ for(const t of tabs){$(t).classList.toggle('on',t===tab);$(t).setAttribute('aria-pressed',t===tab)}
+ const schema=tool.inputSchema,required=schema.required||[];
+ $('table').hidden=tab!=='inputs';$('sample').hidden=tab==='inputs';
+ if(tab==='inputs'){
+  const root=$('table');root.replaceChildren();
+  if(!Object.keys(schema.properties).length){add(root,'p','This tool takes no arguments.');return}
+  const table=add(root,'table');let tr=add(table,'tr');for(const text of ['Argument','Type','Notes'])add(tr,'th',text);
+  for (const [key,v] of Object.entries(schema.properties).sort(([a],[b])=>+required.includes(b)-+required.includes(a))){
+   tr=add(table,'tr');const n=add(tr,'td',key);if(required.includes(key))add(n,'i','Required');
+   add(tr,'td',v.type|| (v.enum?'string':'choice'));const note=[];
+   if(v.description)note.push(v.description);if(v.enum)note.push(v.enum.join(' / '));if(v.default!==undefined)note.push('Default '+JSON.stringify(v.default));
+   const value=schema.examples?.[0]?.[key];
+   if(value!==undefined && JSON.stringify(value).length<50)note.push('Example '+JSON.stringify(value));
+   if(v.exclusiveMinimum!==undefined)note.push('Greater than '+v.exclusiveMinimum);
+   if(v.exclusiveMaximum!==undefined)note.push('Less than '+v.exclusiveMaximum);
+   if(v.minimum!==undefined)note.push('Min '+v.minimum);if(v.maximum!==undefined)note.push('Max '+v.maximum);
+   if(key==='ifRevision')note.push('Reject if the scene has changed.');
+   add(tr,'td',note.join(' · ')||(['array','object'].includes(v.type)?'See schema for structure.':'See schema.'));
+  }
+ } else{
+  const schemaOnly=tab==='schema',example=schema.examples?.[0]||tool.example;
+  const args=example||Object.fromEntries(required.map(key=>[key,'<'+key+'>']));
+  const direct={name:current,arguments:args};
+  const params=tab==='discover'&&!['check_update','discover_tools'].includes(current)?{name:'call_tool',arguments:direct}:direct;
+  const json=schemaOnly?schema:tab==='jsonl'?{op:current,args}:{jsonrpc:'2.0',id:1,method:'tools/call',params};
+  raw=JSON.stringify(json);$('code').textContent=JSON.stringify(json,null,2);$('copy').textContent='Copy JSON';
+  $('kind').textContent=schemaOnly?'Full input schema':example?'Example request':'Request template';
+  $('hint').textContent=schemaOnly?'The server validates nested fields and geometric constraints.':(tab==='mcp'?'Complete MCP initialization first. ':tab==='discover'?'Use with feta mcp --discover after initialization. Review the inner operation before approving. ':'')+'Replace placeholders and example names with your own inputs. Check paths and the current revision before sending. The copy button produces one line.';
+ }
+}
+function filter(){
+ const q=$('q').value.toLowerCase().replaceAll('_',' ').trim().split(/\s+/),group=$('group').value;
+ const view=tools.filter(t=>(!group||t.group===group)&&q.every(word=>(t.name.replaceAll('_',' ')+' '+t.description+' '+t.group).toLowerCase().includes(word)));
+ $('count').textContent=view.length+' of '+tools.length;$('detail').hidden=!view.length;
+ const nav=$('list');nav.replaceChildren();
+ if(!view.length){add(nav,'p','No matching tools. Try another search.');return}
+ const exact=view.find(t=>t.name===q.join('_'));if(exact)current=exact.name;else if(!view.some(t=>t.name===current))current=view[0].name;
+ for(const t of view){const b=add(nav,'button',t.name);b.setAttribute('aria-label',t.name);b.onclick=()=>{current=t.name;draw()}}
+ draw();
+}
+$('q').oninput=()=>{$('list').scrollTop=0;filter()};$('group').onchange=()=>{$('list').scrollTop=0;filter()};
+for(const t of tabs)$(t).onclick=()=>{tab=t;draw()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(raw);$('copy').textContent='Copied'}catch{const r=document.createRange();r.selectNodeContents($('code'));getSelection().removeAllRanges();getSelection().addRange(r);$('copy').textContent='Text selected'}};
+filter();const selected=document.querySelector('nav .on');if(selected)$('list').scrollTop=(selected.previousElementSibling||selected).offsetTop-$('list').firstElementChild.offsetTop;
+</script>
+</html>

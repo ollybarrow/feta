@@ -1,0 +1,131 @@
+# Feta tools for AI agents
+
+A single Feta process keeps one editable scene. [Connect with MCP](agent-interfaces.md#connect-your-client) or launch `feta serve` for JSON Lines. Both transports use the same implementation, permissions and revision checks. All examples here use JSON Lines. In full or compact MCP mode use `op` as the tool name and pass `args` as the arguments. In [discovery mode](agent-interfaces.md#mcp), pass this pair to `call_tool` as `name` and `arguments`. Call `discover_tools`, `tool_schema` and `check_update` directly.
+
+## Try a complete design decision
+
+The [beam example](../examples/agents/beam.py) uses only the Python standard library and Feta. It starts a compact MCP server, creates a 200 mm cantilever, tries four depths, adopts the lightest passing beam and repeats the load check. The example saves the ranking, final analysis, editable scene, GLB and rendered PNG in a new folder.
+
+```sh
+cargo build --release --locked
+python3 examples/agents/beam.py target/release/feta out/beam
+```
+
+The beam is 10 mm wide. An aluminium preset and a 10 N downward tip load stay constant. A 6 mm section deflects about 2.15 mm, above the 1 mm limit. The 8 mm section deflects about 0.91 mm and weighs 43.2 g. The 10 mm candidate passes too and weighs 54 g. This is a small-deflection beam calculation with ideal supports. See [structural assumptions](structural-tools.md) before using the results.
+
+## Browse the catalogue offline
+
+Generate a searchable HTML reference from your installed Feta. The [generator](../examples/agents/catalogue.py) uses Python 3.9 or later and the standard library. Each entry includes the full schema and copyable JSON Lines and MCP requests. Request templates for tools without a built-in example need your own values. The page never invokes a tool.
+
+```sh
+python3 examples/agents/catalogue.py target/release/feta tools.html
+```
+
+Choose a new file path. If you have PNG renders of example designs, pass `--thumbnails DIR` with files named after operations such as `make_hinge.png`. The generator embeds them in the HTML.
+
+## Discover capabilities
+
+The catalogue contains 323 operations. From an empty session, try the [clearance example](../examples/agents/clearance.py) with `python3 examples/agents/clearance.py target/release/feta`. It combines a diameter stack, an editable CAD test gauge and bed layout.
+
+The [engineering example](../examples/agents/engineering.py) works from an empty session too. It diagnoses a failing beam, ranks alternative designs, selects panel stock for a vented enclosure and saves a 3MF package. See [the walkthrough](design-tools.md) for the outputs and assumptions.
+
+| Group | Count | What to try |
+| --- | ---: | --- |
+| [disassembly](disassembly.md) | 2 | Plan straight removal paths, identify blockers and generate exploded views with replayable motion. |
+| [design](design-tools.md) | 7 | Select engineering inputs, design a plate or enclosure, rank candidates, diagnose failures and repair within bounds. |
+| [part_library](part-library.md) | 3 | Search sourced dimensions and PCB placement envelopes, import specifications and create editable CAD. |
+| [vision](vision-tools.md) | 3 | Check framing, visibility and silhouette overlap, or recover CAD from calibrated images. |
+| [physics](physics-tools.md) | 4 | Solve a planar truss, thermal or fluid network, or rotary mechanism. |
+| [production](production-tools.md) | 6 | Estimate CNC, laser, moulding and bending constraints, revise stock and prepare a ZIP package. |
+| [coordination](coordination-tools.md) | 3 | Run four specialist reviews and compare reproducible benchmark results. |
+| [feedback](feedback-tools.md) | 4 | Test measurements, store observations on request and propose corrections to matched designs. |
+
+All 32 examples run locally without saving files or calling external workers by default. Use `learn_from_feedback` with `persist:true` to save a record, or `prepare_production` with a new ZIP path to write an archive. Setting `backend:"worker"` on a team review or benchmark can share inputs with the configured worker. These four tools have no read-only hint. Check the requested arguments and client permissions before enabling them.
+
+The following seven groups provide 218 read-only operations. All 250 tools in the two tables include a complete, runnable argument object in `tool.inputSchema.examples[0]` when requested by name.
+
+| Group | Count | What to try |
+| --- | ---: | --- |
+| [components](component-tools.md) | 32 | Generate a parametric hinge or bearing and edit its parameters. |
+| [profiles](profile-tools.md) | 32 | Make an extrudable structural section, cutout or gear outline. |
+| [construction](construction-tools.md) | 32 | Solve intersections, tangencies, fillets or polygon offsets. |
+| [modelling](modelling-tools.md) | 32 | Align, mate or array parts and review a proposed scene before loading it. |
+| [mechanics](mechanical-tools.md) | 32 | Size gears, linkages, shafts and other machine elements. |
+| [electrical](electrical-tools.md) | 32 | Check power, signals, PCB geometry and wire losses. |
+| [print_design](print-design-tools.md) | 26 | Plan filament and resin jobs, calibrate fits and create test pieces. |
+
+```jsonl
+{"op":"discover_tools","args":{"summary":true}}
+{"op":"discover_tools","args":{"group":"components","limit":5,"offset":0,"details":true}}
+{"op":"discover_tools","args":{"name":"make_hinge"}}
+{"op":"discover_tools","args":{"query":"clearance","details":true}}
+{"op":"discover_tools","args":{"group":"cad","probe":true}}
+{"op":"discover_tools","args":{"name":"solve_sketch"}}
+```
+
+The first call returns counts by group, units, capacity limits and active optional features. Omit `summary` to list names. A page contains up to `limit` matches (1–100). Supply the returned `nextOffset` as `offset` with the same filters for another page. Counts and `total` cover all matches before pagination. Omit the limit for all results. A summary accepts filters and cannot be paged. Search is case insensitive and matches words across names, descriptions and group names. Use `name` to fetch the complete tool definition. In compact MCP mode, `tool_schema` returns just the input schema. Nested input schemas and some enum choices are omitted from compact listings. Use full mode for clients that validate nested input locally. Set `probe` to check that the configured Python interpreter can build an Open CASCADE box. Discovery never installs packages.
+
+| Need | Tools |
+| --- | --- |
+| Start and inspect a scene | `schema`, `load`, `put`, `edit`, `remove`, `inspect`, `preview` |
+| Change multiple parts safely | `transaction`, `undo`, `redo`, [`history`](model-history.md) |
+| Build an [editable CAD design](cad-tools.md) in mm | `create_sketch`, `solve_sketch`, `extrude`, `revolve`, [`sweep`, `loft`](cad-loft.md), `shell`, `pattern`, `edit_feature`, `rollback`, `cad_history` |
+| Build precision geometry or run [bounded repairs](engineering-loop.md) | `cad_build`, `cad_rebuild`, `cad_import`, `run_engineering_loop` |
+| [Understand geometry](spatial-tools.md) | `inspect_geometry`, `query_faces`, `measure_between`, `find_free_space`, `section_view`, `detect_interference`, `visual_compare`, `explain_model` |
+| [Analyse a beam](structural-tools.md) | `simulate_load`, `find_weak_points`, `suggest_material` |
+| [Review and optimise alternatives](variant-tools.md) | `review_design`, `verify_requirements`, `compare_variants`, `optimise_design` |
+| [Plan, delegate and remember](intelligence-tools.md) | `plan_design`, `spawn_specialist`, `remember_solution`, `retrieve_designs` |
+| [Mechanics and motion](motion.md) | `reverse`, `understand`, `parametric`, `animate`, `simulate_motion`, `pose` |
+| [Assembly and fabrication](fabrication-tools.md) | `assembly`, `electronics`, `wiring`, `component_catalog`, `import_kicad`, `tolerance`, `validate_tolerances`, `print`, `inspect_print`, `manufacture` |
+| [Inspect a deliverable](exports.md) and export it | `project`, `draw`, `render`, `audit`, `simplify`, `optimize`, `lod`, `export`, `batch` |
+| Manage capabilities | `discover_tools`, `check_update`, `local_workflow` |
+
+## Make a reversible change
+
+Keep the connection open. The example assumes an empty scene at revision zero. Get the current revision from `inspect` before working on an existing scene.
+
+```jsonl
+{"op":"transaction","args":{"ifRevision":0,"preview":true,"steps":[{"op":"put","args":{"part":{"name":"base","shape":{"type":"box","size":[0.12,0.01,0.06]}}}},{"op":"put","args":{"part":{"name":"cap","shape":{"type":"box","size":[0.04,0.01,0.03],"center":[0,0.02,0]}}}}]}}
+{"op":"measure_between","args":{"a":"base","b":"cap","ifRevision":1}}
+{"op":"undo","args":{"ifRevision":1}}
+{"op":"redo","args":{"ifRevision":2}}
+```
+
+A transaction stages 1–64 scene edits on a private copy and commits one revision. An error identifies the failing step by zero-based index. Only `put`, `edit`, `remove` and `load` may appear in the steps. File writes, workers and nested transactions cannot be rolled back. Use `batch` for multi-format exports. When `preview` is true, the transaction must also render successfully to commit.
+
+Undo and redo each create a new session revision. A new edit clears redo. Recent scene snapshots are held in memory, bounded to 32 snapshots and 32 MiB in each direction. A snapshot exceeding that budget drops the corresponding stack. Use `history` for durable versions. Undo restores the scene after a history checkout but leaves persistent branches, saved files and memories untouched. For stale inputs, refresh with `inspect` and review the change before retrying.
+
+## Keep evidence separate from edits
+
+- Use metres and Y up for native scenes. CAD designs and fabrication dimensions use millimetres. Check the declared units on each result.
+- CAD calls pass an explicit `design`. Keep that document with formulas and constraints. Use `load` on the returned `scene` to adopt tessellated geometry. `rollback` truncates a copy of a CAD history. `undo` works on session edits.
+- `simulate_motion` shares the [animation plan](motion.md) with `animate`. It omits the clip by default. Set `includeModel` for a passing GLB or FBX. `validate_tolerances` takes the same plan as [`tolerance`](tolerance.md) and returns only the report. Inspect `pass`, measurements and warnings even when a tool call succeeds.
+- `optimise_design` compares native geometry on a bounded grid. `optimize` cleans and compresses a static GLB. A winning design only becomes the live scene after an explicit `load`.
+- Scene operations are local. Built-in specialists use independent copies. [External workers and saved solutions](intelligence-tools.md) have separate controls. Keep secrets out of task text and memory.
+- For tool errors inspect `error.code`, `error.message` and any `error.report`. MCP returns images and file resources in `content`. JSON Lines returns `pngBase64` or `dataBase64`. Stay below the 8 MiB input limit, including JSON and base64 overhead.
+
+## Inspect and deliver geometry
+
+```jsonl
+{"op":"project","args":{"plan":{"part":"base","right":[1,0,0],"up":[0,1,0],"points":[[0,0],[0.02,0]]}}}
+{"op":"draw","args":{"view":"top","format":"pdf"}}
+{"op":"render","args":{"size":[1280,720],"samples":8,"background":"transparent","camera":{"toward_camera":[0.5,0.8,1]}}}
+{"op":"simplify","args":{"chordMm":0.1,"keep":["base"]}}
+{"op":"optimize","args":{"meshopt":true,"keepPositions":["base"]}}
+{"op":"lod","args":{"dir":"levels","triangles":10000,"bytes":50000,"levels":1}}
+```
+
+`render`, `audit` and `optimize` also accept `glbBase64`. Use a static core GLB for optimisation. Set `size` to `[3840,2160]` for 4K studio output. Use `pose` with an animated `glbBase64` and `time` in seconds to obtain a static GLB. A [measurement plan](../src/audit/mod.rs) can be supplied to `audit` as `plan`, or to `lod` as `audit` to check every level.
+
+## Local CLI workflows
+
+The separate `local_workflow` tool is for trusted clients that share a filesystem with Feta. It can run operator-selected Feta subcommands with the server's file and process permissions. This includes jobs that can launch external agents, use paid services or invoke a local slicer. Only enable commands appropriate for the client. By default the list is empty. The in-memory tools above work independently.
+
+For example, start a server with `FETA_LOCAL_WORKFLOWS=wiring,ideas feta serve`. The client can inspect the permitted names with `discover_tools`. Supply a command name and an array of literal arguments.
+
+```jsonl
+{"op":"local_workflow","args":{"command":"wiring","arguments":["catalog"]}}
+{"op":"local_workflow","args":{"command":"ideas","arguments":["--help"]}}
+```
+
+Each call starts the same Feta binary in a separate process. It works with files instead of the live session. The tool accepts no shell, executable overrides or nested server command. It limits output to 8 MiB per stream and waits up to one hour. Errors or timeouts can leave files on disk. Check the destination before retrying. Running a slicer does not send a job to a printer.

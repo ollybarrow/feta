@@ -1,4 +1,4 @@
-use feta::model::{Ring, Shape};
+use crate::model::{Ring, Shape};
 use std::f64::consts::PI;
 
 // The maximum gap between a circle and each chord is r * (1 - cos(pi/n)).

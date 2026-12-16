@@ -26,7 +26,7 @@ pub(super) struct Assembly {
     vertices: usize,
 }
 
-pub(super) fn source_bytes(value: &impl Serialize) -> Result<Option<Vec<u8>>, Fault> {
+pub(crate) fn source_bytes(value: &impl Serialize) -> Result<Option<Vec<u8>>, Fault> {
     let mut bytes = serde_json::to_vec_pretty(value)?;
     if bytes.len() > MAX_INPUT {
         bytes = serde_json::to_vec(value)?;

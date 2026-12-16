@@ -1,6 +1,6 @@
 //! Thin printed marks are often open sheets just above a curved substrate.
 //! Detect them by coherence of their normals, independent of names and units.
-use feta::model::{Mesh, Scene, Shape};
+use crate::model::{Mesh, Scene, Shape};
 type V = [f32; 3];
 
 fn bounds(m: &Mesh) -> [V; 2] {

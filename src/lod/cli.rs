@@ -1,5 +1,5 @@
 use super::{count, features, search::Source};
-use feta::{
+use crate::{
     audit::Plan,
     operations::{self, Fault},
 };
@@ -56,6 +56,10 @@ fn parse(args: &[String]) -> Result<Options<'_>, Fault> {
             _ => return Err(format!("unknown lod option {flag}").into()),
         }
     }
+    check(o)
+}
+
+fn check(o: Options<'_>) -> Result<Options<'_>, Fault> {
     if o.triangles == 0 || o.bytes == 0 || o.output.is_empty() {
         return Err("lod requires positive --triangles and --bytes and -o NEW_DIR".into());
     }
@@ -71,6 +75,32 @@ fn parse(args: &[String]) -> Result<Options<'_>, Fault> {
 pub fn run(args: &[String]) -> Result<Value, Fault> {
     let o = parse(args)?;
     let session = operations::read_scene(Path::new(o.input))?;
+    build(&session, o)
+}
+
+pub(crate) fn from_session(
+    session: &crate::session::Session,
+    dir: &str,
+    triangles: usize,
+    bytes: usize,
+    levels: usize,
+    bake: usize,
+    audit: Option<Plan>,
+) -> Result<Value, Fault> {
+    operations::output_directory(Path::new(dir))?;
+    let opts = check(Options {
+        output: dir,
+        triangles,
+        bytes,
+        levels,
+        bake_size: bake,
+        audit,
+        ..Default::default()
+    })?;
+    build(session, opts)
+}
+
+fn build(session: &crate::session::Session, o: Options<'_>) -> Result<Value, Fault> {
     let scene = session.scene();
     let high = session.meshes();
     let total: usize = high.iter().map(|m| count(m)).sum();

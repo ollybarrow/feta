@@ -1,5 +1,5 @@
 use super::indexed::reduce;
-use feta::model::Indexed;
+use crate::model::Indexed;
 
 #[test]
 fn strips_keep_uv_discontinuities_and_winding() {

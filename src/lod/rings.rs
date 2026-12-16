@@ -1,6 +1,6 @@
 //! Regular circular grids with split UV seams. Keep every profile's angular
 //! columns in sync so a coarse fin still has the same silhouette on both sides.
-use feta::model::Mesh;
+use crate::model::Mesh;
 
 fn cell(a: usize, stride: usize, reverse: bool) -> [u32; 6] {
     let (b, c) = if reverse { (stride, 1) } else { (1, stride) };

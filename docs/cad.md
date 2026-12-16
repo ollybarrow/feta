@@ -2,9 +2,11 @@
 
 Use `feta cad build` for CAD surfaces defined by the source dimensions. It creates Open CASCADE boundary representations, applies an optional sequence of solid operations and writes STEP or IGES. The regular [build command](exports.md) works entirely in Rust and exports the sampled triangle surfaces for every Feta shape.
 
+For [editable feature history](parametric-cad.md), start from a single design file with sketches, dimensions, constraints and operations in millimetres. Inspect it with `feta cad history examples/cad/parametric-plate.json`. The scene and operation plan workflow below remains available for native Feta scenes.
+
 ## Install the optional CAD kernel
 
-Build Feta with `cargo build --release --locked`. Only `cad` and the STEP or IGES paths of `reverse` need Python. The CLI embeds the bridge scripts. For example, with Python 3.12 on Linux or macOS, create an environment once.
+Build Feta with `cargo build --release --locked`. The `cad build`, `cad rebuild`, [`engineer`](engineering-loop.md), `cad import` and STEP or IGES paths of `reverse` need Python. The CLI embeds the bridge scripts. For example, with Python 3.12 on Linux or macOS, create an environment once.
 
 ```sh
 python3.12 -m venv "$HOME/.local/share/feta/cad"

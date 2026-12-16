@@ -79,12 +79,52 @@ Build Feta on the machine running your agent. To connect an existing chat, print
 
 ```sh
 cargo build --release --locked
-target/release/feta mcp config claude-code --compact
+target/release/feta mcp config claude-code --discover
 ```
 
-[Client setup](docs/agent-interfaces.md#connect-your-client) covers Claude Desktop, Cursor, VS Code, Gemini CLI and Codex. Compact mode keeps every modeling tool and loads detailed schemas on demand.
+[Client setup](docs/agent-interfaces.md#connect-your-client) covers Claude Desktop, Cursor, VS Code, Gemini CLI and Codex. Discovery mode gives the client four entry points to [323 operations](docs/agent-toolkit.md#discover-capabilities). Search by task, request a schema, then call the chosen operation. For hosts with per-tool permissions, use `--compact` or full mode to expose operation names individually.
 
 In a trusted checkout, Claude Code, Codex and Gemini CLI can [check GitHub at chat startup](docs/agent-interfaces.md#chat-update-checks). Feta also checks whenever an MCP connection initializes. Checks never install anything. Set `FETA_UPDATE_CHECK=0` to disable them.
+
+### Give an agent a design problem
+
+Use the [agent toolkit](docs/agent-toolkit.md) to solve sketches, inspect faces and clearances, compare variants, check loads and run the engineering loop directly over MCP or JSON Lines. Call `discover_tools` to see available operations, then `transaction` to apply a set of edits as one undoable change.
+
+Try “Size a printed bore for an 8 mm shaft, make a test gauge and check whether four copies fit a 220 mm bed.” The [printing guide](docs/print-design-tools.md) explains the measurements. The toolkit also includes editable components, CAD profiles, scene layout, geometry construction, mechanical sizing and electrical checks.
+
+The [Python example](examples/agents/beam.py) starts an MCP server and selects the lightest of four aluminium beams that meets a 1 mm deflection limit. It saves the ranking, analysis, scene, GLB and render.
+
+```sh
+python3 examples/agents/beam.py target/release/feta out/beam
+```
+
+### Run a design study
+
+The [engineering walkthrough](docs/design-tools.md) diagnoses a failing cantilever, repairs it, and compares 256 candidate sections. A second study uses a thermal model to select stock, designs a sensor enclosure, checks its three panels on the print bed and creates a 3MF, drawings and a bill of materials. Add `--step` with [Open CASCADE](docs/parametric-cad.md) installed to build precision STEP as well.
+
+```sh
+python3 examples/agents/engineering.py target/release/feta out/studies
+```
+
+Browse [9,378 sourced component records](docs/part-library.md), [calibrated image reconstruction](docs/vision-tools.md) and [engineering simulations](docs/physics-tools.md). Use the [manufacturing tools](docs/production-tools.md) for process checks, record [physical measurements](docs/feedback-tools.md) after fabrication and [benchmark agents](docs/coordination-tools.md) on reproducible numerical tasks.
+
+### Take an assembly apart
+
+Use [intelligent disassembly](docs/disassembly.md) to check which parts can slide out and in what order. Try the nine-part speaker driver. Open `cove/viewer.html` to play or reverse the sequence, scrub between steps and highlight individual parts. The same folder includes an animated GLB, exploded scene and removal instructions.
+
+```sh
+target/release/feta disassemble examples/disassembly/scene.json --plan examples/disassembly/rules.json -o cove
+```
+
+## Explore rough prototypes with /ideas
+
+Try `/ideas A cordless reading lamp for a narrow bedside table` in Claude Code or Gemini CLI. In Codex use `$ideas`. Three parallel agents explore a compact design, an adjustable one and a sculptural one. Each produces a separate editable model. The [Ideas guide](docs/ideas.md) includes a lamp example you can replay offline.
+
+```sh
+target/release/feta ideas "A cordless reading lamp" -o out/lamps
+```
+
+Open `out/lamps/index.html` to compare the previews and trade-offs, then download any scene or GLB. Add `--count 4` for a modular alternative.
 
 ## Give a team a brief
 
@@ -112,6 +152,20 @@ target/release/feta manufacture examples/cart.json --wall-mm 1.2
 ```
 
 Use [drawings](docs/drawings.md) for dimensioned views and sections, [manufacturing checks](docs/manufacturing.md) for wall thickness and repair, and [constraints](docs/parameters.md) to keep related parts aligned. The optional [Open CASCADE tools](docs/cad.md) build precision STEP and IGES solids, perform booleans, round edges and hollow parts. [Import an existing CAD file](docs/cad-import.md) to recover editable geometry.
+
+Use [parametric CAD](docs/parametric-cad.md) to edit a sketch, change a dimension or replay a feature history. Inspect and edit offline. With Open CASCADE installed, rebuild the [pulley](examples/cad/parametric-pulley.json) with eight ports to get its editable design, measured history, STEP, Feta scene, GLB and preview.
+
+```sh
+target/release/feta cad history examples/cad/parametric-pulley.json
+target/release/feta cad rebuild examples/cad/parametric-pulley.json --set port_count=8 -o pulley
+```
+
+[Solve a sketch](docs/parametric-cad.md#solve-a-sketch) offline and inspect its remaining degrees of freedom. With Open CASCADE, the [engineering loop](docs/engineering-loop.md) can adjust selected parameters to pass dimension, manufacturing and motion checks. In this example it moves the stop by 2 mm to clear the carriage while preserving 56 mm of travel.
+
+```sh
+target/release/feta cad solve examples/cad/solved-slide.json
+target/release/feta engineer examples/cad/solved-slide.json examples/cad/slide-repair.json -o slide
+```
 
 ## Mount and wire a circuit board
 

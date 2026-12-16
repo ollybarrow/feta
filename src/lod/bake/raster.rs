@@ -1,6 +1,6 @@
 //! Map texel centers back to the triangle and barycentric coordinates of
 //! each chart. Reject chart overlap even if it falls between texel centers.
-use feta::model::Mesh;
+use crate::model::Mesh;
 
 type Uv = [f64; 2];
 type Triangle = [Uv; 3];

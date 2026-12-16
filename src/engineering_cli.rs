@@ -25,6 +25,7 @@ Create a two-layer PCB, schematic, viewer, netlist, 3D model and KiCad board.
 See docs/electronics.md for supported geometry and design checks.";
 const ASSEMBLY: &str = "feta assembly check SOURCE.json PLAN.json
 feta assembly [build] SOURCE.json PLAN.json -o NEW_DIR
+feta assembly disassemble SCENE.json [-o NEW_DIR] [--plan RULES.json]
 
 Solve face, align, concentric and snap mates. Generate placement instructions
 and optional exploded views. See docs/assembly.md.";

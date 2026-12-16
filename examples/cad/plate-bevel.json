@@ -1,0 +1,8 @@
+{
+  "edits": [
+    {"op":"parameter","name":"bevel","value":{"$div":["$thickness",4]}},
+    {"op":"replace","id":"rounds","feature":{
+      "id":"rounds","op":"chamfer","target":"pad","axis":"y","distance_mm":"$bevel"
+    }}
+  ]
+}

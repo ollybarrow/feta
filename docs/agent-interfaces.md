@@ -7,7 +7,7 @@ Build the [current executable](first-model.md#build-the-current-cli) for MCP and
 After building Feta, run the executable you want the client to launch. The command prints configuration using the absolute executable path. Merge the `feta` entry with existing settings, preserve other servers and hooks, then reload the client. Feta leaves your settings untouched.
 
 ```sh
-target/release/feta mcp config claude-code --compact
+target/release/feta mcp config claude-code --discover
 ```
 
 | Argument to `feta mcp config` | Destination | Entry |
@@ -45,6 +45,28 @@ The requests use `curl` over HTTPS to the public GitHub API, with about a two-se
 
 ## MCP
 
+See the [agent toolkit](agent-toolkit.md) for the complete tool list, discovery, session transactions, analysis and an executable Python example. Call `discover_tools` with `{"group":"cad"}` to find CAD calls or `{"name":"simulate_load"}` to retrieve one schema.
+
+Choose the listing mode for your client. Append the same flag to `feta mcp config CLIENT` when generating a configuration.
+
+| Server | Tools visible to the host | Best use |
+| --- | --- | --- |
+| `feta mcp --discover` | `discover_tools`, `tool_schema`, `call_tool`, `check_update` | Limited tool slots or context |
+| `feta mcp --compact` | All operation names, short schemas and `tool_schema` | Per-operation permissions and lightweight hints |
+| `feta mcp` | All operations with complete schemas | Local validation of nested arguments |
+
+**Review the inner operation in discovery mode.** The host sees one `call_tool` permission for many operations. It can edit a scene, write to disk or start configured workers. For individual host approval rules use compact or full mode. The server checks the same operation arguments, permissions, limits and revisions in all modes.
+
+Here are the MCP `tools/call` parameters for a discovery-mode search, schema lookup and example invocation, in order. Wrap each object in a JSON-RPC request after initialization.
+
+```jsonl
+{"name":"discover_tools","arguments":{"group":"print_design","query":"flow","details":true,"limit":3}}
+{"name":"tool_schema","arguments":{"name":"print_flow_limit"}}
+{"name":"call_tool","arguments":{"name":"print_flow_limit","arguments":{"layerMm":0.2,"lineWidthMm":0.45,"maxFlowMm3S":12,"speedMmS":100,"ifRevision":0}}}
+```
+
+Pass an empty `arguments` object for a parameterless operation. Supply `ifRevision` inside that inner object when the operation accepts it. `call_tool` resolves only one operation. It returns the same images, files and errors as direct calls. The [Python walkthrough](../examples/agents/clearance.py) uses this mode to design and lay out a gauge.
+
 `feta mcp` publishes full tool schemas. `feta mcp --compact` keeps all operations and shortens the initial argument descriptions. Request `tool_schema` with `{"name":"put"}` for a full input schema in compact mode. The separate `schema` tool always describes the scene. For engineering operations with a shared filesystem, set `dir` to save large results on the server and return a summary.
 
 The stdio server negotiates MCP 2024-11-05, 2025-03-26, 2025-06-18 or 2025-11-25. Complete `initialize` and send `notifications/initialized` before listing or calling tools. On the two earlier versions, read JSON results from text content. Newer versions also expose `structuredContent`. Check `isError` and inspect content blocks for files or images.
@@ -53,7 +75,7 @@ In MCP and JSON Lines, `{"format":"glb"}` returns Packed bytes. Request `{"forma
 
 For [geometry exports](exports.md), call `export` with `{"format":"step"}` for faceted STEP (`model/step`), `{"format":"stl"}` for binary STL (`model/stl`) or `{"format":"obj"}` for OBJ (`model/obj`). The `stp` alias also returns `model.step`. For large files, use a shared path such as `{"path":"lamp.stp"}` to avoid sending the base64 payload.
 
-Also supported by `export` are `3mf`, `ply`, `usdz`, `fbx`, `iges` (alias `igs`), `dxf`, `svg` and `pdf`. See [export formats](exports.md) for units, axes, drawing views and material support. Precision CAD commands run separately through the CLI.
+Also supported by `export` are `3mf`, `ply`, `usdz`, `fbx`, `iges` (alias `igs`), `dxf`, `svg` and `pdf`. See [export formats](exports.md) for units, axes, drawing views and material support. [Parametric CAD](parametric-cad.md), [sketch solving](parametric-cad.md#solve-a-sketch) and the [engineering loop](engineering-loop.md) are available through [CAD tools](cad-tools.md) and the CLI. Load the returned scene to adopt it. Keep the editable design for future CAD edits.
 
 Use `batch` to publish several files from the same revision to a new server directory. The response gives the directory, revision and entries from the manifest. For example, send this line to an existing JSON Lines session.
 

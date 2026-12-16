@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 use std::env;
 
 const USAGE: &str =
-    "feta mcp config <claude|claude-code|claude-desktop|cursor|gemini|vscode|codex> [--compact]";
+    "feta mcp config <claude|claude-code|claude-desktop|cursor|gemini|vscode|codex> [--compact|--discover]";
 
 pub fn run(args: &[String]) -> Result<Value, Fault> {
     if args.is_empty() || args == ["-h"] || args == ["--help"] {
@@ -25,6 +25,7 @@ pub fn run(args: &[String]) -> Result<Value, Fault> {
     let (client, server_args) = match args {
         [client] => (client, &["mcp"][..]),
         [client, flag] if flag == "--compact" => (client, &["mcp", "--compact"][..]),
+        [client, flag] if flag == "--discover" => (client, &["mcp", "--discover"][..]),
         _ => return Err(USAGE.into()),
     };
     let exe = env::current_exe()?;

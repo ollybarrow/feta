@@ -1,0 +1,88 @@
+# Modelling tools
+
+Use the 32 `scene_*` tools to try an edit before applying it. Each returns a validated `scene`, the session `revision` and a list of `bakedParts`. The live scene and undo history stay unchanged. Pass the returned `scene` to another modelling tool to continue editing, or call `load` with that scene and the original `ifRevision` to adopt the result.
+
+## Try a layout
+
+Start `feta serve` for JSON Lines or use the same tool names and arguments over [MCP](agent-interfaces.md). Inspect the catalogue with these requests.
+
+```jsonl
+{"op":"discover_tools","args":{"group":"modelling","details":true}}
+{"op":"discover_tools","args":{"name":"scene_mate"}}
+```
+
+Each full input schema includes a runnable `examples[0]` with a small scene. Remove the `scene` field to work from the active session, and adjust any part names. On a fresh connection, try this example.
+
+```jsonl
+{"op":"load","args":{"ifRevision":0,"scene":{"version":1,"name":"Housing","parts":[{"name":"base","shape":{"type":"box","size":[0.12,0.01,0.06]}},{"name":"cap","shape":{"type":"box","size":[0.04,0.01,0.03],"center":[0,0.02,0]}}]}}}
+{"op":"scene_mate","args":{"parts":["cap"],"reference":"base","axis":"y","side":"max","gap":0.002,"ifRevision":1}}
+{"op":"inspect","args":{"name":"cap"}}
+```
+
+The proposal places the cap centre at Y ≈ 0.012 m, leaving 2 mm above the base. The inspection still reports Y = 0.02 m. To adopt the proposal, pass the second reply’s `result.scene` as `load`’s `scene` and set `ifRevision` to 1. If the revision has changed, inspect the new scene first. Check clearances with [spatial tools](spatial-tools.md) after adoption.
+
+## Arguments and geometry
+
+Lengths use metres. Vectors are [X, Y, Z] with Y up. `axis` takes `x`, `y` or `z`. When available, `parts` is a nonempty list of unique, exact names. An optional selection defaults to the entire scene in source order. Every tool starts from a nonempty scene.
+
+Layout uses world-axis bounds of the referenced mesh vertices at float32 precision. Curves follow their tessellation. Mating, dropping and packing use bounding boxes and can leave air gaps around concave or curved geometry. They do not establish persistent constraints. Use [assembly tools](assembly.md) for constraints.
+
+### Transform a selection as one group
+
+| Tool | Behaviour |
+| --- | --- |
+| `scene_translate` | Move by `offset`. |
+| `scene_rotate` | Turn by right-handed `degrees` around a nonzero `direction` through `pivot`. Defaults to the group centre. |
+| `scene_scale` | Multiply lengths and distances from `pivot` by a positive `factor`. Defaults to the group centre. |
+| `scene_mirror` | Reflect across `axis` = `plane`. Supply `copyPrefix` to keep originals and add reflected copies. |
+| `scene_fit_box` | Preserve proportions and maximise size inside `size`. Place the group centre at `center`, defaulting to the origin. |
+| `scene_resize` | Stretch each axis independently to `size` around the group centre. Requires three nonzero spans. |
+
+### Arrange parts
+
+| Tool | Behaviour |
+| --- | --- |
+| `scene_align` | Move each part’s `mark` (`min`, `center` or `max`) along `axis` to coordinate `at`. |
+| `scene_place` | Move a group’s fractional `anchor` to `target`. For instance, [0.5, 0, 0.5] selects the bottom centre. Default is the centre. |
+| `scene_mate` | Centre selected parts as a group on the `min` or `max` side of the stationary `reference` along `axis` with optional `gap`. |
+| `scene_distribute` | Space at least three centres evenly along `axis` between the two outer centres, keeping spatial order. |
+| `scene_stack` | Stack along positive `axis` in selection order from `start` with optional `gap`. |
+| `scene_snap` | Round each centre to the nearest grid location defined by XYZ `spacing` and optional `origin`. Half steps round away from the grid origin. |
+| `scene_pack` | Fit upright boxes on an XZ `bed` [width, depth] from low corner `origin`, using optional `gap` between parts. The descending-depth shelf heuristic ignores unselected parts and can fail even if another arrangement would fit. |
+| `scene_explode` | Scale vectors from `pivot` to each centre by `factor`, keeping dimensions fixed. Defaults to the group centre. |
+| `scene_drop` | Lower a group vertically onto the highest stationary support below it or the `floor`, default Y = 0. Reject existing bounds overlap. |
+
+### Build arrays
+
+Counts include the first instance. Array copies append `_2`, `_3` and so on to each original name. Conflicting names fail the operation.
+
+| Tool | Behaviour |
+| --- | --- |
+| `scene_clone` | Copy a selection with a name `prefix` and optional `offset`. |
+| `scene_linear_array` | Place `count` instances at successive multiples of `step`. |
+| `scene_radial_array` | Rotate `count` instances around `pivot` and `direction` at equal angles over a full circle. |
+| `scene_grid_array` | Fill `rows` and `columns` in row-major order using independent `rowStep` and `columnStep` vectors. |
+| `scene_path_array` | Move the group centre to the first of the path’s `points`, then space `count` instances by arc length through the last point. Orientation stays fixed. |
+
+### Organise and finish
+
+| Tool | Behaviour |
+| --- | --- |
+| `scene_rename` | Apply the `names` map simultaneously, including swaps. |
+| `scene_reorder` | Put selected names first in the supplied order. Others retain relative order. |
+| `scene_extract` | Return selected parts as a new scene with the requested `name` and return unselected parts in `remainder`. |
+| `scene_merge` | Append the scene in `other` with optional `prefix` and `offset`. |
+| `scene_filter` | Keep parts matching all supplied conditions. Use case-sensitive `contains`, a `shape` type or `minSpan` on the longest dimension. Set `invert` to keep the complement. |
+| `scene_deduplicate` | Keep the first selected part in scene order for each exact shape, colour and authored surface combination. |
+| `scene_bake` | Convert selected geometry to indexed meshes, keeping authored attributes. |
+| `scene_join` | Combine selected triangles into one mesh under `name`. Requires matching authored finishes and attribute channels. No welding or boolean union occurs. |
+| `scene_envelope` | Add a box named `name` around the group with optional `padding` on each face. |
+| `scene_material` | Replace [surface settings](materials.md) with `material` and optionally override `color`. An empty material object resets the surface. |
+| `scene_transfer_finish` | Copy authored colour and surface settings from a `reference` part. |
+| `scene_gradient` | Set part colours by centre along `axis`, interpolated in sRGB from `from` to `to`. Both are `#RRGGBB` strings. |
+
+## Limits
+
+Translations and uniform positive scaling retain native shapes. Other transforms can convert shapes to editable indexed meshes. `bakedParts` lists converted part names, including source names during joins. Keep the original scene for editing primitive dimensions. Mesh reflections reverse triangle winding and transforms update explicit normals. Procedural finishes regenerate when the scene loads.
+
+The output must pass scene decoding and full mesh generation, including the 512-part and 1,000,000-vertex limits. Each scene must fit inside the 8 MiB input budget with 1 KiB reserved for the request envelope. Check the total size of a composed request before sending it. Changes to names and geometry do not update external CAD files, motion plans or assembly references.

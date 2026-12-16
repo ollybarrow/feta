@@ -1,6 +1,6 @@
 //! Decimate only disjoint, row-major rectangular patches. No edge welding,
 //! vertex movement or changes to the number of connected components.
-use feta::model::Indexed;
+use crate::model::Indexed;
 use std::collections::HashSet;
 
 fn quad(a: usize, width: usize, reverse: bool) -> [u32; 6] {

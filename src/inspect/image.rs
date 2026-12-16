@@ -22,7 +22,7 @@ pub(super) fn over(back: [u8; 4], mut front: [u8; 4], alpha: f32) -> [u8; 4] {
     front
 }
 
-pub(super) struct Image {
+pub(crate) struct Image {
     pub w: usize,
     pub h: usize,
     pub pixels: Vec<[u8; 4]>,

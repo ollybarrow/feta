@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "name": "Rectangular to round duct elbow",
+  "units": "mm",
+  "parameters": {
+    "width": 50, "depth": 34, "radius": 12, "wall": 2,
+    "rise": 28, "bend": 20, "outlet_x": 40,
+    "outlet_z": {"$add":["$rise","$bend",16]},
+    "walls": {"$mul":[2,"$wall"]}
+  },
+  "constraints": [
+    {"label":"Positive wall","left":"$wall","op":">","right":0},
+    {"label":"Open inlet","left":{"$min":["$width","$depth"]},"op":">","right":"$walls"},
+    {"label":"Open outlet","left":"$radius","op":">","right":"$wall"},
+    {"label":"Clear the inside of the bend","left":"$bend","op":">","right":"$radius"},
+    {"label":"Fit the bend before the outlet","left":"$outlet_x","op":">","right":"$bend"}
+  ],
+  "features": [
+    {
+      "id":"inlet","op":"sketch",
+      "profile":{"type":"rectangle","size_mm":["$width","$depth"]},
+      "holes":[{"type":"rectangle","size_mm":[{"$sub":["$width","$walls"]},{"$sub":["$depth","$walls"]}]}]
+    },
+    {
+      "id":"round","op":"sketch","origin_mm":[0,0,"$rise"],
+      "profile":{"type":"circle","radius_mm":"$radius"},
+      "holes":[{"type":"circle","radius_mm":{"$sub":["$radius","$wall"]}}]
+    },
+    {"id":"adapter","op":"loft","sketches":["inlet","round"]},
+    {
+      "id":"pipe","op":"sweep","sketch":"round","bend_radius_mm":"$bend",
+      "path_mm":[[0,0,"$rise"],[0,0,"$outlet_z"],["$outlet_x",0,"$outlet_z"]]
+    },
+    {"id":"duct","op":"union","target":"adapter","tool":"pipe"}
+  ]
+}

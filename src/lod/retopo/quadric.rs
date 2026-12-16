@@ -2,7 +2,7 @@
 //! planes inherited from the original mesh. Open edges contribute a second
 //! perpendicular plane to discourage changes to the outline.
 use super::{Edge, Fan};
-use feta::model::Mesh;
+use crate::model::Mesh;
 
 pub(super) type Point = [f64; 3];
 
