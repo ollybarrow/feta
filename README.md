@@ -2,55 +2,276 @@
 <p align="center"><strong>Build in 3D at the speed of thought.</strong></p>
 
 <p align="center">
-  <a href="#replay-the-motorcycle"><img src="docs/images/gallery/swarm.gif" width="736" alt="Swarm Replay shows four modelers’ contributions to the Meridian 650. Colored cursors place the frame, wheels, boxer engine, fuel tank and leather luggage."></a>
+  <a href="#agent-quickstart">Agent quickstart</a> ·
+  <a href="#choose-a-workflow">Choose a workflow</a> ·
+  <a href="#use-claude-code-or-another-agent">Connect an agent</a> ·
+  <a href="#inside-feta">Gallery</a> ·
+  <a href="#working-on-feta">Code map</a>
 </p>
 
+Feta is an open-source **3D modeler for AI agents** written in Rust. Edit named parts in JSON, render a preview and check the exported model against measurements. Use the CLI for files or keep a scene open through MCP or JSON Lines.
+
 <p align="center">
+  <a href="#replay-the-motorcycle"><img src="docs/images/gallery/swarm.gif" width="736" alt="Swarm Replay shows four modelers’ contributions to the Meridian 650. Colored cursors place the frame, wheels, boxer engine, fuel tank and leather luggage."></a><br>
   <strong>4 modelers · 507 named parts · 24 geometry checks passed</strong><br>
   <a href="#replay-the-motorcycle">Replay this build</a> ·
   <a href="#give-a-team-a-brief">Give a team a brief</a> ·
-  <a href="#inside-feta">Gallery</a> ·
-  <a href="#render-the-bike-in-4k">4K render</a> ·
-  <a href="AGENTS.md">Agent guide</a>
+  <a href="#render-the-bike-in-4k">4K render</a>
 </p>
 
-Feta is an open-source **3D modeler for AI agents**, written in Rust. Give a team [one motorcycle brief](benchmarks/meridian-650/brief.txt) and each agent builds a different assembly. Feta joins the parts, checks the fit and sends the renders for review. Every part stays editable, right down to the spokes.
+## Agent quickstart
+
+- **Already connected to Feta?** Call `discover_tools` with `{"summary":true}` for groups, units and limits. [Inspect the session](#find-and-call-a-tool) before editing. Keep the same connection through export.
+- **Using a shell?** [Try the cart](#build-and-check-the-cart) or [make a lamp from a prompt](docs/first-model.md).
+- **Changing Feta itself?** Start with the [code map and tests](#working-on-feta).
+
+Read [AGENTS.md](AGENTS.md) for project instructions. For the [once-per-chat update check](docs/agent-interfaces.md#chat-update-checks), reuse a fresh hook or MCP startup result. Checks never install updates. `FETA_UPDATE_CHECK=0` disables them.
+
+### Build and check the cart
+
+Run this block from the [repository root](docs/first-model.md#build-the-current-cli) with Rust 1.88+ and a POSIX shell. The [cart](examples/cart.json) runs on CPU without an AI account. Each run creates a fresh working copy under `out/`.
+
+```sh
+cargo build --release --locked
+mkdir -p out
+work=$(mktemp -d out/cart.XXXXXX)
+cp examples/cart.json "$work/scene.json"
+target/release/feta inspect "$work/scene.json"
+target/release/feta preview "$work/scene.json" -o "$work/preview.png"
+target/release/feta build "$work/scene.json" -o "$work/model.glb"
+target/release/feta audit "$work/model.glb" examples/cart-measurements.json > "$work/audit.json" &&
+  cat "$work/audit.json"
+```
+
+Look for **7 parts** in `inspect` and `"pass":true` in `$work/audit.json`. Open `$work/preview.png` to check the deck and wheels. The [8 checks](examples/cart-measurements.json) include floor contact and an 800 mm wheelbase.
+
+**Optional failure test** — In the copy, move both `wheel.back.*` centers from Z = −0.40 to −0.25 m. Rebuild and repeat the audit. It exits nonzero and flags `Rear station` and `Wheelbase`. The wheelbase is now 150 mm short. Keep the plan fixed while repairing the geometry.
+
+### What to keep and deliver
+
+1. **Source** — Use **metres, Y up** and stable part names in [scene JSON](docs/model-format.md). Run `target/release/feta schema` for the format. [Parametric CAD](docs/parametric-cad.md) uses **millimetres**. Keep `design.json` for formulas and feature history.
+2. **Evidence** — Inspect the preview, measurements, warnings and `pass` flags. Report assumptions and any failed checks.
+3. **Files** — Deliver `scene.json`, `preview.png` and `model.glb` from the same revision, plus requested formats and reports. Packed GLB needs meshopt support. Add `--standard` to `build` for other viewers.
+
+## Choose a workflow
+
+| User request | Start with | Check before delivery |
+| --- | --- | --- |
+| Make a model or edit named parts | [Scene format](docs/model-format.md) · [Examples](examples/) · [Revision history](docs/model-history.md) | Part names, units and [measurements](docs/measurements.md) |
+| Compare concepts or build a complete design | [Ideas](#explore-rough-prototypes-with-ideas) for alternatives · [Studio](#give-a-team-a-brief) for one reviewed model | Gallery trade-offs or Studio acceptance in `status.json` |
+| Edit an STL, OBJ, GLB or STEP | [Recover a mesh](docs/reverse.md) · [Import CAD](docs/cad-import.md) | Recovered dimensions and any retained mesh sections |
+| Change dimensions or produce STEP | [Parametric CAD](#from-a-scene-to-cad-and-print) · [Engineering loop](docs/engineering-loop.md) | Sketch constraints and whether STEP needs precision solids |
+| Check fit, motion or removal order | [Mates](docs/assembly.md) · [Tolerances](docs/tolerance.md) · [Animation](docs/motion.md) · [Exploded views](#take-an-assembly-apart) | Clearances, collisions and blocked moves |
+| Mount a PCB or route a harness | [Board workflow](#mount-and-wire-a-circuit-board) · [Wiring](#route-wires-and-connectors) | Pin assignments, fit and routing warnings |
+| Prepare a print or drawings | [3D printing](#prepare-a-3d-print) · [Drawings](docs/drawings.md) · [Manufacturing](docs/manufacturing.md) | Wall thickness, build volume and layer preview |
+| Compare engineering options | [Design study](#run-a-design-study) · [Physics](docs/physics-tools.md) · [Parts library](docs/part-library.md) | Load assumptions, source dimensions and selection criteria |
+| Render or convert a model | [Materials](docs/materials.md) · [4K and transparency](docs/rendering.md) · [Export formats](docs/exports.md) | Framing, scale and viewer compatibility |
+
+## Use Claude Code or another agent
+
+### Connect over MCP
+
+After building Feta, print a server entry for Claude Code.
+
+```sh
+target/release/feta mcp config claude-code --discover
+```
+
+Merge the entry into `.mcp.json` and reload the client. The command leaves settings untouched. Substitute `codex`, `gemini`, `cursor`, `vscode` or `claude-desktop` for other [clients](docs/agent-interfaces.md#connect-your-client). For Codex, decode the `toml` field before merging it into `~/.codex/config.toml`.
+
+### Find and call a tool
+
+Discovery mode exposes four tools for [323 operations](docs/agent-toolkit.md#discover-capabilities). Use `check_update` for version checks. After initialization, send these [MCP `tools/call` parameters](docs/agent-interfaces.md#mcp) in order to find `inspect`, get its schema and read the scene.
+
+```jsonl
+{"name":"discover_tools","arguments":{"group":"scene","query":"inspect"}}
+{"name":"tool_schema","arguments":{"name":"inspect"}}
+{"name":"call_tool","arguments":{"name":"inspect","arguments":{}}}
+```
+
+Check the operation inside `call_tool` before approving file writes or worker launches. For per-tool permissions, launch `target/release/feta mcp --compact` or `target/release/feta mcp` and call operations directly. In any mode, `discover_tools` with `{"name":"put"}` returns the definition of `put`.
+
+### Run a JSON Lines session
+
+Start `target/release/feta serve` and send one request per line to the **same process**. This example assumes a fresh session.
+
+```jsonl
+{"op":"inspect","args":{}}
+{"op":"put","args":{"ifRevision":0,"part":{"name":"base","shape":{"type":"box","size":[0.1,0.01,0.06]}}}}
+{"op":"inspect","args":{"name":"base"}}
+{"op":"preview","args":{"size":128}}
+{"op":"export","args":{"format":"glb","ifRevision":1}}
+{"op":"export","args":{"format":"json","ifRevision":1}}
+```
+
+The session starts empty at revision 0. The second `inspect` shows a **100 × 10 × 60 mm** base at revision 1. In full or compact MCP, use each `op` as the tool name and `args` as its arguments. In discovery mode, pass them to `call_tool` as `name` and `arguments`.
+
+- **Edits** — Pass the latest revision as `ifRevision` where supported. On conflict, inspect again. Group changes in a [transaction](docs/agent-toolkit.md#make-a-reversible-change). Review proposed scenes before adopting them with `load`.
+- **Files** — For [JSON Lines](docs/agent-interfaces.md#json-lines), check `ok` and decode `result.pngBase64` or `result.dataBase64`. For [MCP](docs/agent-interfaces.md#mcp), check `isError` and retrieve images and resources from `content`. Attach files through the client when the server filesystem is remote.
+
+## Worked examples
+
+Run from the repository root after the [CLI build](#build-and-check-the-cart). Create the `out/` parent if needed and choose a fresh destination for each example.
+
+### Give an agent a design problem
+
+> Size a printed bore for an 8 mm shaft, make a test gauge and check whether four copies fit a 220 mm bed.
+
+Run `python3 examples/agents/clearance.py target/release/feta`. The [example](examples/agents/clearance.py) uses MCP discovery to select [print design tools](docs/print-design-tools.md) and pass measurements between them.
+
+### Run a design study
+
+The [beam example](examples/agents/beam.py) picks the lightest beam within a 1 mm deflection limit. The [engineering walkthrough](docs/design-tools.md) compares 256 sections and produces an enclosure, drawings, 3MF and bill of materials.
+
+```sh
+python3 examples/agents/beam.py target/release/feta out/beam
+python3 examples/agents/engineering.py target/release/feta out/studies
+```
+
+### Take an assembly apart
+
+```sh
+target/release/feta disassemble examples/disassembly/scene.json --plan examples/disassembly/rules.json -o out/cove
+```
+
+Open **`out/cove/viewer.html`** to play or reverse the speaker assembly. The three screws lift out before the lid. [Disassembly](docs/disassembly.md) checks straight withdrawal of separate closed parts. Read `report.json` for blockers before sharing `animated.glb` and `exploded.json`.
+
+## Explore rough prototypes with /ideas
+
+Try `/ideas A cordless reading lamp for a narrow bedside table` in Claude Code or Gemini CLI, or `$ideas` in Codex. Each agent designs a complete alternative. To compare three [saved drafts](docs/ideas.md#try-the-lamp-example-offline) offline, run this command and open `out/lamps/index.html`.
+
+```sh
+target/release/feta ideas "A cordless reading lamp for a narrow bedside table" --collect examples/ideas -o out/lamps
+```
+
+For a new brief, sign in to your [chosen agent CLI](docs/studio.md#choose-an-agent) and omit `--collect examples/ideas`. This starts three workers. Add `--count 4` for a fourth concept.
+
+## Give a team a brief
+
+[Studio](docs/studio.md) builds **one model**. A surveyor sets measurements, parallel agents build assemblies and a reviewer checks the merged result. Repairs use the original measurements.
+
+Sign in to Codex CLI or add `--agent claude` for Claude Code. [Agent calls](docs/studio.md#choose-an-agent) share briefs, references and renders with those sessions. Limit the [budget](docs/quality.md) with `--max-calls` and `--max-seconds`.
+
+```sh
+target/release/feta studio \
+  "Build a deep-sea research pod on four crab legs. Give it a brass pressure hull, a bubble canopy with a pilot seat, and two articulated sampling claws. Make all four feet meet the seabed." \
+  --parallel 3 -o out/nautilus
+```
+
+Check `out/nautilus/status.json` for acceptance. On success, deliver `model.glb`, `preview.png` and the merged `source/scene.json`, which includes repairs. [Watch the team](#watch-the-team-work) or run `target/release/feta live out/nautilus --json` without a display.
+
+## From a scene to CAD and print
+
+**Scene exports** use sampled surfaces. Use [batch export](docs/exports.md) for several formats, [draw](docs/drawings.md) for sections and [manufacture](docs/manufacturing.md) to check walls.
+
+```sh
+target/release/feta batch examples/cart.json --formats glb,3mf,usdz,fbx,ply,iges,pdf -o out/cart-files
+target/release/feta draw examples/cart.json --view front --section-mm 0 -o out/section.dxf
+target/release/feta manufacture examples/cart.json --wall-mm 1.2
+```
+
+Plain `build` exports **faceted STEP**. For **precision solids**, use [Open CASCADE](docs/cad.md#install-the-optional-cad-kernel). The CLI can inspect [feature history](docs/parametric-cad.md) and [solve sketches](docs/parametric-cad.md#solve-a-sketch) without the kernel.
+
+```sh
+target/release/feta cad history examples/cad/parametric-pulley.json
+target/release/feta cad solve examples/cad/solved-slide.json
+```
+
+With the optional kernel installed, rebuild an eight-port pulley or run the [engineering loop](docs/engineering-loop.md) to move a stop by 2 mm while preserving 56 mm of travel.
+
+```sh
+target/release/feta cad rebuild examples/cad/parametric-pulley.json --set port_count=8 -o out/pulley
+target/release/feta engineer examples/cad/solved-slide.json examples/cad/slide-repair.json -o out/slide
+```
+
+## Mount and wire a circuit board
+
+The [Beacon walkthrough](docs/electronics.md) builds a board, solves [assembly constraints](docs/assembly.md), checks [M3 clearance](docs/tolerance.md) and routes two leads. Each command reads the previous stage's `scene.json`.
+
+```sh
+E=examples/electronics
+target/release/feta electronics "$E/board.json" --scene "$E/base.json" -o out/board
+target/release/feta assembly out/board/scene.json "$E/assembly.json" -o out/mounted
+target/release/feta tolerance out/mounted/scene.json "$E/tolerance.json" -o out/fit
+target/release/feta wiring "$E/wiring.json" --scene out/fit/scene.json -o out/wired
+```
+
+Trace nets in `out/board/board.html` and inspect `out/wired/model.glb`. See [KiCad exchange](docs/kicad.md) and [PCB checks](docs/pcb-checks.md) for board design.
+
+## Route wires and connectors
+
+Try a [two-wire lead](examples/wiring/lead.json) or a [branched harness](docs/wiring.md). See [automatic routing](docs/autorouting.md), [trays](docs/trays.md) and [sleeves](docs/sleeves.md).
+
+```sh
+target/release/feta wiring check examples/wiring/sensor-harness.json
+target/release/feta wiring examples/wiring/sensor-harness.json -o out/harness
+```
+
+Review pin assignments in `out/harness/wiring.html`, check warnings and verify connector dimensions against the actual parts. The bundle includes the scene, GLB, SVG diagram, bill of materials and wire cut list.
+
+## Prepare a 3D print
+
+Try the [calibration models](docs/print-calibration.md) or use your own scene, STL, 3MF, OBJ, static GLB, STEP or IGES file.
+
+```sh
+target/release/feta print estimate examples/printing/calibration/cube.json --material petg
+target/release/feta print prepare examples/printing/calibration/pins.json --copies 4 -o out/pin-plate
+```
+
+Check `out/pin-plate/report.json` and step through `layers.html` before using the Z-up 3MF or STL. With [PrusaSlicer](docs/printing.md#slice-locally), `print slice` adds G-code or SL1 masks. Verify the [printer profile](docs/printing.md) and inspect the job before use. Feta never sends jobs to a printer.
+
+## Watch the team work
+
+[![The Studio timeline shows the modelers’ contributions, a rejected assembly and its repair.](docs/images/gallery/live.gif)](docs/live.md)
+
+Open the [Studio project](#give-a-team-a-brief) on a desktop GPU. Inspect a failed measurement and compare the repair. The optional last command uses FFmpeg to save a ten-second [Swarm replay](docs/live.md#watch-a-swarm-replay).
+
+```sh
+cargo build --release --locked --features live
+target/release/feta live out/nautilus
+target/release/feta live out/nautilus --swarm --movie out/nautilus.mp4
+```
+
+For a new build add `--live` to Studio. [Generation modes](docs/quality.md) control drafts, repairs and comparisons. The default build supports [headless inspection](docs/live.md#work-without-a-display).
 
 ## Replay the motorcycle
 
-With Git, Rust 1.88 or newer and a [desktop GPU](docs/gpu.md), open the project above. The replay runs locally without Blender or an AI account.
+Replay the [Meridian 650](benchmarks/meridian-650/swarm/) from the opening animation on a [desktop GPU](docs/gpu.md). The four modelers worked from [one brief](benchmarks/meridian-650/brief.txt). The replay uses saved geometry and requires no AI account.
 
 ```sh
-git clone https://github.com/ollybarrow/feta.git
-cd feta
 cargo run --release --locked --features live --bin feta -- live benchmarks/meridian-650/swarm --swarm
 ```
 
-Drag to orbit, press **Space** to pause and scrub the timeline to see where a part fits. [Swarm Replay](docs/live.md#watch-a-swarm-replay) animates the saved geometry. Each color identifies a modeler. The team built the [actual parts](benchmarks/meridian-650/swarm/) in parallel. Feta choreographs the pointers for the ten-second replay.
+Drag to orbit, press **Space** to pause or scrub the timeline. Animated cursors show which modeler built each part.
 
 ## Render the bike in 4K
 
 <p align="center">
-  <a href="benchmarks/meridian-650/heritage/"><img src="docs/images/gallery/heritage.gif" width="720" alt="The Heritage scrambler separates into wheels, engine, exhausts, tank and controls, then comes back together."></a>
-</p>
-
-The Heritage scrambler is a separate build with **509 named parts and 37 geometry checks**. Run this example from the checkout with Rust 1.88 or newer. It uses the CPU and requires no AI account.
+  <a href="benchmarks/meridian-650/heritage/"><img src="docs/images/gallery/heritage.gif" width="720" alt="The [Heritage scrambler](benchmarks/meridian-650/heritage/) has **509 parts and 37 geometry checks**. This [Rust example](examples/heritage.rs) runs on CPU without an AI account.
 
 ```sh
 cargo run --release --locked --example heritage
 ```
 
-Open **`out/heritage/heritage.png`** for the 3840 × 2160 render. Beside it are the packed `model.glb`, editable `scene.json` and measurement report `audit.json`. To run again, append `-- out/another-bike` with a new directory name.
+Open **`out/heritage/heritage.png`** for the 3840 × 2160 render. The folder includes `model.glb`, `scene.json` and `audit.json`. To rerun, append `-- out/another-bike` with a fresh name.
 
-The [Rust example](examples/heritage.rs) starts with the touring bike, replays nine recorded edits, applies six finishes and measures the exported GLB before rendering. [See the studio shot, verify the files or make the exploded view](benchmarks/meridian-650/heritage/).
-
-For [4K output](docs/rendering.md#render-in-4k) from your own model, run `feta render model.glb --4k -o hero.png` or `feta preview scene.json --4k -o hero.png`. In MCP, call `preview` with `{"resolution":"4k"}`.
-
-For a [transparent PNG](docs/rendering.md#transparent-and-solid-backgrounds), add `--transparent` to a render or a scene preview. Add `--keep-shadow` to a transparent CPU studio render for a soft ground shadow, or choose a solid background with `--background '#151F34'`.
+For [4K output](docs/rendering.md#render-in-4k) use `--4k` with `render` or `preview`, or pass `{"resolution":"4k"}` to MCP `preview`. For a [transparent PNG](docs/rendering.md#transparent-and-solid-backgrounds) use `--transparent`. Add `--keep-shadow` for a CPU studio ground shadow.
 
 ```sh
 target/release/feta render out/heritage/model.glb --transparent --size 1600x1000 -o out/bike.png
 ```
+
+## Take the bike further
+
+[Infer a rig](docs/mechanics.md) from the static GLB or [animate](docs/motion.md) the exploded view with a known plan. Inspect `out/rolling/proposal.json` before relying on inferred joints.
+
+```sh
+target/release/feta understand out/heritage/model.glb -o out/rolling
+target/release/feta animate out/heritage/scene.json \
+  benchmarks/meridian-650/heritage/explode.json -o out/exploded
+```
+
+Open each `model.glb` in a viewer with meshopt support. To compare design revisions, [replay the scrambler conversion](benchmarks/meridian-650/scrambler/) and inspect the [branch history](docs/model-history.md).
 
 ## Inside Feta
 
@@ -73,199 +294,18 @@ Every frame below comes from a Feta model. Follow a title to try it yourself.
 | ![Reflections move over brushed aluminium, green paint, leather, carbon fibre, copper and rubber.](docs/images/gallery/material.gif) | ![A telescope, observatory dome and ladder ride on the back of a giant tortoise.](docs/images/gallery/orbit.gif) |
 | See how the same light catches brushed aluminium, clearcoat, leather, carbon fibre, copper and rubber. | One agent built this 471-part observatory from a brief. Orbit the tortoise to find the astronomer’s ladder. |
 
-## Use Claude Code or another agent
+## Working on Feta
 
-Build Feta on the machine running your agent. To connect an existing chat, print the server entry and merge it into the client's settings. For Claude Code the project file is `.mcp.json`.
-
-```sh
-cargo build --release --locked
-target/release/feta mcp config claude-code --discover
-```
-
-[Client setup](docs/agent-interfaces.md#connect-your-client) covers Claude Desktop, Cursor, VS Code, Gemini CLI and Codex. Discovery mode gives the client four entry points to [323 operations](docs/agent-toolkit.md#discover-capabilities). Search by task, request a schema, then call the chosen operation. For hosts with per-tool permissions, use `--compact` or full mode to expose operation names individually.
-
-In a trusted checkout, Claude Code, Codex and Gemini CLI can [check GitHub at chat startup](docs/agent-interfaces.md#chat-update-checks). Feta also checks whenever an MCP connection initializes. Checks never install anything. Set `FETA_UPDATE_CHECK=0` to disable them.
-
-### Give an agent a design problem
-
-Use the [agent toolkit](docs/agent-toolkit.md) to solve sketches, inspect faces and clearances, compare variants, check loads and run the engineering loop directly over MCP or JSON Lines. Call `discover_tools` to see available operations, then `transaction` to apply a set of edits as one undoable change.
-
-Try “Size a printed bore for an 8 mm shaft, make a test gauge and check whether four copies fit a 220 mm bed.” The [printing guide](docs/print-design-tools.md) explains the measurements. The toolkit also includes editable components, CAD profiles, scene layout, geometry construction, mechanical sizing and electrical checks.
-
-The [Python example](examples/agents/beam.py) starts an MCP server and selects the lightest of four aluminium beams that meets a 1 mm deflection limit. It saves the ranking, analysis, scene, GLB and render.
-
-```sh
-python3 examples/agents/beam.py target/release/feta out/beam
-```
-
-### Run a design study
-
-The [engineering walkthrough](docs/design-tools.md) diagnoses a failing cantilever, repairs it, and compares 256 candidate sections. A second study uses a thermal model to select stock, designs a sensor enclosure, checks its three panels on the print bed and creates a 3MF, drawings and a bill of materials. Add `--step` with [Open CASCADE](docs/parametric-cad.md) installed to build precision STEP as well.
-
-```sh
-python3 examples/agents/engineering.py target/release/feta out/studies
-```
-
-Browse [9,378 sourced component records](docs/part-library.md), [calibrated image reconstruction](docs/vision-tools.md) and [engineering simulations](docs/physics-tools.md). Use the [manufacturing tools](docs/production-tools.md) for process checks, record [physical measurements](docs/feedback-tools.md) after fabrication and [benchmark agents](docs/coordination-tools.md) on reproducible numerical tasks.
-
-### Take an assembly apart
-
-Use [intelligent disassembly](docs/disassembly.md) to check which parts can slide out and in what order. Try the nine-part speaker driver. Open `cove/viewer.html` to play or reverse the sequence, scrub between steps and highlight individual parts. The same folder includes an animated GLB, exploded scene and removal instructions.
-
-```sh
-target/release/feta disassemble examples/disassembly/scene.json --plan examples/disassembly/rules.json -o cove
-```
-
-## Explore rough prototypes with /ideas
-
-Try `/ideas A cordless reading lamp for a narrow bedside table` in Claude Code or Gemini CLI. In Codex use `$ideas`. Three parallel agents explore a compact design, an adjustable one and a sculptural one. Each produces a separate editable model. The [Ideas guide](docs/ideas.md) includes a lamp example you can replay offline.
-
-```sh
-target/release/feta ideas "A cordless reading lamp" -o out/lamps
-```
-
-Open `out/lamps/index.html` to compare the previews and trade-offs, then download any scene or GLB. Add `--count 4` for a modular alternative.
-
-## Give a team a brief
-
-For a new design, [Studio](docs/studio.md) can split the work across two to four modelers. A surveyor sets the measurements. Feta assembles the parts, checks the exported model and sends the renders to an independent reviewer. The team can repair a failed round against the same measurements.
-
-Sign in to your chosen CLI. Studio and Team use Codex by default. Add `--agent claude` to use Claude Code or [configure a custom agent](docs/studio.md#choose-an-agent). Studio makes several agent calls and shares the brief, renders and any supplied references with those sessions.
-
-```sh
-cargo build --release --locked
-target/release/feta studio \
-  "Build a deep-sea research pod on four crab legs. Give it a brass pressure hull, a bubble canopy with a pilot seat, and two articulated sampling claws. Make all four feet meet the seabed." \
-  --parallel 3 -o out/nautilus
-```
-
-An accepted run leaves `model.glb`, `preview.png` and `source/scene.json` in `out/nautilus/`. For a single agent, start with the [desk lamp walkthrough](docs/first-model.md) or connect through [MCP](docs/agent-interfaces.md#mcp) or [JSON Lines](docs/agent-interfaces.md#json-lines).
-
-To send the same model to CAD, run `target/release/feta build out/nautilus/source/scene.json -o out/nautilus/model.step`. The [export guide](docs/exports.md) covers faceted STEP, binary STL for slicers and OBJ for mesh editors.
-
-## From a scene to CAD and print
-
-```sh
-target/release/feta batch examples/cart.json --formats glb,3mf,usdz,fbx,ply,iges,pdf -o cart-files
-target/release/feta draw examples/cart.json --view front --section-mm 0 -o section.dxf
-target/release/feta manufacture examples/cart.json --wall-mm 1.2
-```
-
-Use [drawings](docs/drawings.md) for dimensioned views and sections, [manufacturing checks](docs/manufacturing.md) for wall thickness and repair, and [constraints](docs/parameters.md) to keep related parts aligned. The optional [Open CASCADE tools](docs/cad.md) build precision STEP and IGES solids, perform booleans, round edges and hollow parts. [Import an existing CAD file](docs/cad-import.md) to recover editable geometry.
-
-Use [parametric CAD](docs/parametric-cad.md) to edit a sketch, change a dimension or replay a feature history. Inspect and edit offline. With Open CASCADE installed, rebuild the [pulley](examples/cad/parametric-pulley.json) with eight ports to get its editable design, measured history, STEP, Feta scene, GLB and preview.
-
-```sh
-target/release/feta cad history examples/cad/parametric-pulley.json
-target/release/feta cad rebuild examples/cad/parametric-pulley.json --set port_count=8 -o pulley
-```
-
-[Solve a sketch](docs/parametric-cad.md#solve-a-sketch) offline and inspect its remaining degrees of freedom. With Open CASCADE, the [engineering loop](docs/engineering-loop.md) can adjust selected parameters to pass dimension, manufacturing and motion checks. In this example it moves the stop by 2 mm to clear the carriage while preserving 56 mm of travel.
-
-```sh
-target/release/feta cad solve examples/cad/solved-slide.json
-target/release/feta engineer examples/cad/solved-slide.json examples/cad/slide-repair.json -o slide
-```
-
-## Mount and wire a circuit board
-
-The [Beacon walkthrough](docs/electronics.md) builds a two-layer indicator board, seats it on standoffs, checks M3 clearance and routes two leads around a cable guard. Each stage saves a new editable scene. Open `board/board.html` to trace nets and `wired/model.glb` to inspect the finished model.
-
-```sh
-E=examples/electronics
-target/release/feta electronics "$E/board.json" --scene "$E/base.json" -o board
-target/release/feta assembly board/scene.json "$E/assembly.json" -o mounted
-target/release/feta tolerance mounted/scene.json "$E/tolerance.json" -o fit
-target/release/feta wiring "$E/wiring.json" --scene fit/scene.json -o wired
-```
-
-Use [assembly constraints](docs/assembly.md) independently to solve mates and generate exploded views. Check [manufacturing tolerances](docs/tolerance.md) for sliding and press fits, stack limits and shrinkage compensation. For electronics, see [KiCad exchange](docs/kicad.md) and [board design checks](docs/pcb-checks.md).
-
-## Route wires and connectors
-
-[Build a wiring harness](docs/wiring.md) with plugs, sockets, headers, terminal blocks, splices and cable ties. Try [automatic obstacle avoidance](docs/autorouting.md), [cable trays](docs/trays.md) or [flexible sleeves](docs/sleeves.md). Start with the [two-wire lead](examples/wiring/lead.json) or add a branched harness to an existing scene.
-
-```sh
-target/release/feta wiring check examples/wiring/sensor-harness.json
-target/release/feta wiring examples/wiring/sensor-harness.json -o harness
-```
-
-Open `harness/wiring.html` to trace each connection and inspect the pin assignments. The directory includes an editable scene, a 3D GLB, a printable SVG diagram, a bill of materials and a wire cut list. Review the warnings and verify generic connector dimensions against the actual parts.
-
-## Prepare a 3D print
-
-Start with the [calibration models](docs/print-calibration.md) or open a Feta scene, STL, 3MF, OBJ, static GLB, STEP or IGES file. Use `print estimate` for a quick material quote. Use `print prepare` to arrange a plate, check the mesh and preview each layer offline.
-
-```sh
-target/release/feta print estimate examples/printing/calibration/cube.json --material petg
-target/release/feta print prepare examples/printing/calibration/pins.json --copies 4 -o pin-plate
-```
-
-Open `pin-plate/layers.html` to rotate the plate, highlight overhangs and step through the layers. Review `report.json` for checks and estimates. The directory also contains a Z-up 3MF and STL for your slicer. With [PrusaSlicer installed locally](docs/printing.md#slice-locally), `print slice` adds FDM G-code or resin SL1 masks and an interactive viewer. `print inspect` reads existing jobs. [Choose a profile](docs/printing.md) for your printer and verify the resulting file before use. Feta never sends a job to a printer.
-
-## Watch the team work
-
-[![The Studio timeline shows the modelers’ contributions, a rejected assembly and its repair.](docs/images/gallery/live.gif)](docs/live.md)
-
-Open the [live view](docs/live.md) to see each assembly arrive. Pick a measurement to find the parts it checks. Pause, change the brief and compare the repair with the previous model from the same angle.
-
-```sh
-cargo build --release --locked --features live
-target/release/feta live out/nautilus
-```
-
-Choose **[Swarm](docs/live.md#watch-a-swarm-replay)** to watch the model come together in 3D. Animated cursors follow parts from each modeler. Scrub back to see how the pieces fit, or save a 10-second MP4 with FFmpeg installed.
-
-```sh
-target/release/feta live out/nautilus --swarm --movie out/nautilus.mp4
-```
-
-Replaying a project uses no agent calls. For a new build, add `--live` to Studio. Choose a [generation mode](docs/quality.md) to set a budget. **Sketch** makes one draft. **Studio** adds repair rounds. **Professional** compares independent designs. **Masterpiece** keeps refining the winner while the comparisons show progress and budget remains.
-
-```sh
-target/release/feta studio "A red enamel mushroom lamp with ivory spots and a brass pull chain" \
-  --mode masterpiece --lanes 2 --max-calls 13 --max-seconds 650 --live -o out/lamp
-```
-
-For a [headless machine](docs/live.md#work-without-a-display), the default build can inspect a timeline with `feta live out/nautilus --json` and export a checkpoint in the [supported model and drawing formats](docs/exports.md).
-
-## Take the bike further
-
-Once you have built the CLI and run the Heritage example, try these two commands. The first infers a rig from the static model. The second exports the exploded view shown in the [4K walkthrough](#render-the-bike-in-4k).
-
-```sh
-target/release/feta understand out/heritage/model.glb -o out/rolling
-target/release/feta animate out/heritage/scene.json \
-  benchmarks/meridian-650/heritage/explode.json -o out/exploded
-```
-
-Open either output’s `model.glb` in an animation viewer with meshopt support. Inspect the inferred joints in `out/rolling/proposal.json`. The motion illustrates how the parts fit together. It does not certify real-world operation.
-
-<details>
-<summary><strong>Compare the two branches or restore a revision</strong></summary>
-
-```sh
-sh benchmarks/meridian-650/scrambler/run.sh
-bike=out/meridian-650-scrambler/bike
-target/release/feta log "$bike" scrambler
-target/release/feta show "$bike" scrambler '@boxer'
-target/release/feta diff "$bike" main scrambler
-```
-
-The [replay](benchmarks/meridian-650/scrambler/) keeps the tourer on `main` and checks file hashes against Rust 1.88 on macOS arm64. Learn how to [lock groups, merge one assembly or restore an earlier design](docs/model-history.md).
-
-</details>
+- **Commands** enter [`src/main.rs`](src/main.rs). MCP and JSON Lines share [protocol handling](src/protocol/), [operations](src/operations/) and [session state](src/session/).
+- **Geometry** starts in [`src/model/`](src/model/). See the [source map](CONTRIBUTING.md#find-the-implementation) for CAD, rendering, export and Studio.
+- **Tests** live beside the Rust code and in [`tests/`](tests/). Run `cargo fmt --all -- --check` and the [checks for your change](CONTRIBUTING.md#verify-a-change). Keep generated projects under `out/`.
 
 ## Reference
 
-| Task | Guides |
-| --- | --- |
-| Connect an agent | [Agent instructions](AGENTS.md) · [Skills](.agents/skills/) · [Protocol examples](docs/agent-interfaces.md) · [Rust example](examples/heritage.rs) |
-| Make a model | [Examples](examples/) · [Geometry](docs/model-format.md) · [Parameters](docs/parameters.md) · [History](docs/model-history.md) |
-| Work from a mesh | [Reverse engineering](docs/reverse.md) · [Automatic mechanical understanding](docs/mechanics.md) · [Animation and repair](docs/motion.md) |
-| Set up a shot | [Materials](docs/materials.md) · [CPU rendering](docs/rendering.md) · [GPU previews and live orbit](docs/gpu.md) |
-| Check and deliver | [Measurements](docs/measurements.md) · [GLB, STEP, STL, OBJ and LODs](docs/exports.md) · [Export benchmark](benchmarks/meridian-650/) |
+- **Agents** — [Skills](.agents/skills/) · [Offline tool catalogue](docs/agent-toolkit.md#browse-the-catalogue-offline) · [Examples](examples/agents/) · [Benchmarks](docs/coordination-tools.md)
+- **Engineering** — [Parameters](docs/parameters.md) · [Calibrated images](docs/vision-tools.md) · [Production](docs/production-tools.md) · [Prototype feedback](docs/feedback-tools.md)
+- **Delivery** — [GPU previews](docs/gpu.md) · [Export formats and LODs](docs/exports.md) · [Export benchmark](benchmarks/meridian-650/)
 
-Build from source for these features. The [v0.1.0 binaries](https://github.com/ollybarrow/feta/releases/tag/v0.1.0) predate Studio and Packed exports. For viewers without meshopt support, use `feta build scene.json --standard -o model.glb`.
+Build from source for these features. The [v0.1.0 binaries](https://github.com/ollybarrow/feta/releases/tag/v0.1.0) predate Studio and Packed exports.
 
 [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY.md)
