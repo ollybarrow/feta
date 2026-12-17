@@ -45,15 +45,7 @@ impl Connection {
         // structuredContent was added in June 2025. Keep metadata available
         // to legacy clients as JSON text without duplicating binary data.
         let structured = !matches!(self.version, Some("2024-11-05" | "2025-03-26"));
-        let (data, failed) = match result {
-            Ok(mut result) if name == "transaction" && result.get("pngBase64").is_some() => {
-                let data = result.as_object_mut().unwrap().remove("pngBase64").unwrap();
-                let mut reply = json!({"isError":false,"content":[{"type":"text","text":result.to_string()},{"type":"image","mimeType":"image/png","data":data}]});
-                if structured {
-                    reply["structuredContent"] = result;
-                }
-                return Ok(reply);
-            }
+        let (mut data, failed) = match result {
             Ok(mut result) if matches!(name, "preview" | "render") => {
                 let png = result
                     .get_mut("pngBase64")
@@ -94,8 +86,20 @@ impl Connection {
             }
             Err(e) => (json!({"error":e,"revision":s.revision}), true),
         };
-        let mut reply =
-            json!({"isError":failed,"content":[{"type":"text","text":data.to_string()}]});
+        // Reports may have one optional diagnostic image. Move it out before
+        // serializing the text so clients receive its bytes exactly once.
+        let image = match name {
+            "transaction" | "visual_review" if !failed => {
+                data.as_object_mut().and_then(|m| m.remove("pngBase64"))
+            }
+            _ => None,
+        };
+        let mut content = vec![json!({"type":"text","text":data.to_string()})];
+        if let Some(png) = image {
+            content.push(json!({"type":"image","mimeType":"image/png","data":png}));
+        }
+        let mut reply = json!({"isError":failed});
+        reply["content"] = Value::Array(content);
         if structured {
             reply["structuredContent"] = data;
         }

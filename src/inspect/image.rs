@@ -38,13 +38,18 @@ impl Image {
         }
     }
     pub fn decode(data: &[u8]) -> Result<Self, String> {
+        Self::decode_sized(data, None)
+    }
+    /// Enforce an aligned frame's dimensions from the header before decoding pixels.
+    pub fn decode_sized(data: &[u8], expected: Option<[usize; 2]>) -> Result<Self, String> {
         if data.starts_with(b"\x89PNG\r\n\x1a\n") {
             let mut decoder = png::Decoder::new(Cursor::new(data));
             decoder
                 .set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
+            let header = decoder.read_header_info().map_err(|e| e.to_string())?;
+            let (w, h) = (header.width as usize, header.height as usize);
+            bounds(w, h, expected)?;
             let mut r = decoder.read_info().map_err(|e| e.to_string())?;
-            let (w, h) = (r.info().width as usize, r.info().height as usize);
-            bounds(w, h)?;
             let mut out = vec![0; r.output_buffer_size()];
             let info = r.next_frame(&mut out).map_err(|e| e.to_string())?;
             return Self::channels(w, h, &out[..info.buffer_size()], info.color_type.samples());
@@ -54,7 +59,7 @@ impl Image {
             d.read_info().map_err(|e| e.to_string())?;
             let i = d.info().ok_or("missing JPEG metadata")?;
             let (w, h) = (i.width as usize, i.height as usize);
-            bounds(w, h)?;
+            bounds(w, h, expected)?;
             let c = match i.pixel_format {
                 jpeg_decoder::PixelFormat::RGB24 => 3,
                 jpeg_decoder::PixelFormat::L8 => 1,
@@ -173,7 +178,14 @@ impl Image {
         })
     }
 }
-fn bounds(w: usize, h: usize) -> Result<(), String> {
+fn bounds(w: usize, h: usize, expected: Option<[usize; 2]>) -> Result<(), String> {
+    if let Some([width, height]) = expected {
+        if w != width || h != height {
+            return Err(format!(
+                "image must match the {width} × {height} pixel frame"
+            ));
+        }
+    }
     if w == 0 || h == 0 || w.checked_mul(h).is_none_or(|n| n > 32 * 1024 * 1024) {
         Err("image dimensions exceed inspection limit".into())
     } else {

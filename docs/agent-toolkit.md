@@ -49,6 +49,7 @@ Use the same requests in `feta serve` or pass each `args` object directly to `di
 
 | Try this query | First tool | Why |
 | --- | --- | --- |
+| `visual reasoning` | `visual_review` | Identify the part under a pixel and check what hides a required feature. |
 | `is this watertight?` | `inspect_geometry` | Inspect welded mesh topology. |
 | `3D print this` | `print` | Estimate a job or prepare a build plate. |
 | `fit four copies on the bed` | `print_bed_layout` | Calculate a layout for the copies. |
@@ -61,7 +62,7 @@ Use `--literal` or `"mode":"literal"` for the original case-insensitive substrin
 
 ## Discover capabilities
 
-The catalogue contains 328 operations. From an empty session, try the [clearance example](../examples/agents/clearance.py) with `python3 examples/agents/clearance.py target/release/feta`. It combines a diameter stack, an editable CAD test gauge and bed layout.
+The catalogue contains 329 operations. From an empty session, try the [clearance example](../examples/agents/clearance.py) with `python3 examples/agents/clearance.py target/release/feta`. It combines a diameter stack, an editable CAD test gauge and bed layout.
 
 The [engineering example](../examples/agents/engineering.py) works from an empty session too. It diagnoses a failing beam, ranks alternative designs, selects panel stock for a vented enclosure and saves a 3MF package. See [the walkthrough](design-tools.md) for the outputs and assumptions.
 
@@ -70,15 +71,15 @@ The [engineering example](../examples/agents/engineering.py) works from an empty
 | [disassembly](disassembly.md) | 2 | Plan straight removal paths, identify blockers and generate exploded views with replayable motion. |
 | [design](design-tools.md) | 7 | Select engineering inputs, design a plate or enclosure, rank candidates, diagnose failures and repair within bounds. |
 | [part_library](part-library.md) | 3 | Search sourced dimensions and PCB placement envelopes, import specifications and create editable CAD. |
-| [vision](vision-tools.md) | 3 | Check framing, visibility and silhouette overlap, or recover CAD from calibrated images. |
+| [vision](vision-tools.md) | 4 | [Trace pixels to parts](visual-review.md), check framing and silhouette overlap, or recover CAD from calibrated images. |
 | [physics](physics-tools.md) | 4 | Solve a planar truss, thermal or fluid network, or rotary mechanism. |
 | [production](production-tools.md) | 6 | Estimate CNC, laser, moulding and bending constraints, revise stock and prepare a ZIP package. |
 | [coordination](coordination-tools.md) | 3 | Run four specialist reviews and compare reproducible benchmark results. |
 | [feedback](feedback-tools.md) | 4 | Test measurements, store observations on request and propose corrections to matched designs. |
 
-All 32 examples run locally without saving files or calling external workers by default. Use `learn_from_feedback` with `persist:true` to save a record, or `prepare_production` with a new ZIP path to write an archive. Setting `backend:"worker"` on a team review or benchmark can share inputs with the configured worker. These four tools have no read-only hint. Check the requested arguments and client permissions before enabling them.
+All 33 examples run locally without saving files or calling external workers by default. Use `learn_from_feedback` with `persist:true` to save a record, or `prepare_production` with a new ZIP path to write an archive. Setting `backend:"worker"` on a team review or benchmark can share inputs with the configured worker. These four tools have no read-only hint. Check the requested arguments and client permissions before enabling them.
 
-The following seven groups provide 218 read-only operations. All 250 tools in the two tables include a complete, runnable argument object in `tool.inputSchema.examples[0]` when requested by name.
+The following seven groups provide 218 read-only operations. Each tool in these two tables includes a complete, runnable argument object in `tool.inputSchema.examples[0]` when requested by name.
 
 | Group | Count | What to try |
 | --- | ---: | --- |

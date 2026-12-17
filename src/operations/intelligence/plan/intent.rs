@@ -38,6 +38,10 @@ pub(super) fn infer(req: &Request) -> Vec<String> {
             "rendering",
             has("render rendering renders 4k transparent photoreal photo"),
         ),
+        (
+            "visual",
+            has("visual visually occlusion occluded visibility silhouette pixels pixel"),
+        ),
     ]
     .into_iter()
     .filter(|(_, active)| *active)

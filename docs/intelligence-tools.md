@@ -62,6 +62,7 @@ Use the current session's revision after restoring a project. The workflow is po
 | `printing` | `manufacture` | Optional wall and overhang thresholds |
 | `disassembly` | `plan_disassembly` | Optional anchor and removal constraints |
 | `rendering` | `inspect_views` | Framing and visibility checks. Use `preview` for the final image. |
+| `visual` | [`visual_review`](visual-review.md) | Select a single view and `requiredParts`. Optionally supply a point, region, contrast threshold or aligned reference. Workflow reports contain measurements only. |
 | `review` (always) | `verify_requirements` | Set numeric [requirements](variant-tools.md). The default only confirms the model has at least one part. |
 
 The optional steps above are also the domain names. Feta runs the selected preparation steps through `wiring` in order. Each successful board, mate or wiring operation updates an isolated copy for subsequent checks. The independent checks depend on `scale`, and `review` waits for all of them.

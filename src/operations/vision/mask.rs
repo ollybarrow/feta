@@ -35,11 +35,27 @@ pub(super) struct Mask {
 
 impl Source {
     pub fn decode(&self) -> Result<Mask> {
-        let data = STANDARD
-            .decode(&self.image_base64)
-            .map_err(|_| "invalid base64 image")?;
-        let image = Image::decode(&data)?;
-        let [left, top, w, h] = self.crop.unwrap_or([0, 0, image.w, image.h]);
+        let image = decode_image(&self.image_base64, None)?;
+        Mask::segment(&image, self.mode, self.threshold, self.crop, false)
+    }
+}
+
+pub(super) fn decode_image(encoded: &str, expected: Option<[usize; 2]>) -> Result<Image> {
+    let data = STANDARD
+        .decode(encoded)
+        .map_err(|_| "invalid base64 image")?;
+    Ok(Image::decode_sized(&data, expected)?)
+}
+
+impl Mask {
+    pub(super) fn segment(
+        image: &Image,
+        mut mode: Mode,
+        threshold: Option<u8>,
+        crop: Option<[usize; 4]>,
+        allow_uniform_alpha: bool,
+    ) -> Result<Self> {
+        let [left, top, w, h] = crop.unwrap_or([0, 0, image.w, image.h]);
         if w < 2
             || h < 2
             || left.saturating_add(w) > image.w
@@ -54,7 +70,6 @@ impl Source {
             .skip(top)
             .take(h)
             .flat_map(|row| row[left..left + w].iter().copied());
-        let mut mode = self.mode;
         if mode == Mode::Auto && pixels.clone().any(|p| p[3] < 128) {
             mode = Mode::Alpha;
         }
@@ -70,10 +85,13 @@ impl Source {
             .collect();
         let low = *values.iter().min().unwrap();
         let high = *values.iter().max().unwrap();
-        if low == high {
+        // Aligned comparisons can use a fully covered or blank alpha mask.
+        // Tracing and normalized comparisons still need a measurable outline.
+        let uniform_valid = allow_uniform_alpha && mode == Mode::Alpha;
+        if low == high && !uniform_valid {
             return Err("uniform image has no measurable silhouette".into());
         }
-        let threshold = self.threshold.unwrap_or_else(|| {
+        let threshold = threshold.unwrap_or_else(|| {
             if mode == Mode::Alpha {
                 128
             } else {
@@ -118,12 +136,15 @@ impl Source {
                 inside
             })
             .collect();
-        if count == 0 || count == w * h {
+        if (count == 0 || count == w * h) && !uniform_valid {
             return Err(Fault::from(
                 "threshold must separate foreground and background",
             ));
         }
         let border = bounds[0] == 0 || bounds[1] == 0 || bounds[2] == w || bounds[3] == h;
+        if count == 0 {
+            bounds = [0; 4];
+        }
         Ok(Mask {
             width: w,
             height: h,

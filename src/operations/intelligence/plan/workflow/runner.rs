@@ -38,6 +38,11 @@ fn perform(
     step: &mut Step,
     generated: &mut bool,
 ) -> Result<(bool, Value), Fault> {
+    // Return numerical evidence in the workflow. Ask for the diagnostic
+    // image separately so saved reports never accumulate inline PNGs.
+    if step.tool == "visual_review" {
+        step.args.insert("images".into(), json!(false));
+    }
     let args = Value::Object(std::mem::take(&mut step.args));
     let mut result = operations::run(local, &step.tool, args)?;
     // Measurement-only operations have no pass flag. Interference and

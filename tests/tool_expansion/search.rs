@@ -73,6 +73,8 @@ fn discovery_routes_tasks_and_keeps_nearby_intents_distinct() {
         ("route the cable harness", "wiring"),
         ("voltage drop along the wire", "electrical_wire_drop"),
         ("remove the background", "preview"),
+        ("visual reasoning", "visual_review"),
+        ("pick pixel", "visual_review"),
         ("render a transparent 4K PNG", "render"),
         ("import STEP", "cad_import"),
         ("export precision STEP", "cad_build"),

@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "name": "Signal meter with sliding cover",
+  "unit": "mm",
+  "parts": [
+    {"name":"faceplate","color":"#355363","shape":{"type":"box","size":[112,94,10]}},
+    {"name":"trim.top","color":"#dce1d6","shape":{"type":"box","size":[112,3,11],"center":[0,48.5,0]}},
+    {"name":"trim.bottom","color":"#dce1d6","shape":{"type":"box","size":[112,3,11],"center":[0,-48.5,0]}},
+    {"name":"display.frame","color":"#152b36","shape":{"type":"box","center":[-18,16,6],"size":[56,34,2]}},
+    {"name":"display.glass","color":"#247e82","shape":{"type":"box","center":[-18,16,7.5],"size":[52,30,1]}},
+    {"name":"bar.1","color":"#b2ffe7","shape":{"type":"box","center":[-37,10,8.25],"size":[4,8,0.5]}},
+    {"name":"bar.2","color":"#b2ffe7","shape":{"type":"box","center":[-29,13,8.25],"size":[4,14,0.5]}},
+    {"name":"bar.3","color":"#b2ffe7","shape":{"type":"box","center":[-21,15,8.25],"size":[4,18,0.5]}},
+    {"name":"bar.4","color":"#b2ffe7","shape":{"type":"box","center":[-13,12,8.25],"size":[4,12,0.5]}},
+    {"name":"bar.5","color":"#ffe39a","shape":{"type":"box","center":[-5,14,8.25],"size":[4,16,0.5]}},
+    {"name":"bar.6","color":"#ffe39a","shape":{"type":"box","center":[3,16,8.25],"size":[4,20,0.5]}},
+    {"name":"dial.ring","color":"#142532","shape":{"type":"lathe","origin":[31,16,5],"axis":[0,0,1],"segments":80,"profile":[[0,0],[0,16],[1,16],[2,15],[2,0]]}},
+    {"name":"dial.knob","color":"#f5ebda","shape":{"type":"lathe","origin":[31,16,7],"axis":[0,0,1],"segments":80,"profile":[[0,0],[0,13],[5,13],[7,11],[7,0]]}},
+    {"name":"dial.index","color":"#174353","shape":{"type":"box","size":[2,8,0.5],"center":[31,22,14.25]}},
+    {"name":"key.pause","color":"#cad8db","shape":{"type":"box","center":[-39,-23,7],"size":[14,12,4]}},
+    {"name":"key.mode","color":"#cad8db","shape":{"type":"box","center":[-21,-23,7],"size":[14,12,4]}},
+    {"name":"key.reset","color":"#ff9665","shape":{"type":"box","center":[-3,-23,7],"size":[14,12,4]}},
+    {"name":"rail.top","color":"#122737","shape":{"type":"box","center":[31,-19,7.5],"size":[32,2,5]}},
+    {"name":"rail.bottom","color":"#122737","shape":{"type":"box","center":[31,-37,7.5],"size":[32,2,5]}},
+    {"name":"status","color":"#baff65","shape":{"type":"ellipsoid","center":[30,-28,6.5],"radii":[4,4,1.5],"segments":32}},
+    {"name":"cover","color":"#a1b7bc","shape":{"type":"box","center":[30,-28,9],"size":[12,16,2]}}
+  ]
+}

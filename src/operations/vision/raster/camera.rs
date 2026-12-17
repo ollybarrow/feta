@@ -83,3 +83,34 @@ impl Camera {
         ]
     }
 }
+
+impl Camera {
+    /// Inverse of project at the centre of a specific pixel.
+    pub(super) fn world(&self, x: usize, y: usize, depth: f64) -> V {
+        let mid = self.size as f64 / 2.;
+        let scale_px = self.width / self.size as f64;
+        let right = scale(self.axes[0], (x as f64 + 0.5 - mid) * scale_px);
+        let up = scale(self.axes[1], (mid - y as f64 - 0.5) * scale_px);
+        add(add(self.center, scale(self.axes[2], depth)), add(right, up))
+    }
+
+    pub(super) fn clips(&self, mesh: &Mesh) -> bool {
+        // Diagnostic bounds allow one f32 epsilon of the frame width for
+        // mesh quantisation. The existing inspect_views test stays strict.
+        let half = self.width * (0.5 + f64::from(f32::EPSILON));
+        self.clipped
+            && self.axes[..2].iter().any(|&axis| {
+                let c = dot(self.center, axis);
+                mesh.indices.iter().any(|&i| {
+                    let v = dot(mesh.positions[i as usize].map(f64::from), axis);
+                    v < c - half || v > c + half
+                })
+            })
+    }
+
+    pub(super) fn illumination(&self, normal: V) -> f64 {
+        let [right, up, eye] = self.axes;
+        let diffuse = -0.4 * dot(normal, right) + 0.7 * dot(normal, up) + 0.59 * dot(normal, eye);
+        0.42 + 0.58 * diffuse.max(0.)
+    }
+}

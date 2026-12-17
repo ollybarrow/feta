@@ -4,6 +4,7 @@ mod history;
 mod plans;
 mod reverse;
 mod understand;
+mod visual_review;
 
 use super::*;
 use base64::{engine::general_purpose::STANDARD, Engine as _};

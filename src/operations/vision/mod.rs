@@ -3,6 +3,7 @@
 mod contours;
 mod mask;
 mod raster;
+mod reason;
 mod reconstruct;
 mod review;
 
@@ -63,6 +64,7 @@ pub(super) fn descriptors() -> Vec<Value> {
                 "autoCorrect":{"type":"boolean","default":false,"description":"Try reframing, additional angles and optional resizing using calibrated reference widths. Inspect the proposal before load."}
             }), &[]),
             json!({"scene":{"version":1,"name":"Test","parts":[{"name":"plate","shape":{"type":"box","size":[0.06,0.04,0.01]}}]},"requiredParts":["plate"]})),
+        reason::descriptor(),
         example(tool("reverse_image",
             "Turn a calibrated front-view photo, sketch or drawing into an editable mm CAD sketch and a constant-depth extrusion. Traces the largest silhouette and enclosed cutouts.",
             front,&["imageBase64","widthMm","thicknessMm"]),
@@ -77,6 +79,7 @@ pub(super) fn descriptors() -> Vec<Value> {
 pub(super) fn run(s: &Session, op: &str, args: Value) -> Result<Value> {
     match op {
         "inspect_views" => review::inspect(s, args),
+        "visual_review" => reason::run(s, args),
         "reverse_image" | "reverse_orthographic" => reconstruct::build(s, args),
         _ => Err("unknown vision operation".into()),
     }

@@ -19,6 +19,7 @@ pub(super) const DOMAINS: &[&str] = &[
     "structural",
     "printing",
     "rendering",
+    "visual",
 ];
 
 #[derive(Deserialize)]
@@ -140,6 +141,12 @@ pub(super) fn run(s: &Session, args: Value) -> Result<Value, Fault> {
             "Choose material, supports and loads. Check stress and deflection.",
             &["suggest_material", "simulate_load", "find_weak_points"],
             "structural",
+        ),
+        (
+            "visual",
+            "Inspect visible features and trace suspect pixels or reference differences to parts.",
+            &["visual_review", "inspect_views"],
+            "review",
         ),
         (
             "printing",

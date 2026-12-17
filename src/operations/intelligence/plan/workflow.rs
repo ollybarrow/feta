@@ -66,6 +66,7 @@ fn graph(domains: &[String]) -> Vec<Step> {
         ("printing", "manufacture"),
         ("disassembly", "plan_disassembly"),
         ("rendering", "inspect_views"),
+        ("visual", "visual_review"),
     ] {
         if has(id) {
             add(id, tool, &["scale"]);
@@ -120,6 +121,7 @@ impl Workflow {
                 "repair",
                 "autoCorrect",
                 "images",
+                "annotate",
                 "includeModel",
                 "ifRevision",
             ] {

@@ -67,6 +67,7 @@ const TASKS: &[(&str, &str)] = &[
     ("draw", "drawing|technical drawing|dimensioned drawing|blueprint|draw section"),
     ("visual_compare", "compare reference|match image"),
     ("inspect_views", "visibility|occlusion|silhouette|check framing"),
+    ("visual_review", "visual reasoning|visual review|visual defects|pick pixel|pixel picking|identify part|which part|hidden part|blocking part|image comparison|compare images|reference differences|what covers"),
     ("export", "step|faceted step|export stl|export glb|save glb|save json|export obj|convert format"),
     ("batch", "multiple formats|batch export"),
     ("optimize", "compress|reduce file size|smaller file|smaller glb|shrink glb|shrink file|meshopt"),
