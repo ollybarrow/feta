@@ -62,7 +62,7 @@ Use `--literal` or `"mode":"literal"` for the original case-insensitive substrin
 
 ## Discover capabilities
 
-The catalogue contains 329 operations. From an empty session, try the [clearance example](../examples/agents/clearance.py) with `python3 examples/agents/clearance.py target/release/feta`. It combines a diameter stack, an editable CAD test gauge and bed layout.
+The catalogue contains 334 operations. From an empty session, try the [clearance example](../examples/agents/clearance.py) with `python3 examples/agents/clearance.py target/release/feta`. It combines a diameter stack, an editable CAD test gauge and bed layout.
 
 The [engineering example](../examples/agents/engineering.py) works from an empty session too. It diagnoses a failing beam, ranks alternative designs, selects panel stock for a vented enclosure and saves a 3MF package. See [the walkthrough](design-tools.md) for the outputs and assumptions.
 
@@ -109,6 +109,8 @@ In compact MCP mode, `tool_schema` returns just the input schema. Nested input s
 | Need | Tools |
 | --- | --- |
 | Start and inspect a scene | `schema`, `load`, `put`, `edit`, `remove`, `inspect`, `preview` |
+| [Focus on a few parts](agent-context.md) | `scene_context`, [`select_parts`](select-parts.md) |
+| [Test and apply a repair](guarded-edits.md) | [`review_intent`](design-intent.md), [`change_impact`](change-impact.md), [`repair_visual`](visual-repair.md) |
 | Change multiple parts safely | `transaction`, `undo`, `redo`, [`history`](model-history.md) |
 | Build an [editable CAD design](cad-tools.md) in mm | `create_sketch`, `solve_sketch`, `extrude`, `revolve`, [`sweep`, `loft`](cad-loft.md), `shell`, `pattern`, `edit_feature`, `rollback`, `cad_history` |
 | Build precision geometry or run [bounded repairs](engineering-loop.md) | `cad_build`, `cad_rebuild`, `cad_import`, `run_engineering_loop` |
@@ -135,7 +137,7 @@ Keep the connection open. The example assumes an empty scene at revision zero. G
 {"op":"redo","args":{"ifRevision":2}}
 ```
 
-A transaction stages 1–64 scene edits on a private copy and commits one revision. An error identifies the failing step by zero-based index. Only `put`, `edit`, `remove` and `load` may appear in the steps. File writes, workers and nested transactions cannot be rolled back. Use `batch` for multi-format exports. When `preview` is true, the transaction must also render successfully to commit.
+A transaction stages 1–64 scene edits on a private copy and commits one revision if all supplied checks pass. For [guarded editing](guarded-edits.md), provide `checks` or `intents` and test with `dryRun:true`. Check both `pass` and `committed`. An error identifies the failing step by zero-based index. Only `put`, `edit`, `remove` and `load` may appear in the steps. File writes, workers and nested transactions cannot be rolled back. Use `batch` for multi-format exports. When `preview` is true, the transaction must also render successfully to commit.
 
 Undo and redo each create a new session revision. A new edit clears redo. Recent scene snapshots are held in memory, bounded to 32 snapshots and 32 MiB in each direction. A snapshot exceeding that budget drops the corresponding stack. Use `history` for durable versions. Undo restores the scene after a history checkout but leaves persistent branches, saved files and memories untouched. For stale inputs, refresh with `inspect` and review the change before retrying.
 
@@ -146,7 +148,7 @@ Undo and redo each create a new session revision. A new edit clears redo. Recent
 - `simulate_motion` shares the [animation plan](motion.md) with `animate`. It omits the clip by default. Set `includeModel` for a passing GLB or FBX. `validate_tolerances` takes the same plan as [`tolerance`](tolerance.md) and returns only the report. Inspect `pass`, measurements and warnings even when a tool call succeeds.
 - `optimise_design` compares native geometry on a bounded grid. `optimize` cleans and compresses a static GLB. A winning design only becomes the live scene after an explicit `load`.
 - Scene operations are local. Built-in specialists use independent copies. [External workers and saved solutions](intelligence-tools.md) have separate controls. Keep secrets out of task text and memory.
-- For tool errors inspect `error.code`, `error.message` and any `error.report`. MCP returns images and file resources in `content`. JSON Lines returns `pngBase64` or `dataBase64`. Stay below the 8 MiB input limit, including JSON and base64 overhead.
+- For [error recovery](error-recovery.md) inspect `error.code`, `error.message` and any `error.report`. MCP returns images and file resources in `content`. JSON Lines returns `pngBase64` or `dataBase64`. Stay below the 8 MiB input limit, including JSON and base64 overhead.
 
 ## Inspect and deliver geometry
 

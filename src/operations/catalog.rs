@@ -4,6 +4,7 @@ mod registry;
 mod search;
 
 use registry::EXTRA;
+pub(super) use search::near;
 
 use super::{Fault, Session};
 use crate::protocol;

@@ -17,6 +17,7 @@ pub(in crate::operations::vision) fn descriptor() -> Value {
         "minVisiblePixels":{"type":"integer","minimum":1,"maximum":384*384,"default":4},
         "minEdgeContrast":{"type":"integer","minimum":0,"maximum":255,"description":"Optional minimum mean RGB channel difference at shared image boundaries. Requires at least four adjacent sample pairs per pair of parts."},
         "reference":reference::schema(),
+        "compact":{"type":"boolean","default":false,"description":"Keep part rows for requirements, selections and findings only. Reports omittedParts. Set images:false separately to omit the PNG."},
         "images":{"type":"boolean","default":true,"description":"Return the shaded diagnostic PNG. Use false for metadata only."},
         "annotate":{"type":"boolean","default":false,"description":"Overlay findings and selections on the PNG. Measurements use the original pixels."}
     });

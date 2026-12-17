@@ -185,3 +185,6 @@ fn discovery_routes_writes_images_files_and_conflicts_and_rejects_nested_calls()
         1
     );
 }
+
+#[path = "agent_loop.rs"]
+mod agent_loop;

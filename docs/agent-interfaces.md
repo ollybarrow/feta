@@ -95,6 +95,8 @@ Launch `feta mcp` as a stdio server through your MCP host. Substitute the absolu
 
 Each connection starts with an empty scene. Keep it open while you model. Call `schema` to discover the scene format. Use `put` for one named part or `load` for a complete scene object. `edit` applies a sparse JSON merge patch, `remove` deletes a part, and `inspect` returns measurements.
 
+For [guarded changes](guarded-edits.md), use `scene_context` and `select_parts` to identify targets, then run `transaction` with `dryRun:true`, `ifRevision` and fixed requirements. Inspect `pass` before submitting the same proposal with `dryRun:false`. Inspect `committed` afterwards. See [recovery hints](error-recovery.md) for handling a failed call.
+
 [`visual_review`](visual-review.md) returns text metadata and a shaded diagnostic image. The metadata includes named parts, any blockers and the coordinates of selected surfaces. Pass `images:false` to omit the image. With discovery mode, invoke it through `call_tool`.
 
 `preview` returns an MCP image block for iso, front, side and top views. Choose `size` for a square preview of 64–768 pixels or send `{"resolution":"4k"}` for a [3840 × 2160 PNG](rendering.md#render-in-4k). The 4K preset automatically ray traces the Packed model in memory. Set `"studio":true` to enable the same renderer for square previews. Studio accepts optional `samples` from 1 to 32 and `exposure` from −20 to 20 stops. The session revision stays fixed. To receive RGBA, use `{"transparent":true}` or `{"background":"transparent"}`. Add `"studio":true,"keepShadow":true` for a shadow on transparent pixels. Use `{"background":"#151F34"}` for a fixed solid color. See [lighting and rendering](rendering.md#transparent-and-solid-backgrounds).

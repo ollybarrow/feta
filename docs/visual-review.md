@@ -4,6 +4,8 @@ Use `visual_review` to inspect one shaded orthographic image of an editable Feta
 
 The tool runs locally on CPU. The calling agent can examine the image and use the measurements to check its interpretation. Feta makes no model calls or edits during a review.
 
+For smaller replies, use [compact review](agent-context.md#focus-a-visual-check). To test a correction within explicit movement limits, see [visual repair](visual-repair.md).
+
 ## Find a covered status light
 
 The [signal meter](../examples/vision/panel.json) has a sliding cover. Use the front view to check whether someone looking at the panel can see the status light. Run from the repository root with a current build of Feta and `jq`.

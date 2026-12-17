@@ -75,7 +75,7 @@ pub(super) static GENERIC: LazyLock<BTreeSet<String>> = LazyLock::new(|| {
 
 // One ASCII insertion, deletion, substitution or adjacent transposition.
 // Only unknown query words are corrected, never names passed to dispatch.
-fn near(a: &[u8], b: &[u8]) -> bool {
+pub(in crate::operations) fn near(a: &[u8], b: &[u8]) -> bool {
     if a.len().abs_diff(b.len()) > 1 {
         return false;
     }

@@ -3,7 +3,7 @@
 mod save;
 mod storage;
 
-use super::{intelligence::text, tool, Fault, Session};
+use super::{assist::intent, intelligence::text, tool, Fault, Session};
 use crate::model::{valid_name, Scene, Unit};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
@@ -16,6 +16,10 @@ pub(super) fn descriptors() -> Vec<Value> {
     let project = json!({"type":"string","pattern":"^[a-z0-9][a-z0-9_-]{0,63}$"});
     let notes = json!({"type":"array","maxItems":MAX_ITEMS,
         "items":{"type":"string","minLength":1,"maxLength":512}});
+    let mut intents = intent::schema();
+    intents["minItems"] = json!(0);
+    intents["description"] =
+        json!("Store review_intent declarations as data only. Supply [] to clear.");
     vec![
         tool(
             "save_project",
@@ -25,6 +29,7 @@ pub(super) fn descriptors() -> Vec<Value> {
                 "brief":{"type":"string","minLength":1,"maxLength":4096},
                 "decisions":notes,
                 "tasks":notes,
+                "intents":intents,
                 "dimensions":{"type":"array","maxItems":MAX_ITEMS,"description":"Named design targets with explicit length units.","items":{
                     "type":"object","additionalProperties":false,"required":["name","value","unit"],
                     "properties":{"name":{"type":"string","minLength":1,"maxLength":128},
@@ -75,6 +80,8 @@ struct Project {
     decisions: Vec<String>,
     dimensions: Vec<Dimension>,
     tasks: Vec<String>,
+    #[serde(default)]
+    intents: Vec<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     workflow: Option<Map<String, Value>>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -85,6 +92,7 @@ struct Project {
 
 impl Project {
     fn validate(&self) -> Result<(), Fault> {
+        intent::validate(&self.intents)?;
         text(&self.brief, "brief", 4096)?;
         for (name, entries) in [("decisions", &self.decisions), ("tasks", &self.tasks)] {
             if entries.len() > MAX_ITEMS {
@@ -112,6 +120,7 @@ impl Project {
         json!({
             "project":self.project, "projectRevision":self.project_revision,
             "excerpt":self.brief.chars().take(160).collect::<String>(),
+            "intentCount":self.intents.len(),
             "openTasks":self.tasks.len(), "hasScene":self.scene.is_some(),
             "hasWorkflow":self.workflow.is_some()
         })

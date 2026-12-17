@@ -2,6 +2,8 @@
 
 Save a named handoff when the user wants to keep a project's brief, design decisions, target dimensions and outstanding tasks. A handoff can also hold a workflow and an editable scene snapshot. The next agent can read it without changing the live session. Keep secrets out of notes, geometry and workflow inputs.
 
+Store [design intents](design-intent.md) with `intents` on `save_project`. A handoff preserves the reasons, named parts and check definitions. On resume, use `review_intent` to recheck them against the live model and optional saved baseline. An empty array clears the declarations.
+
 ## Save a project and check its size
 
 This shell example uses `jq` to copy the workflow returned by `feta plan` into the arguments for `save_project`. It creates a project named `rail` and saves a 100 × 10 × 60 mm part. Run it once in a fresh working directory.

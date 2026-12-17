@@ -9,6 +9,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     sync::LazyLock,
 };
+pub(in crate::operations) use terms::near;
 use terms::{terms, words, GENERIC};
 
 pub(super) struct Hit {

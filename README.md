@@ -66,6 +66,7 @@ Look for **7 parts** in `inspect` and `"pass":true` in `$work/audit.json`. Open 
 | Mount a PCB or route a harness | [Board workflow](#mount-and-wire-a-circuit-board) · [Wiring](#route-wires-and-connectors) | Pin assignments, fit and routing warnings |
 | Prepare a print or drawings | [3D printing](#prepare-a-3d-print) · [Drawings](docs/drawings.md) · [Manufacturing](docs/manufacturing.md) | Wall thickness, build volume and layer preview |
 | Compare engineering options | [Design study](#run-a-design-study) · [Physics](docs/physics-tools.md) · [Parts library](docs/part-library.md) | Load assumptions, source dimensions and selection criteria |
+| Test an edit before committing | [Guarded editing](docs/guarded-edits.md) · [Run the Python example](examples/agents/guarded_edit.py) | Part selection, design intent, dependency checks and bounded visual repair |
 | Find a visual defect or identify the part under a pixel | [Visual review](docs/visual-review.md) · [Control panel example](examples/vision/panel.json) | Named blockers, visibility, edge contrast and reference differences |
 | Render or convert a model | [Materials](docs/materials.md) · [4K and transparency](docs/rendering.md) · [Export formats](docs/exports.md) | Framing, scale and viewer compatibility |
 
@@ -92,7 +93,7 @@ target/release/feta tools --name plan_disassembly
 
 The first command ranks `plan_disassembly` and `exploded_view`. The second shows the exact input schema and example. Use `ranked` for the order across groups and `groups` for details.
 
-MCP discovery mode exposes four tools for [329 operations](docs/agent-toolkit.md#discover-capabilities). Use `check_update` for version checks. After initialization, these [MCP `tools/call` parameters](docs/agent-interfaces.md#mcp) find `inspect`, get its schema and read the scene.
+MCP discovery mode exposes four tools for [334 operations](docs/agent-toolkit.md#discover-capabilities). Use `check_update` for version checks. After initialization, these [MCP `tools/call` parameters](docs/agent-interfaces.md#mcp) find `inspect`, get its schema and read the scene.
 
 ```jsonl
 {"name":"discover_tools","arguments":{"query":"how many parts?","details":true,"limit":3}}

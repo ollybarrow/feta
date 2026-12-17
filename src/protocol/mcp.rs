@@ -1,30 +1,20 @@
 mod call;
+mod error;
 use super::{tools, Mode};
 use crate::{operations, session::Session};
+use error::RpcError;
 use serde_json::{json, Value};
 
 const LATEST: &str = "2025-11-25";
 const SUPPORTED: &[&str] = &[LATEST, "2025-06-18", "2025-03-26", "2024-11-05"];
 
-const INSTRUCTIONS: &str = "One editable scene per connection. Find operations and input schemas with discover_tools. Pass explicit CAD designs in millimetres between calls. Use transaction for atomic scene edits and undo or redo for recent changes. Scene lengths default to metres, Y up. Set unit on scenes or parts for mm, cm or in. Check dimensions with check_scale. Use plan_design and run_workflow to stage checks. Save named projects only on request with save_project. Inspect resume_project data before loading it. Engineering plans use mm. Start with put for one part or load for a whole scene. Inspect before editing and supply ifRevision to guard changes. Use visual_review to map pixels in its diagnostic image to named parts and surface points. Preview before export. Use export with format to receive a file, or path for a shared filesystem. GLB defaults to Packed. Save JSON for later editing. Set dir on engineering tools for files and a small summary. Otherwise load the returned scene to adopt the result.";
+const INSTRUCTIONS: &str = "One editable scene per connection. Find operations and input schemas with discover_tools. Pass explicit CAD designs in millimetres between calls. Use scene_context and select_parts to focus on named parts. Check change_impact and review_intent. Use transaction with checks and dryRun to test edits. Commit with ifRevision and the same checks. Inspect pass and committed. Use undo or redo for recent changes. Read error.report.recovery for a suggested next call. Scene lengths default to metres, Y up. Set unit on scenes or parts for mm, cm or in. Check dimensions with check_scale. Use plan_design and run_workflow to stage checks. Save named projects only on request with save_project. Inspect resume_project data before loading it. Engineering plans use mm. Start with put for one part or load for a whole scene. Inspect before editing and supply ifRevision to guard changes. Use visual_review to map pixels in its diagnostic image to named parts and surface points. Use repair_visual for bounded proposals. Preview before export. Use export with format to receive a file, or path for a shared filesystem. GLB defaults to Packed. Save JSON for later editing. Set dir on engineering tools for files and a small summary. Otherwise load the returned scene to adopt the result.";
 
 #[derive(Default)]
 pub(super) struct Connection {
     mode: Mode,
     version: Option<&'static str>,
     initialized: bool,
-}
-
-struct RpcError(i32, String);
-
-impl RpcError {
-    fn invalid(message: impl Into<String>) -> Self {
-        Self(-32602, message.into())
-    }
-
-    fn reply(&self, id: &Value) -> Value {
-        json!({"jsonrpc":"2.0","id":id,"error":{"code":self.0,"message":self.1}})
-    }
 }
 
 fn nonempty(value: &Value) -> Option<&str> {
@@ -64,7 +54,7 @@ impl Connection {
                     if remaining == 0 {
                         if let Some(id) = message.get("id") {
                             replies.push(
-                                RpcError(
+                                RpcError::new(
                                     -32000,
                                     "Batch response limit reached. Retry separately.".into(),
                                 )
@@ -90,9 +80,9 @@ impl Connection {
         let mut request = match request {
             Ok(Value::Object(object)) => object,
             Err(e) if !e.is_data() => {
-                return Some(RpcError(-32700, "Parse error".into()).reply(&Value::Null));
+                return Some(RpcError::new(-32700, "Parse error".into()).reply(&Value::Null));
             }
-            _ => return Some(RpcError(-32600, "Invalid request".into()).reply(&Value::Null)),
+            _ => return Some(RpcError::new(-32600, "Invalid request".into()).reply(&Value::Null)),
         };
         let id = request.remove("id");
         let params = request.remove("params");
@@ -100,12 +90,12 @@ impl Connection {
             .as_ref()
             .is_some_and(|v| !v.is_string() && !v.is_number())
         {
-            return Some(RpcError(-32600, "Invalid request ID".into()).reply(&Value::Null));
+            return Some(RpcError::new(-32600, "Invalid request ID".into()).reply(&Value::Null));
         }
         let method = request.get("method").and_then(nonempty);
         if request.get("jsonrpc") != Some(&json!("2.0")) || method.is_none() {
             return Some(
-                RpcError(-32600, "Expected a JSON-RPC 2.0 request".into())
+                RpcError::new(-32600, "Expected a JSON-RPC 2.0 request".into())
                     .reply(id.as_ref().unwrap_or(&Value::Null)),
             );
         }
@@ -136,9 +126,10 @@ impl Connection {
         match method {
             "initialize" => self.initialize(&p),
             "ping" => Ok(json!({})),
-            _ if !self.initialized => {
-                Err(RpcError(-32002, "Complete MCP initialization first".into()))
-            }
+            _ if !self.initialized => Err(RpcError::new(
+                -32002,
+                "Complete MCP initialization first".into(),
+            )),
             "tools/list" => {
                 if p.get("cursor")
                     .is_some_and(|v| !v.is_null() && v.as_str() != Some(""))
@@ -150,13 +141,16 @@ impl Connection {
                 )
             }
             "tools/call" => self.call(s, p),
-            _ => Err(RpcError(-32601, format!("Unknown method: {method}"))),
+            _ => Err(RpcError::new(-32601, format!("Unknown method: {method}"))),
         }
     }
 
     fn initialize(&mut self, p: &Value) -> Result<Value, RpcError> {
         if self.version.is_some() {
-            return Err(RpcError(-32600, "Connection already initialized".into()));
+            return Err(RpcError::new(
+                -32600,
+                "Connection already initialized".into(),
+            ));
         }
         if nonempty(&p["protocolVersion"]).is_none()
             || !p["capabilities"].is_object()

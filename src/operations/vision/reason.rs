@@ -35,6 +35,8 @@ struct Request {
     images: Option<bool>,
     #[serde(default)]
     annotate: bool,
+    #[serde(default)]
+    compact: bool,
 }
 
 impl Request {
@@ -136,7 +138,45 @@ pub(super) fn run(active: &Session, args: Value) -> Result<Value> {
     if req.images.unwrap_or(true) {
         overlay::attach(&mut report, d.shaded, size, req.annotate)?;
     }
+    if req.compact {
+        compact(&mut report);
+    }
     Ok(report)
+}
+
+// Filter only the final part table. Gates, diagnostics and image data are
+// computed identically in both modes.
+fn compact(report: &mut Value) {
+    let mut names = HashSet::new();
+    let mut keep = |name: &Value| {
+        if let Some(s) = name.as_str() {
+            names.insert(s.to_owned());
+        }
+    };
+    let r = &*report;
+    keep(&r["point"]["part"]);
+    for owner in r["region"]["parts"].as_array().into_iter().flatten() {
+        keep(&owner["name"]);
+    }
+    for issue in r["issues"].as_array().into_iter().flatten() {
+        keep(&issue["part"]);
+        keep(&issue["primaryBlocker"]["name"]);
+    }
+    for area in r["comparison"]["regions"].as_array().into_iter().flatten() {
+        for owner in area["parts"].as_array().into_iter().flatten() {
+            keep(&owner["name"]);
+        }
+    }
+    for pair in r["contrast"]["weakPairs"].as_array().into_iter().flatten() {
+        for name in pair["parts"].as_array().into_iter().flatten() {
+            keep(name);
+        }
+    }
+    let parts = report["parts"].as_array_mut().unwrap();
+    let count = parts.len();
+    parts.retain(|p| p["required"] == true || names.contains(p["name"].as_str().unwrap()));
+    let omitted = count - parts.len();
+    report["omittedParts"] = json!(omitted);
 }
 
 fn region(d: &Diagnostics, meshes: &[&crate::model::Mesh], bounds: [usize; 4]) -> Value {

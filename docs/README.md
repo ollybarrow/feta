@@ -9,6 +9,8 @@ Start with [a desk lamp from a prompt](first-model.md) or [replay a complete mot
 
 ## Work with agents
 
+- [Guarded editing](guarded-edits.md) shows how to select a part, predict the effects of changing it and test a repair before committing.
+- [Compact context](agent-context.md) and [recovery hints](error-recovery.md) help agents work with limited context and handle failed calls.
 - [Studio](studio.md) coordinates modelers, reference images, measurements and independent visual review.
 - [MCP and JSON Lines](agent-interfaces.md) connect an agent to a live modeling session.
 - [Agent instructions](../AGENTS.md) link the reusable skills for team builds, reference fitting and GLB delivery.

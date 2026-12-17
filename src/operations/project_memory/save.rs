@@ -12,6 +12,7 @@ struct Save {
     decisions: Option<Vec<String>>,
     dimensions: Option<Vec<Dimension>>,
     tasks: Option<Vec<String>>,
+    intents: Option<Vec<Value>>,
     workflow: Option<Map<String, Value>>,
     include_scene: Option<bool>,
 }
@@ -52,6 +53,9 @@ pub(super) fn save(s: &Session, args: Value) -> Result<Value, Fault> {
     }
     if let Some(tasks) = req.tasks {
         record.tasks = tasks;
+    }
+    if let Some(intents) = req.intents {
+        record.intents = intents;
     }
     if let Some(workflow) = req.workflow {
         record.workflow = (!workflow.is_empty()).then_some(workflow);

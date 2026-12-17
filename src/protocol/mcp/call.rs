@@ -50,7 +50,7 @@ impl Connection {
                 let png = result
                     .get_mut("pngBase64")
                     .map(Value::take)
-                    .ok_or_else(|| RpcError(-32603, "Could not encode preview".into()))?;
+                    .ok_or_else(|| RpcError::new(-32603, "Could not encode preview".into()))?;
                 return Ok(json!({"content":[{"type":"image","mimeType":"image/png","data":png}]}));
             }
             Ok(mut metadata)
@@ -61,10 +61,10 @@ impl Connection {
                 let blob = metadata
                     .as_object_mut()
                     .and_then(|m| m.remove("dataBase64"))
-                    .ok_or_else(|| RpcError(-32603, "Could not encode export".into()))?;
+                    .ok_or_else(|| RpcError::new(-32603, "Could not encode export".into()))?;
                 let filename = metadata["filename"]
                     .as_str()
-                    .ok_or_else(|| RpcError(-32603, "Missing export filename".into()))?;
+                    .ok_or_else(|| RpcError::new(-32603, "Missing export filename".into()))?;
                 let uri = format!("feta://exports/{}/{filename}", s.revision);
                 let mut reply = json!({
                     "content":[{"type":"resource","resource":{"uri":uri,"mimeType":metadata["mimeType"]}}]
@@ -82,7 +82,7 @@ impl Connection {
             }
             Ok(result) => (result, false),
             Err(e) if e.code == "unknown_operation" => {
-                return Err(RpcError::invalid(format!("Unknown tool: {name}")));
+                return Err(RpcError::unknown(name, e.report));
             }
             Err(e) => (json!({"error":e,"revision":s.revision}), true),
         };

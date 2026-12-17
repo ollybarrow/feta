@@ -50,19 +50,7 @@ fn perform(
     let pass = match step.tool.as_str() {
         "inspect_geometry" | "solve_sketch" => true,
         "check_scale" => result["pass"] != false,
-        "detect_interference" => {
-            if result["surfaceOnly"]
-                .as_array()
-                .is_some_and(|parts| !parts.is_empty())
-            {
-                result["warning"] = json!("Solid clearance requires closed, consistently oriented parts. Inspect surfaceOnly.");
-                false
-            } else {
-                result["count"] == 0
-            }
-        }
-        "simulate_motion" => result["report"]["pass"] == true,
-        _ => result["pass"] == true,
+        _ => operations::assist::checks::verdict(&step.tool, &mut result),
     };
     if matches!(step.tool.as_str(), "electronics" | "assembly" | "wiring") {
         let fields = result.as_object_mut().ok_or("invalid engineering result")?;
