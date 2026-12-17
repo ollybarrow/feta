@@ -145,19 +145,19 @@ fn full_descriptors() -> Vec<Value> {
     let mut tools=vec![
         tool(
             "load",
-            "Replace the whole session with an editable version 1 scene. Use metres and Y up. For one part use put.",
+            "Replace the whole session with an editable version 1 scene. Use Y up and set unit to m (default), mm, cm or in. For one part use put.",
             json!({"scene":scene,"ifRevision":revision}),
             &["scene"],
         ),
         tool(
             "put",
-            r#"Create or replace one named part in metres, Y up. Example {"part":{"name":"base","shape":{"type":"box","size":[0.1,0.01,0.06]}}}. Use schema for other shapes."#,
+            r#"Create or replace one named part, Y up, default metres. Example {"part":{"name":"base","unit":"mm","shape":{"type":"box","size":[100,10,60]}}}. Use schema for other shapes."#,
             json!({"part":part,"ifRevision":revision}),
             &["part"],
         ),
         tool(
             "edit",
-            "Apply a JSON merge patch to a named part. Arrays replace in full. The name is fixed.",
+            "Apply a JSON merge patch to a named part. Set changes.unit for new lengths only. Arrays replace in full. The name is fixed.",
             json!({"name":name,"changes":{"type":"object"},"ifRevision":revision}),
             &["name", "changes"],
         ),

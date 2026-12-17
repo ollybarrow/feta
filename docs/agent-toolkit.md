@@ -2,6 +2,8 @@
 
 A single Feta process keeps one editable scene. [Connect with MCP](agent-interfaces.md#connect-your-client) or launch `feta serve` for JSON Lines. Both transports use the same implementation, permissions and revision checks. All examples here use JSON Lines. In full or compact MCP mode use `op` as the tool name and pass `args` as the arguments. In [discovery mode](agent-interfaces.md#mcp), pass this pair to `call_tool` as `name` and `arguments`. Call `discover_tools`, `tool_schema` and `check_update` directly.
 
+For a multi-step task, [plan and run a workflow](intelligence-tools.md#run-a-workflow). To pick up work across sessions, use [project memory](project-memory.md). The [CLI example](task-cli.md) combines both with a dimension check.
+
 ## Try a complete design decision
 
 The [beam example](../examples/agents/beam.py) uses only the Python standard library and Feta. It starts a compact MCP server, creates a 200 mm cantilever, tries four depths, adopts the lightest passing beam and repeats the load check. The example saves the ranking, final analysis, editable scene, GLB and rendered PNG in a new folder.
@@ -23,9 +25,43 @@ python3 examples/agents/catalogue.py target/release/feta tools.html
 
 Choose a new file path. If you have PNG renders of example designs, pass `--thumbnails DIR` with files named after operations such as `make_hinge.png`. The generator embeds them in the HTML.
 
+## Search by task
+
+Describe one task at a time. The CLI, MCP and JSON Lines search the same local catalogue. They do not need a model provider, an API key or a loaded scene. Searching never runs the returned operations.
+
+```sh
+target/release/feta tools "take this speaker apart" --details
+target/release/feta tools "check for collisions" --group spatial
+target/release/feta tools --name detect_interference
+```
+
+Use the same requests in `feta serve` or pass each `args` object directly to `discover_tools` in MCP.
+
+```jsonl
+{"op":"discover_tools","args":{"query":"take this speaker apart","details":true,"limit":5}}
+{"op":"discover_tools","args":{"query":"check for collisions","group":"spatial","limit":5}}
+{"op":"discover_tools","args":{"name":"detect_interference"}}
+```
+
+1. Read **`ranked`** for the page's tool names in relevance order across groups. The speaker query returns `["plan_disassembly","exploded_view"]`. Use the first for a removal order and the second for a separated scene.
+2. Read **`groups`** for each tool's category. Set `details:true` for its description, required inputs, read-only hint and `matched` terms. For example, “take this speaker apart” matches the phrase “take apart”. Use the selected tool to check whether the task is feasible.
+3. Fetch the exact definition by `name`. Inspect `tool.inputSchema`, any examples and possible side effects before [calling the tool](agent-interfaces.md#mcp). Search can suggest a spelling correction. Schema lookup and execution always require exact names.
+
+| Try this query | First tool | Why |
+| --- | --- | --- |
+| `is this watertight?` | `inspect_geometry` | Inspect welded mesh topology. |
+| `3D print this` | `print` | Estimate a job or prepare a build plate. |
+| `fit four copies on the bed` | `print_bed_layout` | Calculate a layout for the copies. |
+| `export a precision STEP solid` | `cad_build` | Build with Open CASCADE. |
+| `export a faceted STEP file` | `export` | Export the sampled surfaces. |
+
+Smart search uses English task phrases, word variants and keywords in names, groups and descriptions. It gives exact names priority and can correct an unambiguous single typo in a longer word. Related tools may match only part of the request. If results are empty or surprising, try shorter terms, narrow the `group` or browse with `summary:true`.
+
+Use `--literal` or `"mode":"literal"` for the original case-insensitive substring search. All terms must match. An underscore joins words into one phrase. Literal search and browsing without a query preserve catalogue order within each group and omit `ranked`. Queries accept up to 4,096 characters.
+
 ## Discover capabilities
 
-The catalogue contains 323 operations. From an empty session, try the [clearance example](../examples/agents/clearance.py) with `python3 examples/agents/clearance.py target/release/feta`. It combines a diameter stack, an editable CAD test gauge and bed layout.
+The catalogue contains 328 operations. From an empty session, try the [clearance example](../examples/agents/clearance.py) with `python3 examples/agents/clearance.py target/release/feta`. It combines a diameter stack, an editable CAD test gauge and bed layout.
 
 The [engineering example](../examples/agents/engineering.py) works from an empty session too. It diagnoses a failing beam, ranks alternative designs, selects panel stock for a vented enclosure and saves a 3MF package. See [the walkthrough](design-tools.md) for the outputs and assumptions.
 
@@ -63,7 +99,11 @@ The following seven groups provide 218 read-only operations. All 250 tools in th
 {"op":"discover_tools","args":{"name":"solve_sketch"}}
 ```
 
-The first call returns counts by group, units, capacity limits and active optional features. Omit `summary` to list names. A page contains up to `limit` matches (1–100). Supply the returned `nextOffset` as `offset` with the same filters for another page. Counts and `total` cover all matches before pagination. Omit the limit for all results. A summary accepts filters and cannot be paged. Search is case insensitive and matches words across names, descriptions and group names. Use `name` to fetch the complete tool definition. In compact MCP mode, `tool_schema` returns just the input schema. Nested input schemas and some enum choices are omitted from compact listings. Use full mode for clients that validate nested input locally. Set `probe` to check that the configured Python interpreter can build an Open CASCADE box. Discovery never installs packages.
+The first call returns counts by group, units, capacity limits and active optional features. Omit `summary` to list names. A summary accepts filters and cannot be paged. Counts and `total` cover all matches before pagination.
+
+Set `limit` to 1–100 and pass the returned `nextOffset` as `offset` with the same filters for another page. A CLI query defaults to five results. MCP and JSON Lines return all matches unless limited. Use `name` alone for the complete tool definition.
+
+In compact MCP mode, `tool_schema` returns just the input schema. Nested input schemas and some enum choices are omitted from compact listings. Use full mode for clients that validate nested input locally. Set `probe` to check that the configured Python interpreter can build an Open CASCADE box. Discovery never installs packages.
 
 | Need | Tools |
 | --- | --- |
@@ -74,7 +114,10 @@ The first call returns counts by group, units, capacity limits and active option
 | [Understand geometry](spatial-tools.md) | `inspect_geometry`, `query_faces`, `measure_between`, `find_free_space`, `section_view`, `detect_interference`, `visual_compare`, `explain_model` |
 | [Analyse a beam](structural-tools.md) | `simulate_load`, `find_weak_points`, `suggest_material` |
 | [Review and optimise alternatives](variant-tools.md) | `review_design`, `verify_requirements`, `compare_variants`, `optimise_design` |
-| [Plan, delegate and remember](intelligence-tools.md) | `plan_design`, `spawn_specialist`, `remember_solution`, `retrieve_designs` |
+| [Plan, run checks and delegate](intelligence-tools.md) | `plan_design`, `run_workflow`, `spawn_specialist` |
+| [Save and resume a project](project-memory.md) | `save_project`, `list_projects`, `resume_project` |
+| [Reuse a solution](intelligence-tools.md) | `remember_solution`, `retrieve_designs` |
+| [Check XYZ spans and detect unit mistakes](check-scale.md) | `check_scale` |
 | [Mechanics and motion](motion.md) | `reverse`, `understand`, `parametric`, `animate`, `simulate_motion`, `pose` |
 | [Assembly and fabrication](fabrication-tools.md) | `assembly`, `electronics`, `wiring`, `component_catalog`, `import_kicad`, `tolerance`, `validate_tolerances`, `print`, `inspect_print`, `manufacture` |
 | [Inspect a deliverable](exports.md) and export it | `project`, `draw`, `render`, `audit`, `simplify`, `optimize`, `lod`, `export`, `batch` |
@@ -97,7 +140,7 @@ Undo and redo each create a new session revision. A new edit clears redo. Recent
 
 ## Keep evidence separate from edits
 
-- Use metres and Y up for native scenes. CAD designs and fabrication dimensions use millimetres. Check the declared units on each result.
+- Use Y up. [Native scene input](units.md) accepts m (default), mm, cm and in. Feta stores metres. CAD designs and fabrication dimensions use millimetres. Check the declared units on each result.
 - CAD calls pass an explicit `design`. Keep that document with formulas and constraints. Use `load` on the returned `scene` to adopt tessellated geometry. `rollback` truncates a copy of a CAD history. `undo` works on session edits.
 - `simulate_motion` shares the [animation plan](motion.md) with `animate`. It omits the clip by default. Set `includeModel` for a passing GLB or FBX. `validate_tolerances` takes the same plan as [`tolerance`](tolerance.md) and returns only the report. Inspect `pass`, measurements and warnings even when a tool call succeeds.
 - `optimise_design` compares native geometry on a bounded grid. `optimize` cleans and compresses a static GLB. A winning design only becomes the live scene after an explicit `load`.

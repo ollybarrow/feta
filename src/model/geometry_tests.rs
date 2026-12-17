@@ -115,3 +115,34 @@ fn native_nacelle_example_rebuilds_from_editable_shapes() {
     }
     assert!(triangles > 10000);
 }
+
+#[test]
+fn buffer_input_units_apply_to_positions_and_pivot_but_preserve_scale_and_normals() {
+    let source = bake(
+        json!({"type":"mesh","positions":[[0,0,0],[100,0,0],[0,100,0]],
+         "texcoords":[[0,0],[1,0],[0,1]],"indices":[0,1,2]}),
+    )
+    .unwrap();
+    let mut buffer = super::MeshBuffer::encode(&source, [50., 0., 0.]).unwrap();
+    buffer.scale = [2., 1., 1.];
+    buffer.offset = [10., 20., 30.];
+    let part: Part = serde_json::from_value(json!({"name":"buffer","unit":"mm",
+        "shape":super::Shape::MeshBuffer(buffer)}))
+    .unwrap();
+    let super::Shape::MeshBuffer(b) = &part.shape else {
+        unreachable!()
+    };
+    assert_eq!(b.origin, [0.05, 0., 0.]);
+    assert_eq!(b.offset, [0.01, 0.02, 0.03]);
+    assert_eq!(b.scale, [2., 1., 1.]);
+    let result = generate(&part).unwrap();
+    assert_eq!(result.positions[0], [-0.04, 0.02, 0.03]);
+    assert!((result.positions[1][0] - 0.16).abs() < 1e-6);
+    assert_eq!(result.texcoords, source.texcoords);
+    assert_eq!(result.normals, source.normals);
+    assert_eq!(result.indices, source.indices);
+    assert_eq!(
+        part,
+        serde_json::from_value(serde_json::to_value(&part).unwrap()).unwrap()
+    );
+}

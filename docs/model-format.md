@@ -1,6 +1,8 @@
 # Model format
 
-Coordinates are right-handed, Y up, in meters. Each part has a stable name, an optional sRGB hex color and one shape. Box sizes are full lengths. Ellipsoid radii are measured along X, Y and Z. A loft sweeps elliptical rings along a 3D path and closes both ends. Its two radii follow the moving cross-section frame. The first width axis is projected from world X, falling back to world Z when parallel to the tangent. The frame travels along the path and each ring can add twist in degrees. Circular sampling defaults to 16 segments.
+Coordinates are right-handed and Y up. Lengths default to metres. Specify [`unit` on the scene or part](units.md) for `mm`, `cm`, `m` or `in`. Part units override scene units. Editable output is always in metres. Use [`check_scale`](check-scale.md) to verify measured dimensions.
+
+Each part has a stable name, an optional sRGB hex color and one shape. Box sizes are full lengths. Ellipsoid radii are measured along X, Y and Z. A loft sweeps elliptical rings along a 3D path and closes both ends. Its two radii follow the moving cross-section frame. The first width axis is projected from world X, falling back to world Z when parallel to the tangent. The frame travels along the path and each ring can add twist in degrees. Circular sampling defaults to 16 segments.
 
 ```json
 {"version":1,"name":"Marker","parts":[

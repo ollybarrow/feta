@@ -1,5 +1,5 @@
 use super::math::{check_segments, valid_coord, valid_length};
-use super::types::{parse_color, valid_name, Part, Ring};
+use super::types::{parse_color, valid_name, Ring};
 use serde::de::{self, Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
 use std::{fmt, marker::PhantomData};
 
@@ -99,7 +99,9 @@ fn list<'de, T: Deserialize<'de>, D: Deserializer<'de>, const MIN: usize, const 
     }
     d.deserialize_seq(List::<T, MIN, MAX>(PhantomData))
 }
-pub(super) fn parts<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Part>, D::Error> {
+pub(super) fn parts<'de, T: Deserialize<'de>, D: Deserializer<'de>>(
+    d: D,
+) -> Result<Vec<T>, D::Error> {
     list::<_, _, 0, 512>(d)
 }
 pub(super) fn rings<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Ring>, D::Error> {

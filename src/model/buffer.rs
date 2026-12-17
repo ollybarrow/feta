@@ -1,5 +1,5 @@
 //! Lossless storage for residual indexed geometry, with an editable transform.
-//! Defer inflation until generation, where the normal mesh budgets apply.
+//! Defer inflation until generation unless input units require conversion.
 use super::{indexed, math::*, Indexed, Mesh};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use flate2::{write::ZlibEncoder, Compression, Decompress, FlushDecompress, Status};
@@ -39,8 +39,6 @@ impl MeshBuffer {
             raw.extend(i.wrapping_sub(prev).to_le_bytes());
             prev = i;
         }
-        let mut z = ZlibEncoder::new(Vec::new(), Compression::fast());
-        z.write_all(&raw).map_err(|e| e.to_string())?;
         Ok(Self {
             origin,
             scale: [1.; 3],
@@ -49,11 +47,17 @@ impl MeshBuffer {
             indices: m.indices.len(),
             uv: !m.texcoords.is_empty(),
             colors: !m.colors.is_empty(),
-            data: STANDARD.encode(z.finish().map_err(|e| e.to_string())?),
+            data: Self::compress(&raw)?,
         })
     }
 
-    pub fn expand(&self) -> Result<Indexed, String> {
+    fn compress(raw: &[u8]) -> Result<String, String> {
+        let mut z = ZlibEncoder::new(Vec::new(), Compression::fast());
+        z.write_all(raw).map_err(|e| e.to_string())?;
+        Ok(STANDARD.encode(z.finish().map_err(|e| e.to_string())?))
+    }
+
+    fn decompress(&self) -> Result<Vec<u8>, String> {
         let n = self.vertices;
         if !(3..=indexed::MAX_VERTICES).contains(&n)
             || !(3..=indexed::MAX_INDICES).contains(&self.indices)
@@ -79,6 +83,28 @@ impl MeshBuffer {
         {
             return Err("mesh_buffer payload length mismatch".into());
         }
+        Ok(bytes)
+    }
+
+    // Convert only the three position lanes. Keeping origin and offset in
+    // metres and scale dimensionless makes later independent edits unambiguous.
+    pub(super) fn scale_positions(&mut self, factor: f64) -> Result<(), String> {
+        let mut raw = self.decompress()?;
+        for word in raw[..self.vertices * 12].as_chunks_mut::<4>().0 {
+            let before = f64::from(f32::from_le_bytes(*word));
+            let metres = (before * factor) as f32;
+            if !before.is_finite() || (before != 0. && metres == 0.) {
+                return Err("mesh_buffer position outside float32 range".into());
+            }
+            *word = metres.to_le_bytes();
+        }
+        self.data = Self::compress(&raw)?;
+        Ok(())
+    }
+
+    pub fn expand(&self) -> Result<Indexed, String> {
+        let n = self.vertices;
+        let bytes = self.decompress()?;
         let mut words = bytes.as_chunks::<4>().0.iter().copied();
         fn lanes<const N: usize>(
             words: &mut impl Iterator<Item = [u8; 4]>,

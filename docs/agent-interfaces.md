@@ -19,7 +19,11 @@ target/release/feta mcp config claude-code --discover
 | `vscode` | `.vscode/mcp.json` | `servers.feta` |
 | `codex` | `~/.codex/config.toml` | Decode the JSON `toml` string, e.g. with `jq -r .toml`, and merge the `[mcp_servers.feta]` section |
 
-To try it in a chat, ask the agent to create a 100 × 60 × 10 mm box named base, inspect the dimensions, preview it and return a GLB. The agent should use metres for the scene. Keep the same connection until export. To have Feta launch the agents itself, see [Studio and Team](studio.md#choose-an-agent).
+To try it in a chat, ask the agent to create a 100 × 60 × 10 mm box named base, inspect the dimensions, preview it and return a GLB. The agent can set [`unit`](units.md) to `mm` on the part and verify the spans with [`check_scale`](check-scale.md). Keep the same connection until export. To have Feta launch the agents itself, see [Studio and Team](studio.md#choose-an-agent).
+
+### Continue across sessions
+
+Use [`plan_design` and `run_workflow`](intelligence-tools.md#run-a-workflow) for checks on a copy. To keep a handoff on request, use [`save_project`](project-memory.md). A client with the same local memory directory can call `resume_project`. Review the returned data before explicitly loading geometry or running a workflow. See the [CLI walkthrough](task-cli.md) for a complete round trip.
 
 ## Chat update checks
 
@@ -45,7 +49,7 @@ The requests use `curl` over HTTPS to the public GitHub API, with about a two-se
 
 ## MCP
 
-See the [agent toolkit](agent-toolkit.md) for the complete tool list, discovery, session transactions, analysis and an executable Python example. Call `discover_tools` with `{"group":"cad"}` to find CAD calls or `{"name":"simulate_load"}` to retrieve one schema.
+Use [task search](agent-toolkit.md#search-by-task) in any MCP mode. Call `discover_tools` with `{"query":"check for collisions","details":true,"limit":3}` and inspect the first name in `ranked`. For an exact definition, send `{"name":"detect_interference"}` to `discover_tools`. Use `{"group":"cad"}` to browse CAD calls in catalogue order.
 
 Choose the listing mode for your client. Append the same flag to `feta mcp config CLIENT` when generating a configuration.
 

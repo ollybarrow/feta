@@ -3,18 +3,26 @@ use crate::model;
 use serde_json::{Map, Value};
 
 impl Session {
-    pub fn edit(&mut self, name: &str, changes: Value) -> Result<Stats, String> {
+    pub fn edit(&mut self, name: &str, mut changes: Value) -> Result<Stats, String> {
         let i = *self
             .indices
             .get(name)
             .ok_or_else(|| format!("unknown part {name:?}"))?;
         let changes = changes
-            .as_object()
+            .as_object_mut()
             .filter(|c| !c.is_empty())
             .ok_or("changes must be a nonempty object")?;
         if changes.contains_key("name") {
             return Err("part names are stable; use put for a new name".into());
         }
+        // Unit is input metadata. Never apply it to the existing source.
+        let unit = match changes.remove("unit") {
+            Some(value) if changes.get("shape").is_some_and(Value::is_object) => {
+                serde_json::from_value(value).map_err(|e| e.to_string())?
+            }
+            Some(_) => return Err("an edit unit requires a shape patch".into()),
+            None => model::Unit::M,
+        };
         let entry = &mut self.entries[i];
         if let Some(color) = changes
             .get("color")
@@ -32,7 +40,9 @@ impl Session {
         }
         let mut source = serde_json::to_value(&entry.source).map_err(|e| e.to_string())?;
         merge(&mut source, changes)?;
-        self.put(serde_json::from_value(source).map_err(|e| e.to_string())?)
+        let mut part: model::Part = serde_json::from_value(source).map_err(|e| e.to_string())?;
+        unit.normalize(&mut part.shape, changes.get("shape"))?;
+        self.put(part)
     }
 }
 

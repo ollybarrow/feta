@@ -18,7 +18,9 @@ mod shapes;
 pub(crate) mod surface;
 mod tangents;
 mod types;
+mod units;
 pub use tangents::tangents;
+pub(crate) use units::Unit;
 mod wire;
 
 use math::{cross, sub, V};

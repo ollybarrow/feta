@@ -8,9 +8,85 @@ Use these tools over [MCP or JSON Lines](agent-interfaces.md). They leave the li
 {"op":"plan_design","args":{"brief":"Design a printable sliding tray with a cable harness.","requirements":["Keep at least 2 mm between the tray and stop.","Allow 56 mm of travel."]}}
 ```
 
-Follow the returned `steps` in dependency order. Each step includes its goal, tool names and, where applicable, a `specialist` role. Steps with the same prerequisites can check the same revision independently. Recheck affected tasks after changes. A plan lists proposed work. It runs no checks and retains the original acceptance criteria as text. Translate them to measured limits in the [engineering loop](engineering-loop.md) or `verify_requirements` before accepting the design.
+Use the top-level `steps` for the full job, including authoring and delivery. Each includes a goal, suggested tools and an optional specialist role. The separate `workflow.steps` are the operations Feta can run locally. Planning alone leaves the model untouched.
 
-The planner uses the current scene summary and English keywords in the brief and requirements. To control its scope, specify `domains` as an array of any of `cad`, `assembly`, `electronics`, `wiring`, `motion`, `structural`, `printing` and `rendering`. An empty array selects the basic modelling and review workflow. The brief can contain up to 4,096 characters. Supply at most 32 requirements of up to 512 characters each.
+The planner uses the current scene summary and English keywords in the brief and requirements. To set the scope yourself, pass a `domains` array using the names below. An empty array selects the basic geometry, scale and review steps. The brief can contain up to 4,096 characters. Supply at most 32 text requirements of up to 512 characters each.
+
+## Run a workflow
+
+1. Read the generated `workflow` and `missingInputs`. Load or create the model if needed. A standalone board or harness can generate geometry from an empty session.
+2. Pass `workflow` to `run_workflow`. Use `inputs` on either operation to supply a map of step IDs to tool arguments. Runtime values replace individual top-level arguments, including whole arrays or nested plans. Inspect each tool schema with `discover_tools`.
+3. Inspect `status` and each step's `result` or `error`. For `needs_input`, supply the missing fields and rerun. A failed check sets `failed` even if the transport returned success. Affected steps are `blocked` with a `blockedBy` list. Independent checks can still finish.
+4. On `completed`, review any returned `scene` before adopting it with `load`. Preview and export separately. Recheck all `manualReview` items. Completion covers the structured checks only. Text in the brief or requirements never supplies numerical limits.
+
+For example, call `plan_design` on a loaded plate with these arguments. The [CLI walkthrough](task-cli.md) includes the model and [project handoff](project-memory.md).
+
+```json
+{
+  "brief": "Check this printable plate",
+  "inputs": {
+    "scale": {"unit":"mm", "expectedSize":[100,10,60], "tolerance":0.05},
+    "printing": {"wallMm":1.2},
+    "review": {"requirements":[{"metric":"span_y_mm","min":9.95,"max":10.05}]}
+  }
+}
+```
+
+Use the returned object as `run_workflow` arguments by selecting its `workflow` field. For example, in a client with a function `call(name, args)` that returns the result object, repeat the screen with a stricter wall threshold.
+
+```python
+plan = call("plan_design", options)
+report = call("run_workflow", {
+    "workflow": plan["workflow"],
+    "inputs": {"printing": {"wallMm": 1.6}},
+    "ifRevision": plan["revision"],
+})
+```
+
+Use the current session's revision after restoring a project. The workflow is portable and holds no lock on a particular scene.
+
+### Operations and prerequisites
+
+| Step ID | Executed tool | What to supply or review |
+| --- | --- | --- |
+| `cad` | `solve_sketch` | Provide `design`. Rebuild and load matching geometry separately. Check remaining degrees of freedom. |
+| `electronics` | `electronics` | Board `plan` |
+| `mates` | `assembly` | Constraint `plan` with an existing model |
+| `wiring` | `wiring` | Harness `plan` with host parts loaded when needed |
+| `geometry` (always) | `inspect_geometry` | Mesh measurements and topology |
+| `scale` (always) | [`check_scale`](check-scale.md) | Use `expectedSize` for a pass or fail verdict. Otherwise this step only measures. |
+| `assembly` | `detect_interference` | Requires closed parts and zero contacts within the chosen clearance. Scope `parts` carefully around intentional joints. |
+| `tolerances` | `validate_tolerances` | Tolerance `plan` |
+| `motion` | `simulate_motion` | Motion `plan` and optional groups |
+| `structural` | `simulate_load` | Part, axes, material, supports and loads |
+| `printing` | `manufacture` | Optional wall and overhang thresholds |
+| `disassembly` | `plan_disassembly` | Optional anchor and removal constraints |
+| `rendering` | `inspect_views` | Framing and visibility checks. Use `preview` for the final image. |
+| `review` (always) | `verify_requirements` | Set numeric [requirements](variant-tools.md). The default only confirms the model has at least one part. |
+
+The optional steps above are also the domain names. Feta runs the selected preparation steps through `wiring` in order. Each successful board, mate or wiring operation updates an isolated copy for subsequent checks. The independent checks depend on `scale`, and `review` waits for all of them.
+
+Only the built-in graph for the selected domains can run. Use `plan_design` again to change scope. The runner rejects edited dependencies, arbitrary tool names, nested revision guards, output paths, replacement scenes and repair or image switches. It cannot invoke workers or [local CLI workflows](agent-toolkit.md#local-cli-workflows). No generated scene is returned on failure or missing inputs.
+
+### Run the Beacon board example
+
+From the repository root, use `jq` to bind the four existing [Beacon](electronics.md) plans to the steps that need them. The runner passes the board to the mate solver and routes wires on the mounted assembly. It then checks the PCB size and the tolerance plan on the combined model.
+
+```sh
+out=$(mktemp -d)
+E=examples/electronics
+jq -n --slurpfile board "$E/board.json" --slurpfile mates "$E/assembly.json" \
+  --slurpfile wires "$E/wiring.json" --slurpfile fit "$E/tolerance.json" '
+  {electronics:{plan:$board[0]}, mates:{plan:$mates[0]},
+   wiring:{plan:$wires[0]}, tolerances:{plan:$fit[0]},
+   scale:{part:"PCB",unit:"mm",expectedSize:[64,1.6,38],tolerance:0.01}}' > "$out/inputs.json"
+target/release/feta plan "Check PCB mates, wiring and tolerances" --scene "$E/base.json" > "$out/plan.json"
+target/release/feta workflow "$out/plan.json" --scene "$E/base.json" --inputs "$out/inputs.json" > "$out/report.json"
+jq '.status, [.steps[] | {id,status}]' "$out/report.json"
+jq -e 'select(.status == "completed") | .scene' "$out/report.json" > "$out/scene.json"
+```
+
+Use the [individual tools](../README.md#mount-and-wire-a-circuit-board) when you need the board viewer, a cut list or other production files.
 
 ## Delegate a check
 

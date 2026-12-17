@@ -21,8 +21,9 @@ Feta is an open-source **3D modeler for AI agents** written in Rust. Edit named 
 
 ## Agent quickstart
 
-- **Already connected to Feta?** Call `discover_tools` with `{"summary":true}` for groups, units and limits. [Inspect the session](#find-and-call-a-tool) before editing. Keep the same connection through export.
-- **Using a shell?** [Try the cart](#build-and-check-the-cart) or [make a lamp from a prompt](docs/first-model.md).
+- **Already connected to Feta?** Ask `discover_tools` for `{"query":"check for collisions","limit":3}` and read `ranked` first. [Inspect the session](#find-and-call-a-tool) before editing. Keep the same connection through export.
+- **Using a shell?** [Try the cart](#build-and-check-the-cart), [find a tool by task](#find-and-call-a-tool) or [make a lamp from a prompt](docs/first-model.md).
+- **Continuing a project?** Use [project memory](docs/project-memory.md) to recover the brief, decisions and open tasks. [Plan and run checks](docs/task-cli.md) against the saved model.
 - **Changing Feta itself?** Start with the [code map and tests](#working-on-feta).
 
 Read [AGENTS.md](AGENTS.md) for project instructions. For the [once-per-chat update check](docs/agent-interfaces.md#chat-update-checks), reuse a fresh hook or MCP startup result. Checks never install updates. `FETA_UPDATE_CHECK=0` disables them.
@@ -49,7 +50,7 @@ Look for **7 parts** in `inspect` and `"pass":true` in `$work/audit.json`. Open 
 
 ### What to keep and deliver
 
-1. **Source** — Use **metres, Y up** and stable part names in [scene JSON](docs/model-format.md). Run `target/release/feta schema` for the format. [Parametric CAD](docs/parametric-cad.md) uses **millimetres**. Keep `design.json` for formulas and feature history.
+1. **Source** — Use **Y up** and stable part names in [scene JSON](docs/model-format.md). [Scene and part units](docs/units.md) default to metres. Set `unit` to `mm`, `cm`, `m` or `in` on input. Run `target/release/feta schema` for the format. [Parametric CAD](docs/parametric-cad.md) uses **millimetres**. Keep `design.json` for formulas and feature history.
 2. **Evidence** — Inspect the preview, measurements, warnings and `pass` flags. Report assumptions and any failed checks.
 3. **Files** — Deliver `scene.json`, `preview.png` and `model.glb` from the same revision, plus requested formats and reports. Packed GLB needs meshopt support. Add `--standard` to `build` for other viewers.
 
@@ -81,15 +82,38 @@ Merge the entry into `.mcp.json` and reload the client. The command leaves setti
 
 ### Find and call a tool
 
-Discovery mode exposes four tools for [323 operations](docs/agent-toolkit.md#discover-capabilities). Use `check_update` for version checks. After initialization, send these [MCP `tools/call` parameters](docs/agent-interfaces.md#mcp) in order to find `inspect`, get its schema and read the scene.
+Describe the task in plain English. [Tool search](docs/agent-toolkit.md#search-by-task) runs locally and never calls a match. Try it from the shell.
+
+```sh
+target/release/feta tools "take this speaker apart" --details
+target/release/feta tools --name plan_disassembly
+```
+
+The first command ranks `plan_disassembly` and `exploded_view`. The second shows the exact input schema and example. Use `ranked` for the order across groups and `groups` for details.
+
+MCP discovery mode exposes four tools for [328 operations](docs/agent-toolkit.md#discover-capabilities). Use `check_update` for version checks. After initialization, these [MCP `tools/call` parameters](docs/agent-interfaces.md#mcp) find `inspect`, get its schema and read the scene.
 
 ```jsonl
-{"name":"discover_tools","arguments":{"group":"scene","query":"inspect"}}
+{"name":"discover_tools","arguments":{"query":"how many parts?","details":true,"limit":3}}
 {"name":"tool_schema","arguments":{"name":"inspect"}}
 {"name":"call_tool","arguments":{"name":"inspect","arguments":{}}}
 ```
 
 Check the operation inside `call_tool` before approving file writes or worker launches. For per-tool permissions, launch `target/release/feta mcp --compact` or `target/release/feta mcp` and call operations directly. In any mode, `discover_tools` with `{"name":"put"}` returns the definition of `put`.
+
+### Plan a job and resume it later
+
+Use `plan_design` for a brief with several tasks. Read `missingInputs`, fill the relevant step arguments and pass the returned `workflow` to `run_workflow`. It checks a copy of the scene. Review each step and any proposed geometry before using `load`. Text requirements remain on the manual review list.
+
+Try the same [workflow from the CLI](docs/task-cli.md) with the cart from the quickstart.
+
+```sh
+target/release/feta units "$work/scene.json" --unit mm
+target/release/feta plan "Check the cart for rendering" --scene "$work/scene.json" > "$work/plan.json"
+target/release/feta workflow "$work/plan.json" --scene "$work/scene.json"
+```
+
+Use [`check_scale`](docs/check-scale.md) with `expectedSize` for a dimension check. With no target, it reports measurements and flags unusual sizes. On request, [`save_project`](docs/project-memory.md) records a named handoff locally. Use `list_projects` and `resume_project` in a later chat. A saved workflow or scene stays inactive until explicitly used.
 
 ### Run a JSON Lines session
 
@@ -97,7 +121,8 @@ Start `target/release/feta serve` and send one request per line to the **same pr
 
 ```jsonl
 {"op":"inspect","args":{}}
-{"op":"put","args":{"ifRevision":0,"part":{"name":"base","shape":{"type":"box","size":[0.1,0.01,0.06]}}}}
+{"op":"put","args":{"ifRevision":0,"part":{"name":"base","unit":"mm","shape":{"type":"box","size":[100,10,60]}}}}
+{"op":"check_scale","args":{"unit":"mm","expectedSize":[100,10,60],"ifRevision":1}}
 {"op":"inspect","args":{"name":"base"}}
 {"op":"preview","args":{"size":128}}
 {"op":"export","args":{"format":"glb","ifRevision":1}}

@@ -1,0 +1,120 @@
+//! Task vocabulary that cannot be inferred from tool names and descriptions.
+//! Each | separates alternatives. All terms within one alternative must be
+//! present, so e.g. "take ... apart" also covers named parts and assemblies.
+const TASKS: &[(&str, &str)] = &[
+    ("plan_disassembly", "take apart|disassemble|tear down|teardown|remove order|remove screw|pull screw out|take off lid|separate parts|dismantle|separate assembly|disassembly order|disassemble sequence"),
+    ("exploded_view", "explode view|explode assembly|explode|separate parts|take apart|disassemble|pull apart|separate pieces|separate assembly|separate model"),
+    ("scene_explode", "manual explode|radial explode|separate parts"),
+    ("assembly", "assembly constraints|solve mates|assemble parts|reassemble|put back together"),
+    ("scene_mate", "mate faces|mate parts"),
+    ("detect_interference", "collision|interference|touching|overlap|clipping|crash|clash|intersect parts|interfering|interfere|clearance|parts touching"),
+    ("simulate_motion", "simulate mechanism|moving collision|motion collision|collision animation|collision open|motion study|joint limits|range motion"),
+    ("animate", "motion sequence|keyframes|animate assembly"),
+    ("understand", "rig|moving parts|identify joints"),
+    ("pose", "animation frame|animation time|freeze frame"),
+    ("measure_between", "gap|closest gap|how far apart|measure clearance"),
+    ("inspect_geometry", "watertight|manifold|dimensions|how wide|how tall|how big|how large|measure size|surface area|bounding box|volume|centre mass"),
+    ("inspect", "list parts|how many parts|part count|part names|current revision|scene summary"),
+    ("find_free_space", "empty space|room inside|where fit"),
+    ("section_view", "cross section|cutaway|section cut"),
+    ("query_faces", "face normal|edge id"),
+    ("verify_requirements", "acceptance criteria|verify dimensions|check requirements"),
+    ("validate_tolerances", "check fit|check tolerance|tolerance stack|stack up|fit together"),
+    ("tolerance", "compensate shrinkage|fit compensation"),
+    ("manufacture", "watertight|water tight|manifold|mesh repair|repair holes|fix mesh|printable|printability|print ready|wall thickness|thin walls|mesh defects"),
+    ("print", "3d print|3d printer|slicer|slice|print bed|printable|prepare plate|filament estimate|resin estimate"),
+    ("print_bed_layout", "fit bed|build plate|bed packing|arrange copies|nest prints"),
+    ("inspect_print", "gcode|g code|sliced file|sl1"),
+    ("print_batch_cost", "print cost|print price|filament cost"),
+    ("print_fit_allowance", "fit allowance|printed clearance"),
+    ("print_overhang", "print overhang|support angle"),
+    ("print_hole_gauge", "test gauge|hole calibration"),
+    ("prepare_production", "bom|bill materials|manufacturing package|production zip"),
+    ("laser_cut_plan", "laser cut|laser nesting|kerf"),
+    ("cnc_milling", "cnc|feeds speeds|mill pocket"),
+    ("sheet_metal_bend", "sheet metal|bend allowance|flat blank"),
+    ("injection_moulding", "injection mould|injection molding"),
+    ("cad_import", "import step|import stp|import iges|step|step glb|open step|read step"),
+    ("cad_build", "step|production step|precision step|precision iges|solid step|brep|b rep|exact solid"),
+    ("cad_rebuild", "rebuild design|precision step|replay features"),
+    ("solve_sketch", "sketch constraints|degrees freedom|constrain sketch"),
+    ("shell", "hollow|thin shell"),
+    ("pattern", "circular pattern|linear pattern|bolt holes"),
+    ("edit_feature", "edit parameter|change dimension|suppress feature"),
+    ("reverse", "reverse engineering|editable glb|recover mesh|import glb"),
+    ("reverse_image", "image sketch|image cad|trace image|trace sketch"),
+    ("reverse_orthographic", "orthographic reconstruction|front top silhouettes"),
+    ("design_product", "enclosure|case board|housing|project box|design plate|design tray"),
+    ("search_parts", "part number|parts library|find footprint|kicad footprint|datasheet search"),
+    ("component_catalog", "connector|connector list|connector catalog|connector catalogue|printer presets|parts list"),
+    ("wiring", "add connector|wire|wire harness|route cable|route connector|connect wire|pinout|wire diagram|route harness|wire routing"),
+    ("electronics", "pcb|circuit board|board layout"),
+    ("import_kicad", "import kicad|kicad board|kicad pcb"),
+    ("electrical_wire_drop", "voltage drop|cable loss|power loss"),
+    ("electrical_battery_runtime", "battery life|battery duration"),
+    ("electrical_pcb_trace", "trace width|trace current"),
+    ("suggest_material", "choose material|which material|material selection"),
+    ("simulate_load", "beam|loaded beam|beam bending|beam deflection|load test|stress test|static load"),
+    ("find_weak_points", "weak spots|failure point|break first"),
+    ("simulate_fea", "finite element|truss|fea"),
+    ("simulate_thermal", "temperature|heat flow|thermal analysis"),
+    ("simulate_fluid", "pipe network|fluid flow"),
+    ("simulate_dynamics", "dynamic simulation|pendulum"),
+    ("mech_spur_pair", "gear ratio|spur gear"),
+    ("profile_involute_gear", "gear teeth|gear profile"),
+    ("render", "remove background|transparent background|photorealistic|ray tracing|studio render|4k render|transparent|render png"),
+    ("preview", "transparent png|transparent background|remove background|no background|transparent|thumbnail|cutout|rgba"),
+    ("draw", "drawing|technical drawing|dimensioned drawing|blueprint|draw section"),
+    ("visual_compare", "compare reference|match image"),
+    ("inspect_views", "visibility|occlusion|silhouette|check framing"),
+    ("export", "step|faceted step|export stl|export glb|save glb|save json|export obj|convert format"),
+    ("batch", "multiple formats|batch export"),
+    ("optimize", "compress|reduce file size|smaller file|smaller glb|shrink glb|shrink file|meshopt"),
+    ("simplify", "reduce polygons|fewer triangles|decimate|low poly"),
+    ("lod", "levels detail|triangle budget|byte budget|file size limit"),
+    ("scene_align", "line up|align parts"),
+    ("scene_rotate", "rotate|turn part"),
+    ("scene_scale", "make smaller|make larger|shrink|enlarge|half size|double size|uniform scale"),
+    ("scene_resize", "resize|change size|make smaller|make bigger"),
+    ("scene_material", "color|paint|repaint|change color|apply material"),
+    ("scene_translate", "move part|shift part|translate part|move model|translate model|translate scene|translate assembly|translate mm|translate cm|translate axis|move axis|move along"),
+    ("scene_clone", "duplicate|copy part"),
+    ("scene_extract", "split parts|extract parts|separate pieces"),
+    ("scene_merge", "combine scenes|merge scenes"),
+    ("scene_join", "join meshes|combine parts"),
+    ("put", "add part|new part|make box|create box|add box"),
+    ("load", "load scene|open scene|replace scene"),
+    ("remove", "delete part|remove part"),
+    ("undo", "undo|revert edit"),
+    ("history", "version control|branch|revision history"),
+    ("transaction", "atomic edits|batch edits"),
+    ("schema", "scene format|json schema|scene schema"),
+    ("check_update", "new version|latest release"),
+    ("plan_design", "design plan|plan project|break down task|plan workflow|workflow planning|plan steps"),
+    ("run_workflow", "execute workflow|run workflow|execute plan|run plan|run checks"),
+    ("save_project", "save project|project memory|remember project|save decisions|save progress"),
+    ("resume_project", "resume project|continue project|restore project|recall decisions|pick up where left off|open project"),
+    ("list_projects", "list projects|find projects|saved projects"),
+    ("check_scale", "check units|wrong units|unit mismatch|wrong scale|check scale|verify size|check dimensions|measure in mm"),
+    ("run_engineering_loop", "repair cad|engineering loop"),
+    ("investigate_failure", "root cause|why fail|diagnose failure"),
+    ("run_engineering_team", "specialist review|team review"),
+];
+
+pub(super) fn for_tool(name: &str) -> impl Iterator<Item = &'static str> + '_ {
+    TASKS
+        .iter()
+        .filter(move |(tool, _)| *tool == name)
+        .flat_map(|(_, phrases)| phrases.split('|'))
+}
+
+#[cfg(test)]
+#[test]
+fn every_task_points_to_a_catalogued_tool() {
+    let mut seen = std::collections::BTreeSet::new();
+    for &(name, aliases) in TASKS {
+        assert!(crate::protocol::descriptor(name).is_some(), "{name}");
+        assert!(seen.insert(name), "duplicate entries for {name}");
+        assert!(aliases.split('|').all(|s| !s.trim().is_empty()));
+    }
+}

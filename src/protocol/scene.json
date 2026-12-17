@@ -1,8 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Right-handed +Y-up coordinates in meters. Part names are unique. Box sizes are full lengths; ellipsoid radii and loft radii are half lengths.",
+  "description": "Right-handed +Y-up. Input lengths default to metres. A part unit overrides the scene unit. Edited and exported source uses metres. Part names are unique. Box sizes are full lengths. Ellipsoid and loft radii are half lengths.",
   "properties": {
+    "unit": {
+      "type": "string",
+      "description": "Unit for geometry lengths and positions. Angles, directions, counts and scale factors are unchanged.",
+      "enum": ["m", "mm", "cm", "in", "meter", "meters", "metre", "metres", "millimeter", "millimeters", "millimetre", "millimetres", "centimeter", "centimeters", "centimetre", "centimetres", "inch", "inches"]
+    },
     "name": {
       "description": "Unique part or scene name; 1–128 UTF-8 bytes without surrounding whitespace or control characters.",
       "maxLength": 128,
@@ -13,6 +18,11 @@
       "items": {
         "additionalProperties": false,
         "properties": {
+          "unit": {
+            "type": "string",
+            "description": "Unit for geometry lengths and positions. Angles, directions, counts and scale factors are unchanged.",
+            "enum": ["m", "mm", "cm", "in", "meter", "meters", "metre", "metres", "millimeter", "millimeters", "millimetre", "millimetres", "centimeter", "centimeters", "centimetre", "centimetres", "inch", "inches"]
+          },
           "color": {
             "description": "sRGB hex color.",
             "pattern": "^#[0-9A-Fa-f]{6}$",

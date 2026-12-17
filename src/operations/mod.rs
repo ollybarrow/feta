@@ -20,10 +20,12 @@ mod plans;
 mod print_design;
 mod production;
 mod profiles;
+mod project_memory;
 mod render;
 mod reverse;
 mod spatial;
 mod structural;
+mod units;
 mod variants;
 mod vision;
 mod workflows;
@@ -101,6 +103,17 @@ pub fn run(s: &mut Session, op: &str, args: Value) -> Result<Value, Fault> {
 }
 
 fn validate(s: &Session, op: &str, args: Value) -> Result<Map<String, Value>, Fault> {
+    validate_arguments(s, op, args, false)
+}
+
+// Only a proposed workflow may omit required arguments. Each scheduled call
+// goes through normal, complete validation again at execution time.
+fn validate_arguments(
+    s: &Session,
+    op: &str,
+    args: Value,
+    partial: bool,
+) -> Result<Map<String, Value>, Fault> {
     let descriptor = protocol::descriptor(op).ok_or_else(|| Fault {
         code: "unknown_operation".into(),
         message: format!("unknown operation {op}. Use discover_tools to find a tool."),
@@ -137,7 +150,7 @@ fn validate(s: &Session, op: &str, args: Value) -> Result<Map<String, Value>, Fa
         .flatten()
         .filter_map(Value::as_str)
     {
-        if !fields.contains_key(key) {
+        if !partial && !fields.contains_key(key) {
             return Err(format!("missing argument {key:?} for {op}").into());
         }
     }

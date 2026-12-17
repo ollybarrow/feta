@@ -5,7 +5,7 @@ use serde_json::{json, Value};
 const LATEST: &str = "2025-11-25";
 const SUPPORTED: &[&str] = &[LATEST, "2025-06-18", "2025-03-26", "2024-11-05"];
 
-const INSTRUCTIONS: &str = "One editable scene per connection. Find operations and input schemas with discover_tools. Pass explicit CAD designs in millimetres between calls. Use transaction for atomic scene edits and undo or redo for recent changes. Use metres and Y up for scene geometry. Engineering plans use mm. Start with put for one part or load for a whole scene. Inspect before editing and supply ifRevision to guard changes. Preview before export. Use export with format to receive a file, or path for a shared filesystem. GLB defaults to Packed. Save JSON for later editing. Set dir on engineering tools for files and a small summary. Otherwise load the returned scene to adopt the result.";
+const INSTRUCTIONS: &str = "One editable scene per connection. Find operations and input schemas with discover_tools. Pass explicit CAD designs in millimetres between calls. Use transaction for atomic scene edits and undo or redo for recent changes. Scene lengths default to metres, Y up. Set unit on scenes or parts for mm, cm or in. Check dimensions with check_scale. Use plan_design and run_workflow to stage checks. Save named projects only on request with save_project. Inspect resume_project data before loading it. Engineering plans use mm. Start with put for one part or load for a whole scene. Inspect before editing and supply ifRevision to guard changes. Preview before export. Use export with format to receive a file, or path for a shared filesystem. GLB defaults to Packed. Save JSON for later editing. Set dir on engineering tools for files and a small summary. Otherwise load the returned scene to adopt the result.";
 
 #[derive(Default)]
 pub(super) struct Connection {
@@ -181,7 +181,7 @@ impl Connection {
         self.version = Some(version);
         let mut instructions = String::from(INSTRUCTIONS);
         if self.mode == Mode::Discover {
-            instructions.push_str(" In discovery mode start with discover_tools({summary:true}) or search with query, details and limit. Get tool_schema({name}), then use call_tool({name, arguments}) for operations. Check the operation and arguments before approving each call, including any file paths and worker requests.");
+            instructions.push_str(" In discovery mode start with discover_tools({summary:true}) or search with a plain English query, details and limit. Read ranked names first. Get tool_schema({name}), then use call_tool({name, arguments}) for operations. Check the operation and arguments before approving each call, including any file paths and worker requests.");
         } else if self.mode == Mode::Compact {
             instructions
                 .push_str(" Use tool_schema with the operation name to get its full input schema.");

@@ -2,30 +2,91 @@ use super::{wire, Surface};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(remote = "Self", deny_unknown_fields)]
+#[serde(try_from = "SceneInput")]
 pub struct Scene {
-    #[serde(deserialize_with = "wire::version")]
     pub version: u32,
-    #[serde(deserialize_with = "wire::name")]
     pub name: String,
-    #[serde(deserialize_with = "wire::parts")]
     pub parts: Vec<Part>,
 }
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(remote = "Self", deny_unknown_fields)]
+#[serde(try_from = "PartInput")]
 pub struct Part {
-    #[serde(deserialize_with = "wire::name")]
     pub name: String,
-    #[serde(
-        default,
-        deserialize_with = "wire::color",
-        skip_serializing_if = "Option::is_none"
-    )]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub material: Option<Surface>,
     pub shape: Shape,
 }
+
+// Read the whole record before choosing a unit. The scene's unit can follow
+// the parts array and an explicit part unit always takes precedence.
+#[derive(Deserialize)]
+#[serde(remote = "Self", deny_unknown_fields)]
+struct SceneInput {
+    #[serde(deserialize_with = "wire::version")]
+    version: u32,
+    #[serde(deserialize_with = "wire::name")]
+    name: String,
+    #[serde(default)]
+    unit: super::Unit,
+    #[serde(deserialize_with = "wire::parts")]
+    parts: Vec<PartInput>,
+}
+
+#[derive(Deserialize)]
+#[serde(remote = "Self", deny_unknown_fields)]
+struct PartInput {
+    #[serde(deserialize_with = "wire::name")]
+    name: String,
+    #[serde(default, deserialize_with = "wire::color")]
+    color: Option<String>,
+    #[serde(default)]
+    material: Option<Surface>,
+    #[serde(default, deserialize_with = "wire::supplied")]
+    unit: Option<super::Unit>,
+    shape: Shape,
+}
+
+impl TryFrom<SceneInput> for Scene {
+    type Error = String;
+
+    fn try_from(input: SceneInput) -> Result<Self, String> {
+        Ok(Self {
+            name: input.name,
+            version: input.version,
+            parts: input
+                .parts
+                .into_iter()
+                .map(|p| p.finish(input.unit))
+                .collect::<Result<_, _>>()?,
+        })
+    }
+}
+
+impl TryFrom<PartInput> for Part {
+    type Error = String;
+
+    fn try_from(input: PartInput) -> Result<Self, String> {
+        input.finish(super::Unit::M)
+    }
+}
+
+impl PartInput {
+    fn finish(mut self, scene_unit: super::Unit) -> Result<Part, String> {
+        self.unit
+            .unwrap_or(scene_unit)
+            .normalize(&mut self.shape, None)?;
+        Ok(Part {
+            name: self.name,
+            color: self.color,
+            material: self.material,
+            shape: self.shape,
+        })
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(remote = "Self", deny_unknown_fields)]
 pub struct Ring {
@@ -40,7 +101,7 @@ fn zero(x: &f64) -> bool {
     *x == 0.0
 }
 
-macro_rules! wire_record {
+macro_rules! read_record {
     ($record:ty) => {
         impl wire::Record for $record {
             fn read<'de, M: serde::de::MapAccess<'de>>(map: M) -> Result<Self, M::Error> {
@@ -52,6 +113,12 @@ macro_rules! wire_record {
                 wire::object(d)
             }
         }
+    };
+}
+
+macro_rules! wire_record {
+    ($record:ty) => {
+        read_record!($record);
         impl Serialize for $record {
             fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
                 Self::serialize(self, s)
@@ -59,8 +126,8 @@ macro_rules! wire_record {
         }
     };
 }
-wire_record!(Part);
-wire_record!(Scene);
+read_record!(PartInput);
+read_record!(SceneInput);
 wire_record!(Ring);
 wire_record!(Surface);
 wire_record!(super::Detail);

@@ -1,6 +1,6 @@
 //! Planning, delegated checks and explicit local design memory. These tools
 //! never edit a live scene or act on text from a stored solution or worker.
-mod memory;
+pub(super) mod memory;
 mod plan;
 mod specialist;
 
@@ -9,19 +9,32 @@ use crate::session::Session;
 use serde_json::{json, Value};
 
 pub(super) fn descriptors() -> Vec<Value> {
+    let inputs = json!({"type":"object","additionalProperties":{"type":"object"},
+        "description":"Map executable step IDs to tool arguments. For example {\"scale\":{\"unit\":\"mm\",\"expectedSize\":[100,10,60]}}."});
     let tags = json!({"type":"array","maxItems":16,"uniqueItems":true,
         "items":{"type":"string","minLength":1,"maxLength":48}});
     let roles: Vec<_> = specialist::ROLES.iter().map(|&(role, _)| role).collect();
     vec![
         tool(
             "plan_design",
-            "Turn a brief and acceptance criteria into ordered tasks with dependencies, tools and specialist roles. Supply domains to override keyword inference.",
+            "Plan tasks and a runnable workflow with dependencies, specialist roles and missing inputs for a brief. Supply domains to override keyword inference.",
             json!({
                 "brief":{"type":"string","minLength":1,"maxLength":4096},
                 "requirements":{"type":"array","maxItems":32,"items":{"type":"string","minLength":1,"maxLength":512}},
+                "inputs":inputs,
                 "domains":{"type":"array","uniqueItems":true,"items":{"type":"string","enum":plan::DOMAINS},"maxItems":plan::DOMAINS.len()}
             }),
             &["brief"],
+        ),
+        tool(
+            "run_workflow",
+            "Run the workflow from plan_design on an isolated scene and report checks, blocked steps and missing inputs. Optional inputs override step arguments. Review any proposed scene before load.",
+            json!({
+                "workflow":{"type":"object","required":["version","brief","requirements","domains","steps"],
+                    "description":"Pass the workflow object from plan_design unchanged. Only its fixed local operations are allowed."},
+                "inputs":inputs
+            }),
+            &["workflow"],
         ),
         tool(
             "spawn_specialist",
@@ -60,7 +73,7 @@ pub(super) fn descriptors() -> Vec<Value> {
     ]
 }
 
-fn text(value: &str, name: &str, limit: usize) -> Result<(), Fault> {
+pub(super) fn text(value: &str, name: &str, limit: usize) -> Result<(), Fault> {
     if value.trim().is_empty() || value.chars().count() > limit {
         return Err(format!("{name} must contain text of at most {limit} characters").into());
     }
@@ -70,6 +83,7 @@ fn text(value: &str, name: &str, limit: usize) -> Result<(), Fault> {
 pub(super) fn run(s: &Session, op: &str, args: Value) -> Result<Value, Fault> {
     match op {
         "plan_design" => plan::run(s, args),
+        "run_workflow" => plan::execute(s, args),
         "spawn_specialist" => specialist::run(s, args),
         "remember_solution" => memory::remember(s, args),
         "retrieve_designs" => memory::retrieve(args),

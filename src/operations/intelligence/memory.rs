@@ -63,7 +63,7 @@ fn tags(values: &[String]) -> Result<Vec<String>, Fault> {
 
 // The trusted operator configures the parent. The API has no path argument.
 // Do not create the store on search or follow a symlink in place of it.
-fn store(create: bool) -> Result<PathBuf, Fault> {
+pub(in crate::operations) fn store(name: &'static str, create: bool) -> Result<PathBuf, Fault> {
     let base = match env::var_os("FETA_MEMORY_DIR") {
         Some(v) if v == "off" => return Err("Feta memory is disabled".into()),
         Some(v) => PathBuf::from(v),
@@ -74,7 +74,7 @@ fn store(create: bool) -> Result<PathBuf, Fault> {
     if !base.is_absolute() {
         return Err("FETA_MEMORY_DIR must be absolute or off".into());
     }
-    let root = base.join("solutions-v1");
+    let root = base.join(name);
     if create {
         let mut builder = fs::DirBuilder::new();
         #[cfg(unix)]
@@ -85,7 +85,7 @@ fn store(create: bool) -> Result<PathBuf, Fault> {
         builder.recursive(true).create(&root)?;
     }
     match root.symlink_metadata() {
-        Ok(m) if !m.is_dir() => Err("expected a dedicated solution directory".into()),
+        Ok(m) if !m.is_dir() => Err(format!("expected a dedicated {name} directory").into()),
         Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e.into()),
         _ => Ok(root),
     }
@@ -152,7 +152,7 @@ pub(super) fn remember(s: &Session, args: Value) -> Result<Value, Fault> {
     if bytes.len() as u64 > MAX_RECORD {
         return Err("solution exceeds 2 MiB. Save a smaller payload or omit includeScene".into());
     }
-    let root = store(true)?;
+    let root = store("solutions-v1", true)?;
     let first = entries(&root)?.last().copied().unwrap_or(0) + 1;
     let mut file = tempfile::NamedTempFile::new_in(&root)?;
     file.write_all(&bytes)?;
@@ -217,7 +217,7 @@ pub(super) fn retrieve(args: Value) -> Result<Value, Fault> {
             return Err("use id alone for a complete solution".into());
         }
         let n = slot(&id).ok_or("invalid solution id")?;
-        return read(&store(false)?, n, true).map(|(_, item)| item);
+        return read(&store("solutions-v1", false)?, n, true).map(|(_, item)| item);
     }
     let limit = req.limit.unwrap_or(5);
     if !(1..=20).contains(&limit) {
@@ -228,7 +228,7 @@ pub(super) fn retrieve(args: Value) -> Result<Value, Fault> {
         text(query, "query", 256)?;
     }
     let query = req.query.unwrap_or_default().to_lowercase();
-    let root = store(false)?;
+    let root = store("solutions-v1", false)?;
     let mut hits = Vec::new();
     let mut skipped = 0;
     for n in entries(&root)? {
