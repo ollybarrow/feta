@@ -1,0 +1,64 @@
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
+    Feta <h1>Toolpath viewer</h1>
+  </div>
+  <div class="metric" title="Build volume">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10"/></svg>
+    <span>Bed</span><b id="bed"></b>
+  </div>
+  <div class="metric" title="Filament length">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="9"/><circle cx="11" cy="11" r="3"/><path d="M11 20h11"/></svg>
+    <span>Filament</span><b id="filament"></b>
+  </div>
+  <div class="metric" title="Estimated print time">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>
+    <span>Estimate</span><b id="duration"></b>
+  </div>
+</header>
+<div role="status" id="notice" hidden></div>
+<main>
+  <div id="stage">
+    <canvas id="canvas" aria-label="Toolpath on the print bed, viewed from above. X increases to the right, Y increases upwards."></canvas>
+    <div class="controls" id="viewbar">
+      <button id="minus" aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button id="plus" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+      <button id="fit" title="Fit extrusion paths (F)">Fit model</button>
+      <button id="reset" title="Fit print bed (0)">Bed</button>
+    </div>
+    <div id="scale"><span id="unit"></span><div id="ruler"></div></div>
+  </div>
+  <div class="bar">
+    <div class="controls">
+      <button id="back" title="Previous layer" aria-label="Previous layer"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      <button id="play" aria-label="Play layers" title="Play layers"><svg viewBox="0 0 24 24"><path id="symbol" d="M7 4v16l13-8z"/></svg></button>
+      <button id="forward" title="Next layer" aria-label="Next layer"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+    </div>
+    <input id="slider" aria-label="Layer" type="range" min="1" max="1" value="1" step="1">
+    <output id="position" for="slider"></output>
+    <select id="speed" aria-label="Playback speed" title="Playback speed">
+      <option value="2">½×</option><option selected value="4">1×</option>
+      <option value="8">2×</option><option value="16">4×</option>
+    </select>
+  </div>
+  <aside>
+    <section>
+      <h2>Current layer</h2>
+      <div class="row"><b id="layerNo"></b><span id="height"></span></div>
+      <small id="count"></small>
+    </section>
+    <section>
+      <h2>Display</h2>
+      <label>Feature colours <input id="colours" type="checkbox" checked></label>
+      <label>Travel moves <input id="travel" type="checkbox" checked></label>
+      <label>Previous layers <input id="previous" type="checkbox"></label>
+    </section>
+    <section>
+      <h2 class="row"><span>Feature</span><span>Visible moves</span></h2>
+      <div id="legend"></div>
+      <small id="help">Drag to pan. Scroll to zoom.<br>Use the arrow keys to step through layers and Space to play or pause.</small>
+    </section>
+  </aside>
+</main>
+<script type="application/json" id="data">__FETA_DATA__</script>

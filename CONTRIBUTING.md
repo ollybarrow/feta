@@ -19,6 +19,15 @@ cargo test --release --locked --test delivery --test cad_history --test cad_loft
 
 The [printing workflow](docs/printing.md) has an optional integration test. With a local PrusaSlicer installation, run `cargo test --release --locked --test printing -- --ignored` to generate and inspect both G-code and SL1 output in a temporary directory.
 
+## Keep source files focused
+
+Keep each source file at **200 physical lines or fewer** after formatting. Count comments and blank lines. Run the same check as the full test suite with `cargo test --locked --test source_layout`. It covers Rust, Python, shell scripts, shaders, embedded web assets, templates and source schemas. Model fixtures, benchmark data, documentation and generated files have separate formats.
+
+- Split by responsibility. Keep the entry point and its public API stable. Put implementation details in named child modules with the narrowest useful visibility.
+- Move tests into a sibling `tests.rs` or a directory of related cases. Keep integration helpers beneath their test target so Cargo does not create extra binaries.
+- Give tool registration a single entry in the [registry](src/operations/catalog/registry.rs). Keep `descriptors` and `run` in the same provider. Preserve the registration order and review side effects in [the catalogue](src/operations/catalog.rs).
+- Keep offline viewers self-contained. Split markup, scripts and styles in the source tree and embed them in the delivered page at build time. The [G-code viewer](src/printing/gcode/template.rs) shows the pattern.
+
 ## Find the implementation
 
 | Area | Source |
@@ -26,6 +35,8 @@ The [printing workflow](docs/printing.md) has an optional integration test. With
 | Scene types and geometry | [model](src/model/) and [session](src/session/) |
 | Semantic edits, revisions and merges | [semantic](src/semantic/), [project](src/project/) and [history](src/history/) |
 | CLI, MCP and JSON Lines | [main](src/main.rs), [operations](src/operations/) and [protocol](src/protocol/) |
+| Tool discovery and dispatch | [Registry](src/operations/catalog/registry.rs), [search](src/operations/catalog/search.rs), [dispatch](src/operations/dispatch.rs) and [MCP calls](src/protocol/mcp/call.rs) |
+| Workflows and saved projects | [Planner](src/operations/intelligence/plan.rs), [execution](src/operations/intelligence/plan/workflow/runner.rs) and [project storage](src/operations/project_memory/) |
 | Agent selection and startup | [CLI adapters](src/agent.rs), [Studio worker protocol](src/studio/backend.rs), [MCP config](src/agent_config.rs) and [GitHub checks](src/updates.rs) |
 | Agent teams and visual review | [team](src/team/) and [studio](src/studio/) |
 | Generation budgets and live controls | [quality](src/studio/quality.rs), [control](src/studio/control.rs) and [live view](src/live/) |

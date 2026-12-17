@@ -1,0 +1,55 @@
+<body>
+<header>
+  <div class="brand"><svg width="29" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="#ce4b22" d="m16 1 15 8-15 8L1 9z"/><path fill="#192e37" d="m1 13 15 8 15-8v4l-15 8L1 17zm0 7 15 8 15-8v4l-15 8L1 24z"/></svg>Feta</div>
+  <h1>Wiring</h1><span id="name" class="clip"></span>
+  <button id="checks" aria-label="Review wiring checks"></button>
+</header>
+<main>
+  <article>
+    <div id="stage">
+      <canvas id="canvas" tabindex="0" aria-label="Wiring routes. Drag or use arrow keys to orbit. Shift-drag to pan. Select a wire, tray or connector for details."></canvas>
+      <div class="tools">
+        <div class="switch" role="group" aria-label="Navigation">
+          <button id="orbit" aria-pressed="true">Orbit</button>
+          <button id="pan" aria-pressed="false">Pan</button>
+        </div>
+        <div class="switch">
+          <select id="view" aria-label="Camera orientation">
+            <option value="iso">3D</option><option value="top">Top</option><option value="front">Front</option><option value="side">Side</option>
+          </select>
+          <button id="fit" title="Fit all routes (F)">Fit</button>
+          <button id="reset" title="Reset view (0)" aria-label="Reset view"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7a7 7 0 1 1 0 6M4 2v5h5"/></svg></button>
+          <button id="minus" aria-label="Zoom out">−</button>
+          <button id="plus" aria-label="Zoom in">+</button>
+        </div>
+      </div>
+      <div class="hint">Select a route to trace it · Drag to orbit · Scroll to zoom</div>
+      <div id="scale"><span id="unit"></span><div id="ruler"></div></div>
+      <div id="tablePane" hidden>
+        <table>
+          <caption>Wire cut list · mm</caption>
+          <thead><tr><th>Wire</th><th>Net</th><th>From</th><th>To</th><th>AWG</th><th>Route</th><th>Cut</th></tr></thead>
+          <tbody id="cutList"></tbody>
+        </table>
+      </div>
+    </div>
+    <section id="details" aria-label="Selection details" aria-live="polite"></section>
+  </article>
+  <aside>
+    <div id="filter">
+      <div class="switch" role="group" aria-label="Browse">
+        <button id="wires" aria-pressed="true">Wires <span id="wireCount"></span></button>
+        <button id="connectors" aria-pressed="false">Connectors <span id="connectorCount"></span></button>
+        <button id="trays" aria-pressed="false" hidden>Trays <span id="trayCount"></span></button>
+      </div>
+      <div class="key">
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m12 12 6 6"/></svg>
+        <input id="search" type="search" placeholder="Find a wire, pin or net" aria-label="Search wires, connectors, pins, nets, trays and sleeves">
+      </div>
+    </div>
+    <div id="list"></div>
+    <div class="row" id="summary"><span id="total"></span><button id="table" aria-pressed="false">Cut list</button></div>
+  </aside>
+</main>
+<noscript>Enable JavaScript to review this wiring plan offline.</noscript>
+<!--DATA-->

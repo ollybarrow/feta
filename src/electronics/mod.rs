@@ -4,6 +4,7 @@ mod diagram;
 mod geometry;
 mod kicad;
 mod spec;
+mod template;
 
 use crate::{model::Scene, session::Session};
 pub(crate) use geometry::drilled_panel;
@@ -121,7 +122,7 @@ pub(crate) fn write(
         .to_string()
         .replace('<', "\\u003c");
     let tag = format!(r#"<script type="application/json" id="data">{data}</script>"#);
-    let viewer = include_str!("viewer.html")
+    let viewer = template::HTML
         .replacen("<!--SCHEMATIC-->", &schematic, 1)
         .replacen("<!--DATA-->", &tag, 1);
     fs::write(dir.join("board.html"), viewer)?;

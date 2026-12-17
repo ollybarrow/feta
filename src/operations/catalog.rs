@@ -1,8 +1,11 @@
 //! The MCP catalogue also governs dispatch for JSON Lines. Each extension
 //! supplies its own schema and handler together, so new names cannot drift.
+mod registry;
 mod search;
 
-use super::{tool, Fault, Session};
+use registry::EXTRA;
+
+use super::{Fault, Session};
 use crate::protocol;
 use serde_json::{json, Value};
 use std::sync::LazyLock;
@@ -14,147 +17,6 @@ struct Extension {
     schema: Value,
     handler: Handler,
 }
-
-static EXTRA: LazyLock<Vec<Extension>> = LazyLock::new(|| {
-    let mut registered = Vec::new();
-    let mut add = |group: &'static str, tools: Vec<Value>, handler: Handler| {
-        for schema in tools {
-            registered.push(Extension {
-                group,
-                schema,
-                handler,
-            });
-        }
-    };
-    add("discovery", vec![tool(
-        "discover_tools",
-        "Find tools for a task. Search in plain English and read ranked names first. Use summary for group counts, details and limit for matches, or name for a full schema and examples.",
-        json!({
-            "name":{"type":"string","minLength":1},
-            "query":{"type":"string","maxLength":4096,"description":"A task such as take the assembly apart, keywords or a tool name."},
-            "mode":{"type":"string","enum":["smart","literal"],"default":"smart","description":"Rank task matches, or require every substring in catalogue order with literal."},
-            "group":{"type":"string","description":"A group from the unfiltered result."},
-            "summary":{"type":"boolean","description":"Return counts by group without the names."},
-            "limit":{"type":"integer","minimum":1,"maximum":100,"description":"Maximum matches in this page. Omit to list all matches."},
-            "offset":{"type":"integer","minimum":0,"description":"Skip this many matches. Continue with nextOffset if returned."},
-            "probe":{"type":"boolean","description":"Check the configured local Open CASCADE Python environment."},
-            "details":{"type":"boolean","description":"Include descriptions, required arguments, read-only hints and matched search terms."}
-        }), &[])], discover);
-    add(
-        "spatial",
-        super::spatial::descriptors(),
-        super::spatial::run,
-    );
-    add(
-        "structural",
-        super::structural::descriptors(),
-        super::structural::run,
-    );
-    add(
-        "cad",
-        crate::cad::tools::descriptors(),
-        crate::cad::tools::run,
-    );
-    add(
-        "agents",
-        super::intelligence::descriptors(),
-        super::intelligence::run,
-    );
-    add(
-        "agents",
-        super::project_memory::descriptors(),
-        super::project_memory::run,
-    );
-    add("scene", super::units::descriptors(), super::units::run);
-    add(
-        "optimisation",
-        super::variants::descriptors(),
-        super::variants::run,
-    );
-    add(
-        "delivery",
-        super::delivery::descriptors(),
-        super::delivery::run,
-    );
-    add(
-        "fabrication",
-        super::fabrication::descriptors(),
-        super::fabrication::run,
-    );
-    add(
-        "agents",
-        super::workflows::descriptors(),
-        super::workflows::run,
-    );
-    add(
-        "components",
-        super::components::descriptors(),
-        super::components::run,
-    );
-    add(
-        "profiles",
-        super::profiles::descriptors(),
-        super::profiles::run,
-    );
-    add(
-        "construction",
-        super::construction::descriptors(),
-        super::construction::run,
-    );
-    add(
-        "electrical",
-        super::electrical::descriptors(),
-        super::electrical::run,
-    );
-    add(
-        "mechanics",
-        super::mechanical::descriptors(),
-        super::mechanical::run,
-    );
-    add(
-        "modelling",
-        super::modelling::descriptors(),
-        super::modelling::run,
-    );
-    add(
-        "print_design",
-        super::print_design::descriptors(),
-        super::print_design::run,
-    );
-    add(
-        "feedback",
-        super::feedback::descriptors(),
-        super::feedback::run,
-    );
-    add(
-        "physics",
-        super::physics::descriptors(),
-        super::physics::run,
-    );
-    add(
-        "production",
-        super::production::descriptors(),
-        super::production::run,
-    );
-    add("vision", super::vision::descriptors(), super::vision::run);
-    add(
-        "coordination",
-        super::coordination::descriptors(),
-        super::coordination::run,
-    );
-    add(
-        "part_library",
-        super::part_library::descriptors(),
-        super::part_library::run,
-    );
-    add("design", super::design::descriptors(), super::design::run);
-    add(
-        "disassembly",
-        super::disassembly::descriptors(),
-        super::disassembly::run,
-    );
-    registered
-});
 
 pub(super) fn descriptors() -> Vec<Value> {
     EXTRA.iter().map(|item| item.schema.clone()).collect()

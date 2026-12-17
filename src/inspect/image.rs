@@ -1,4 +1,6 @@
+mod sheet;
 use super::sampling::{linear, srgb};
+pub(super) use sheet::sheet;
 use std::{
     fs::File,
     io::{BufWriter, Cursor},
@@ -176,87 +178,5 @@ fn bounds(w: usize, h: usize) -> Result<(), String> {
         Err("image dimensions exceed inspection limit".into())
     } else {
         Ok(())
-    }
-}
-
-pub(super) fn sheet(panels: &[(&Image, &str)], w: usize, h: usize) -> Image {
-    let cols = panels.len().min(2);
-    let band = 32;
-    let mut out = Image::new(
-        w * cols,
-        (band + h) * panels.len().div_ceil(cols),
-        [35, 39, 44, 255],
-    );
-    for (i, (im, label)) in panels.iter().enumerate() {
-        let ox = i % cols * w;
-        let oy = i / cols * (h + band);
-        for y in 0..h {
-            for x in 0..w {
-                out.pixels[(oy + band + y) * out.w + ox + x] = im.resized_pixel(x, y, w, h)
-            }
-        }
-        for (j, ch) in label.chars().take(w.saturating_sub(16) / 12).enumerate() {
-            let rows = glyph(ch.to_ascii_uppercase());
-            for (y, bits) in rows.iter().enumerate() {
-                for x in 0..5 {
-                    if bits & (1 << (4 - x)) != 0 {
-                        for yy in 0..2 {
-                            for xx in 0..2 {
-                                out.pixels
-                                    [(oy + 9 + 2 * y + yy) * out.w + ox + 8 + j * 12 + x * 2 + xx] =
-                                    [235, 237, 241, 255]
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    out
-}
-// Compact 5×7 glyphs keep contact sheets labeled on hosts without fonts.
-fn glyph(ch: char) -> [u8; 7] {
-    match ch {
-        'A' => [14, 17, 17, 31, 17, 17, 17],
-        'B' => [30, 17, 17, 30, 17, 17, 30],
-        'C' => [14, 17, 16, 16, 16, 17, 14],
-        'D' => [30, 17, 17, 17, 17, 17, 30],
-        'E' => [31, 16, 16, 30, 16, 16, 31],
-        'F' => [31, 16, 16, 30, 16, 16, 16],
-        'G' => [14, 17, 16, 23, 17, 17, 15],
-        'H' => [17, 17, 17, 31, 17, 17, 17],
-        'I' => [14, 4, 4, 4, 4, 4, 14],
-        'J' => [7, 2, 2, 2, 2, 18, 12],
-        'K' => [17, 18, 20, 24, 20, 18, 17],
-        'L' => [16, 16, 16, 16, 16, 16, 31],
-        'M' => [17, 27, 21, 21, 17, 17, 17],
-        'N' => [17, 25, 25, 21, 19, 19, 17],
-        'O' => [14, 17, 17, 17, 17, 17, 14],
-        'P' => [30, 17, 17, 30, 16, 16, 16],
-        'Q' => [14, 17, 17, 17, 21, 18, 13],
-        'R' => [30, 17, 17, 30, 20, 18, 17],
-        'S' => [15, 16, 16, 14, 1, 1, 30],
-        'T' => [31, 4, 4, 4, 4, 4, 4],
-        'U' => [17, 17, 17, 17, 17, 17, 14],
-        'V' => [17, 17, 17, 17, 17, 10, 4],
-        'W' => [17, 17, 17, 21, 21, 21, 10],
-        'X' => [17, 17, 10, 4, 10, 17, 17],
-        'Y' => [17, 17, 10, 4, 4, 4, 4],
-        'Z' => [31, 1, 2, 4, 8, 16, 31],
-        '0' => [14, 17, 19, 21, 25, 17, 14],
-        '1' => [4, 12, 4, 4, 4, 4, 14],
-        '2' => [14, 17, 1, 2, 4, 8, 31],
-        '3' => [30, 1, 1, 14, 1, 1, 30],
-        '4' => [2, 6, 10, 18, 31, 2, 2],
-        '5' => [31, 16, 16, 30, 1, 1, 30],
-        '6' => [14, 16, 16, 30, 17, 17, 14],
-        '7' => [31, 1, 2, 4, 8, 8, 8],
-        '8' => [14, 17, 17, 14, 17, 17, 14],
-        '9' => [14, 17, 17, 15, 1, 1, 14],
-        '-' => [0, 0, 0, 31, 0, 0, 0],
-        '.' => [0, 0, 0, 0, 0, 0, 4],
-        '/' => [1, 2, 2, 4, 8, 8, 16],
-        ' ' => [0; 7],
-        _ => [14, 17, 1, 2, 4, 0, 4],
     }
 }

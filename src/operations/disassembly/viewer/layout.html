@@ -1,0 +1,42 @@
+<body>
+<header>
+  <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#c3eddf" d="M2 9 16 2l14 7-14 7Z"/><path d="M2 16l14 7 14-7M2 23l14 7 14-7"/></svg>
+  Feta <span class="label">Exploded view</span><span id="result" class="badge"></span>
+</header>
+<div class="row" id="title">
+  <h1 id="name"></h1>
+  <div id="modes" role="group" aria-label="Assembly state">
+    <button id="assembled">Assembled</button><button id="exploded">Exploded</button>
+  </div>
+</div>
+<main>
+  <article>
+    <div id="stage">
+      <canvas id="viewport" tabindex="0" aria-label="Assembly in 3D. Drag or use arrows to rotate. Shift and drag to pan. Scroll or pinch to zoom. Select parts from the list."></canvas>
+      <canvas id="guides" aria-hidden="true"></canvas>
+      <div id="status"><span class="label" id="phase"></span><strong id="focus"></strong></div>
+      <div id="camera" role="group" aria-label="Camera">
+        <button id="minus" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        <button id="plus" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+        <button id="reset" title="Reset view" aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1.5 7M4 4v6h6"/></svg></button>
+        <button id="paths" title="Travel paths" aria-label="Travel paths" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M6 18l1-1m3-3 1-1m3-3 6-6m-6 0h6v6"/><circle cx="5" cy="19" r="2"/></svg></button>
+      </div>
+      <p id="fallback" hidden>3D preview unavailable. Enable WebGL and reload the file. You can still review the part order and travel distances below.</p>
+    </div>
+    <div id="transport">
+      <button id="previous" title="Previous step" aria-label="Previous step"><svg viewBox="0 0 24 24"><path d="M5 5v14M19 5 9 12l10 7Z"/></svg></button>
+      <button id="reverse" title="Reverse" aria-label="Reverse"><svg viewBox="0 0 24 24"><path d="M4 9a9 9 0 1 1 2 9M4 3v6h6M15 9l-5 3 5 3Z"/></svg></button>
+      <button id="play" title="Play" aria-label="Play"><svg viewBox="0 0 24 24"><path id="glyph" d="M7 4l12 8-12 8Z"/></svg></button>
+      <button id="next" title="Next step" aria-label="Next step"><svg viewBox="0 0 24 24"><path d="M19 5v14M5 5l10 7-10 7Z"/></svg></button>
+      <input id="scrub" aria-label="Disassembly progress" type="range" min="0" step="any">
+      <output for="scrub" id="counter"></output>
+    </div>
+  </article>
+  <aside>
+    <div class="row"><h2>Removal order</h2><span id="count"></span></div>
+    <div id="list"></div>
+    <p id="warning" hidden></p>
+  </aside>
+</main>
+<footer><span>Drag to orbit · Shift-drag to pan · Scroll or pinch to zoom · Select a part to highlight</span><span id="distance"></span></footer>
+<script id="model" type="application/json">__FETA_EXPLOSION__</script>

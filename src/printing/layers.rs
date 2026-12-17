@@ -1,5 +1,7 @@
 //! Embed the indexed meshes once. The browser intersects them with each
 //! requested plane, so file size is independent of print height or layer count.
+mod template;
+
 use super::Settings;
 use crate::model::Mesh;
 use base64::{engine::general_purpose::STANDARD, Engine};
@@ -91,9 +93,7 @@ pub(super) fn preview(meshes: &[&Mesh], options: &Settings) -> Result<(String, V
     // This JSON is inside an HTML raw-text element. A literal '</script>'
     // must never be allowed to end it, including in a user-supplied part name.
     let config = config.to_string().replace('<', "\\u003c");
-    let (head, tail) = include_str!("layers/index.html")
-        .split_once("<!--MODEL-->")
-        .unwrap();
+    let (head, tail) = template::HTML.split_once("<!--MODEL-->").unwrap();
     let mut html = String::with_capacity(
         head.len() + tail.len() + config.len() + data.len().div_ceil(3) * 4 + 160,
     );

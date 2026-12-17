@@ -81,6 +81,7 @@ macro_rules! calculation {
 }
 
 mod drives;
+mod dynamics;
 mod motion;
 mod strength;
 mod systems;
@@ -91,6 +92,7 @@ fn calculations() -> impl Iterator<Item = &'static Calculation> {
         motion::TOOLS,
         strength::TOOLS,
         systems::TOOLS,
+        dynamics::TOOLS,
     ]
     .into_iter()
     .flatten()

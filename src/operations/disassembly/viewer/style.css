@@ -1,0 +1,92 @@
+:root {
+  --ink:#142f32; --dim:#51686d; --rule:#dbe2df; --teal:#006d62; --mint:#b4eed9;
+  font:15px/1.45 system-ui,sans-serif; font-variant-numeric:tabular-nums; color:var(--ink); background:#f8f9f6;
+}
+* { box-sizing:border-box }
+body { margin:0 auto; padding:0 clamp(14px,4vw,72px) 28px; max-width:1780px }
+header,.row,button,#transport,#camera,#modes,.step,.badge { display:flex; align-items:center; gap:10px }
+header { padding:20px 0; border-bottom:1px solid var(--rule); font-weight:700; font-size:20px; letter-spacing:-.055em }
+svg { width:19px; height:19px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round }
+header svg { color:var(--teal); width:31px; height:31px }
+.label,small,#count,#counter,.num,#distance,.vector {
+  font:600 12px/1.4 ui-monospace,'Liberation Mono',monospace; letter-spacing:.05em; color:var(--dim)
+}
+.label { text-transform:uppercase; letter-spacing:.11em }
+header .label { padding-left:17px; margin-left:8px; border-left:1px solid #b5c5c3 }
+.badge { margin-left:auto; background:#e0f2ea; color:#146554; border-radius:20px; padding:6px 12px; font-size:13px; letter-spacing:0; font-weight:600; gap:7px }
+.badge::before { content:''; width:7px; height:7px; border-radius:50%; background:currentColor }
+.partial,.blocked .vector { background:#fff0ce; color:#8a4d08 }
+#title { margin:24px 0 20px; justify-content:space-between }
+h1,h2,p { margin:0 }
+h1 { font-size:clamp(26px,3vw,46px); letter-spacing:-.05em; line-height:1.08; overflow-wrap:anywhere }
+h2 { font-size:17px; letter-spacing:-.035em }
+button { border:0; background:none; cursor:pointer; color:inherit; font:600 14px/1.2 system-ui,sans-serif; padding:9px; border-radius:7px; justify-content:center }
+button:hover { background:#163e4110 }
+button:disabled,input:disabled { opacity:.4; cursor:default }
+:focus-visible { outline:3px solid #198aeb; outline-offset:-2px }
+#modes { background:#e8ece9; padding:4px; border-radius:10px; gap:2px }
+#modes button { padding:10px 18px; color:var(--dim) }
+#modes button[aria-pressed=true] { background:white; box-shadow:0 1px 4px #1d3a3522; color:var(--teal) }
+main { display:grid; grid-template-columns:minmax(0,1fr) clamp(286px,25%,390px); height:clamp(488px,calc(100dvh - 228px),970px);
+  border:1px solid #cdd8d4; border-radius:16px; overflow:hidden; background:white; box-shadow:0 8px 30px #2f483c08 }
+article { min-width:0; min-height:0; display:flex; flex-direction:column }
+#stage { position:relative; flex:1; min-height:0; overflow:hidden; background:
+  radial-gradient(#67888333 .8px, transparent 1px) center / 20px 20px,radial-gradient(ellipse at 50% 40%,#fff,#eef3f0) }
+canvas { display:block; position:absolute; inset:0; width:100%; height:100% }
+#viewport { touch-action:none; cursor:grab }
+#viewport:active { cursor:grabbing }
+#guides { pointer-events:none }
+#camera { position:absolute; top:15px; right:15px; padding:3px; gap:1px; border-radius:11px; box-shadow:0 2px 8px #122f3710; border:1px solid var(--rule); background:#ffffffea }
+#camera button:last-child { color:var(--teal) }
+#camera button[aria-pressed=false] { color:var(--dim); opacity:.6 }
+#status { position:absolute; left:20px; top:20px; pointer-events:none; max-width:calc(100% - 210px) }
+#focus { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:16px }
+#fallback { position:absolute; left:10%; width:80%; top:40%; text-align:center; font-weight:600 }
+#transport { padding:15px 20px; background:var(--ink); color:white; gap:6px }
+#transport button { width:39px; height:39px; padding:0 }
+#transport button:hover { background:#ffffff20 }
+#transport #play { border-radius:50%; color:var(--ink); background:var(--mint) }
+#transport #play:hover { background:white }
+#play svg { fill:currentColor }
+#scrub { flex:1; margin:0 13px; cursor:ew-resize; accent-color:var(--mint); min-width:50px; height:30px }
+#counter { color:white; font-size:14px; white-space:nowrap }
+aside { border-left:1px solid var(--rule); min-height:0; display:flex; flex-direction:column }
+aside>.row { justify-content:space-between; padding:18px; border-bottom:1px solid var(--rule) }
+#list { overflow:auto; padding:6px; scrollbar-width:thin }
+.step { width:100%; justify-content:flex-start; text-align:left; padding:13px 11px; border-radius:8px; gap:11px }
+.num { flex:none; width:2.3ch; text-align:center }
+.num svg { width:16px; vertical-align:middle }
+.swatch { width:11px; height:26px; flex:none; border-radius:4px; background:var(--color); border:1px solid #0002 }
+.name { min-width:0; overflow-wrap:anywhere }
+small { display:block; font-weight:400; letter-spacing:0; margin-top:4px }
+.vector { margin-left:auto; padding:3px 6px; border-radius:5px; background:#eef2f1; flex:none }
+.step[aria-pressed=true] { background:#dcf4ec; color:#004e46 }
+.step[aria-pressed=true] .num { color:var(--teal) }
+#warning { margin:auto 0 0; background:#fff6e6; color:#804609; padding:14px 18px; font-size:13px }
+footer { display:flex; justify-content:space-between; gap:10px; margin-top:14px; color:var(--dim); font-size:13px }
+@media(max-width:840px) {
+  header { padding:14px 0 }
+  main { height:auto; display:block }
+  article { height:clamp(364px,61dvh,620px) }
+  aside { border:0 }
+  #list { max-height:50vh }
+  #title { flex-wrap:wrap; margin:18px 0 14px }
+  #warning { order:-1 }
+}
+@media(max-width:580px) {
+  header { font-size:17px; gap:6px }
+  header .label { font-size:10px; padding-left:10px; margin-left:4px }
+  .badge { font-size:11px; padding:5px 8px }
+  #modes { width:100% }
+  #modes button { flex:1; padding:8px }
+  #camera { top:8px; right:8px }
+  #camera button { padding:7px }
+  #status { top:10px; left:12px; max-width:calc(100% - 165px) }
+  #focus { font-size:14px }
+  #transport { padding:12px 8px; gap:0 }
+  #transport button { width:34px; height:36px }
+  #transport #play { height:34px }
+  #scrub { margin:0 8px }
+  #counter { font-size:12px; letter-spacing:0 }
+  footer { flex-wrap:wrap; font-size:12px }
+}

@@ -1,7 +1,9 @@
 //! Read-only measurements on the session's generated, world-space triangles.
 //! Feature identifiers are deterministic within a part and geometry revision.
 mod features;
+mod placement;
 mod space;
+mod summary;
 mod views;
 
 use super::{tool, Fault};
@@ -125,66 +127,6 @@ pub(super) fn inspect(m: &Mesh) -> Value {
         "watertight":stats.watertight(),"topology":stats})
 }
 
-fn explain(meshes: &[&Mesh]) -> Result<Value, Fault> {
-    // Keep textures and other large attributes out of geometry inference.
-    let geometry = meshes
-        .iter()
-        .map(|m| Mesh {
-            name: m.name.clone(),
-            positions: m.positions.clone(),
-            indices: m.indices.clone(),
-            ..Default::default()
-        })
-        .collect::<Vec<_>>();
-    let (analysis, plan) = crate::mechanics::analyze(&geometry)?;
-    let extent = Bounds::of(meshes.iter().flat_map(|m| {
-        let b = bounds(m);
-        [b.low, b.high]
-    }));
-    let joints = plan
-        .map(|mut p| p["joints"].take())
-        .unwrap_or_else(|| json!([]));
-    let mut motion = if analysis["recognized"] == true {
-        format!(
-            "Geometry suggests {} joints affecting {} parts.",
-            joints.as_array().map_or(0, Vec::len),
-            analysis["movingParts"]
-        )
-    } else {
-        "The geometry alone does not establish a supported moving mechanism.".to_owned()
-    };
-    // Describe the mechanical consequence of supported features.
-    // Keep the complete list of proposals and confidence scores in analysis.
-    if let Some(features) = analysis["features"].as_array() {
-        if let Some(pair) = features
-            .iter()
-            .find(|f| f["ratio"].is_number() && f["animated"] == true)
-        {
-            let direction = if pair["ratio"].as_f64().unwrap_or_default() < 0. {
-                "opposite"
-            } else {
-                "same"
-            };
-            motion.push_str(&format!(" The inferred {}-tooth driver turns the {}-tooth output in the {direction} direction.",pair["driver"]["teeth"],pair["driven"]["teeth"]));
-        }
-        if features.iter().any(|f| f["kind"] == "wheel") {
-            motion.push_str(" The inferred wheels rotate around their measured axes.");
-        }
-        if features.iter().any(|f| f["kind"] == "fork") {
-            motion.push_str(" The fork can slide along its axis.");
-        }
-        if features.iter().any(|f| f["kind"] == "swingarm") {
-            motion.push_str(" The swingarm pivots around its mounting pin.");
-        }
-    }
-    let noun = if meshes.len() == 1 { "part" } else { "parts" };
-    Ok(
-        json!({"summary":format!("{} {noun}. {motion}",meshes.len()),"units":"m",
-        "bounds":[extent.low,extent.high],"size":sub(extent.high,extent.low),
-        "inferredJoints":joints,"analysis":analysis}),
-    )
-}
-
 pub(super) fn run(s: &Session, op: &str, args: Value) -> Result<Value, Fault> {
     let mut meshes = s.meshes();
     if args.get("parts").is_some() {
@@ -208,7 +150,7 @@ pub(super) fn run(s: &Session, op: &str, args: Value) -> Result<Value, Fault> {
         return Err("clearance must be between 0 and 1e9 metres".into());
     }
     if op == "find_free_space" {
-        return space::place(&meshes, &args, clearance);
+        return placement::place(&meshes, &args, clearance);
     }
     if op == "query_faces" {
         return features::query(part(&meshes, &arg::<String>(&args, "part")?)?, &args);
@@ -228,7 +170,7 @@ pub(super) fn run(s: &Session, op: &str, args: Value) -> Result<Value, Fault> {
         "detect_interference" => interference(&meshes, clearance, page_limit(&args)?),
         "section_view" => views::section(&meshes, &args),
         "visual_compare" => views::compare(s, args),
-        "explain_model" => explain(&meshes),
+        "explain_model" => summary::explain(&meshes),
         _ => Err("unknown spatial operation".into()),
     }
 }

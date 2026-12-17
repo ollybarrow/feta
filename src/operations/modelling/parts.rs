@@ -1,5 +1,5 @@
 use super::*;
-use crate::model::{parse_color, Shape, Surface};
+use crate::model::Shape;
 use std::collections::BTreeMap;
 
 pub(super) fn edit_parts(edit: &mut Edit, op: &str, a: &Value, result: &mut Value) -> Result<()> {
@@ -88,10 +88,10 @@ pub(super) fn edit_parts(edit: &mut Edit, op: &str, a: &Value, result: &mut Valu
         }
         "scene_bake" => {
             for &i in &edit.selected {
-                geometry::bake(&mut edit.scene.parts[i], edit.meshes[i], &mut edit.baked)?;
+                mesh::bake(&mut edit.scene.parts[i], edit.meshes[i], &mut edit.baked)?;
             }
         }
-        "scene_join" => join(edit, name(a, "name")?)?,
+        "scene_join" => mesh::join(edit, name(a, "name")?)?,
         "scene_envelope" => {
             let padding = gap(a, "padding")?;
             edit.scene.parts.push(Part {
@@ -104,16 +104,11 @@ pub(super) fn edit_parts(edit: &mut Edit, op: &str, a: &Value, result: &mut Valu
                 },
             });
         }
-        "scene_material" | "scene_transfer_finish" => finish(edit, op, a)?,
-        "scene_gradient" => gradient(edit, a)?,
+        "scene_material" | "scene_transfer_finish" => appearance::finish(edit, op, a)?,
+        "scene_gradient" => appearance::gradient(edit, a)?,
         _ => return Err(format!("unknown modelling tool {op}").into()),
     }
     Ok(())
-}
-
-fn keep_indices(scene: &mut Scene, keep: impl Fn(usize) -> bool) {
-    let mut indices = 0..;
-    scene.parts.retain(|_| keep(indices.next().unwrap()));
 }
 
 fn filter(edit: &mut Edit, a: &Value) -> Result<()> {
@@ -170,100 +165,5 @@ fn filter(edit: &mut Edit, a: &Value) -> Result<()> {
         })
         .collect();
     keep_indices(&mut edit.scene, |i| flags[i]);
-    Ok(())
-}
-
-fn join(edit: &mut Edit, new_name: &str) -> Result<()> {
-    if edit.selected.len() < 2 {
-        return Err("join requires at least two parts".into());
-    }
-    let first = edit.selected[0];
-    let mut joined = edit.scene.parts[first].clone();
-    geometry::bake(&mut joined, edit.meshes[first], &mut edit.baked)?;
-    joined.name = new_name.to_owned();
-    let Shape::Mesh(dest) = &mut joined.shape else {
-        unreachable!()
-    };
-    for &i in &edit.selected[1..] {
-        let p = &mut edit.scene.parts[i];
-        if joined.material != p.material || joined.color != p.color {
-            return Err("join requires identical authored materials and colours".into());
-        }
-        geometry::bake(p, edit.meshes[i], &mut edit.baked)?;
-        let Shape::Mesh(src) = &mut p.shape else {
-            unreachable!()
-        };
-        let base = dest.positions.len() as u32;
-        for &index in &src.indices {
-            dest.indices.push(index + base);
-        }
-        dest.positions.append(&mut src.positions);
-        fn append<T>(dest: &mut Option<Vec<T>>, src: &mut Option<Vec<T>>) -> Result<()> {
-            match (dest, src) {
-                (Some(a), Some(b)) => a.append(b),
-                (None, None) => (),
-                _ => return Err("join requires matching normals, UV and colour channels".into()),
-            }
-            Ok(())
-        }
-        append(&mut dest.normals, &mut src.normals)?;
-        append(&mut dest.texcoords, &mut src.texcoords)?;
-        append(&mut dest.colors, &mut src.colors)?;
-    }
-    edit.scene.parts[first] = joined;
-    keep_indices(&mut edit.scene, |i| {
-        i == first || !edit.selected.contains(&i)
-    });
-    Ok(())
-}
-
-fn finish(edit: &mut Edit, op: &str, a: &Value) -> Result<()> {
-    let transfer = op == "scene_transfer_finish";
-    let (material, color) = if transfer {
-        let p = &edit.scene.parts[index(&edit.scene, arg(a, "reference")?)?];
-        (p.material.clone(), p.color.clone())
-    } else {
-        let color = a.get("color").map(|_| arg(a, "color")).transpose()?;
-        parse_color(color.as_deref())?;
-        (Some(arg::<Surface>(a, "material")?), color)
-    };
-    if encoded_size(&material)? * edit.selected.len() > MAX_BYTES {
-        return Err("material copies exceed load request byte limit".into());
-    }
-    for &i in &edit.selected {
-        let p = &mut edit.scene.parts[i];
-        p.material.clone_from(&material);
-        if transfer || color.is_some() {
-            p.color.clone_from(&color);
-        }
-    }
-    Ok(())
-}
-
-fn gradient(edit: &mut Edit, a: &Value) -> Result<()> {
-    fn rgb(hex: &str) -> Result<V> {
-        parse_color(Some(hex))?;
-        let byte = |i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap() as f64;
-        Ok([byte(1), byte(3), byte(5)])
-    }
-    let from = rgb(arg(a, "from")?)?;
-    let to = rgb(arg(a, "to")?)?;
-    let k = axis(a)?;
-    let position = |i: usize| center(edit.bounds[i])[k];
-    let (low, high) = edit
-        .selected
-        .iter()
-        .map(|&i| position(i))
-        .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), x| {
-            (lo.min(x), hi.max(x))
-        });
-    if low == high {
-        return Err("gradient needs distinct centre coordinates".into());
-    }
-    for &i in &edit.selected {
-        let fraction = (position(i) - low) / (high - low);
-        let [r, g, b] = add(from, scale(sub(to, from), fraction)).map(|x| x.round() as u8);
-        edit.scene.parts[i].color = Some(format!("#{r:02X}{g:02X}{b:02X}"));
-    }
     Ok(())
 }

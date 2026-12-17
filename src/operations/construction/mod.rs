@@ -111,6 +111,7 @@ mod curves;
 mod planar;
 mod polygons;
 mod space;
+mod vector2;
 
 fn all() -> impl Iterator<Item = &'static Construction> {
     planar::TOOLS

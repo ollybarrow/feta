@@ -1,6 +1,9 @@
 //! Dimensional acceptance uses every reading. A correction changes the CAD
 //! input, never the target or tolerance against which the part was tested.
-use super::{Fault, Session};
+mod calibration;
+
+use super::Fault;
+use calibration::{Calibration, Fit};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -11,13 +14,6 @@ pub(super) const MAX_MM: f64 = 1e6;
 pub(super) const MIN_MM: f64 = 1e-6;
 pub(super) const MAX_STEP: f64 = 10.;
 pub(super) const DEFAULT_STEP: f64 = 0.5;
-
-#[derive(Deserialize, Serialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-struct Calibration {
-    nominal_mm: Vec<f64>,
-    measured_mm: Vec<f64>,
-}
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
@@ -56,44 +52,6 @@ pub(super) fn limit(step: Option<f64>) -> Result<f64, Fault> {
         return Err(format!("maxCorrectionMm must be between 0 and {MAX_STEP}").into());
     }
     Ok(step)
-}
-
-struct Fit {
-    scale: f64,
-    max_residual: f64,
-    low: f64,
-    high: f64,
-}
-
-impl Calibration {
-    fn fit(&self, target: f64) -> Result<Fit, Fault> {
-        // Reuse the existing bounded regression and its checks on slope,
-        // sample count, distinct nominal values and matched pairs.
-        let output = crate::operations::run(
-            &mut Session::default(),
-            "print_axis_calibration",
-            json!({"nominalMm":self.nominal_mm,"measuredMm":self.measured_mm,"targetMm":target}),
-        )?;
-        let scale = output["scale"]
-            .as_f64()
-            .ok_or("missing calibration slope")?;
-        let offset = output["offsetMm"]
-            .as_f64()
-            .ok_or("missing calibration intercept")?;
-        let max_residual = self
-            .nominal_mm
-            .iter()
-            .zip(&self.measured_mm)
-            .map(|(x, y)| (x * scale + offset - y).abs())
-            .fold(0., f64::max);
-        let (low, high) = bounds(&self.nominal_mm);
-        Ok(Fit {
-            scale,
-            max_residual,
-            low,
-            high,
-        })
-    }
 }
 
 fn bounds(values: &[f64]) -> (f64, f64) {

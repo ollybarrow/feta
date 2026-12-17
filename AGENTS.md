@@ -4,6 +4,10 @@
 
 Check for a newer Feta version on GitHub once at the start of each new conversation in this project. Use the session hook result or a fresh MCP initialization result if supplied. Otherwise call the MCP `check_update` tool or run `feta check-update`. From any directory in a Git checkout, run `sh "$(git rev-parse --show-toplevel)/scripts/chat-start.sh"` if the CLI is missing. If an update is available, mention the version and link. A different commit alone does not establish that an upgrade is available. Continue offline on failure. Respect `FETA_UPDATE_CHECK=0` and skip this check for Feta worker subprocesses. Never pull or install an update without a user request.
 
+## Change Feta itself
+
+Keep source files at or below 200 lines after formatting, including tests and embedded viewer code. Extract modules by responsibility and preserve public entry points. See the [contributor guide](CONTRIBUTING.md#keep-source-files-focused) and run `cargo test --locked --test source_layout`.
+
 ## Explore rough prototypes
 
 For `*/ideas`, `/ideas` or `$ideas`, follow the [Ideas skill](.agents/skills/ideas/SKILL.md). Give parallel agents the same brief and a distinct design direction each. Default to three whole-object drafts. Build the replies with `feta ideas "BRIEF" --collect DIR` or let `feta ideas "BRIEF"` launch the workers when the host lacks subagents. Show the comparison gallery and keep the editable scene for each design.

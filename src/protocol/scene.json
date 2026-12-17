@@ -179,10 +179,7 @@
             ]
           }
         },
-        "required": [
-          "name",
-          "shape"
-        ],
+        "required": ["name", "shape"],
         "type": "object"
       },
       "maxItems": 512,
@@ -192,11 +189,7 @@
       "const": 1
     }
   },
-  "required": [
-    "version",
-    "name",
-    "parts"
-  ],
+  "required": ["version", "name", "parts"],
   "title": "Feta scene",
   "type": "object"
 }

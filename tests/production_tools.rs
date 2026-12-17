@@ -1,12 +1,11 @@
-use base64::{engine::general_purpose::STANDARD, Engine};
+#[path = "production_tools/optimisation.rs"]
+mod optimisation;
+#[path = "production_tools/package.rs"]
+mod package;
+
 use feta::{operations::run, session::Session};
 use serde_json::{json, Value};
-use std::{
-    f64::consts::PI,
-    fs,
-    io::{Cursor, Read},
-};
-use zip::ZipArchive;
+use std::f64::consts::PI;
 
 const EDIT: &str = "optimise_for_manufacturing";
 const PACK: &str = "prepare_production";
@@ -135,126 +134,6 @@ fn injection_accounts_for_projected_area_shrink_and_pressure() {
         bad["issues"],
         json!(["flow_ratio", "draft", "clamp_capacity"])
     );
-}
-
-#[test]
-fn optimisation_respects_datums_locks_and_the_original_session() {
-    let mut s = Session::default();
-    let scene = example(EDIT)["scene"].take();
-    run(&mut s, "load", json!({"scene":scene})).unwrap();
-    let out = run(
-        &mut s,
-        EDIT,
-        json!({"process":"injection_moulding","ifRevision":1}),
-    )
-    .unwrap();
-    assert_eq!(s.revision, 1);
-    assert_eq!(out["before"]["pass"], false);
-    assert_eq!(out["pass"], true);
-    assert_eq!(out["scene"]["parts"][0]["shape"]["type"], "section_loft");
-    let source = serde_json::to_value(s.scene()).unwrap();
-    assert_eq!(source["parts"][0]["shape"]["type"], "box");
-    let edited = run(&mut s, EDIT, json!({"minWallMm":3.})).unwrap();
-    assert_eq!(edited["pass"], true);
-    near(&edited["scene"]["parts"][0]["shape"]["center"][1], 0.0005);
-    assert_eq!(serde_json::to_value(s.scene()).unwrap(), source);
-    for block in [
-        json!({"lockedParts":["plate"]}),
-        json!({"maxChangeMm":0.3}),
-        json!({"maxBlankMm":[100,2.2,100]}),
-    ] {
-        let out = call(EDIT, block);
-        assert_eq!(out["pass"], false);
-        assert_eq!(out["changes"], json!([]));
-        assert_eq!(out["scene"], source);
-        assert!(!out["blocked"].as_array().unwrap().is_empty());
-    }
-    let err = run(&mut s, EDIT, json!({"ifRevision":0})).unwrap_err();
-    assert_eq!(err.code, "revision_conflict");
-}
-
-#[test]
-fn optimisation_declines_a_gauge_that_enters_another_part() {
-    let mut args = example(EDIT);
-    args["scene"]["parts"].as_array_mut().unwrap().push(json!({
-        "name":"cap","shape":{"type":"box","center":[0,0.0023,0],"size":[0.04,0.002,0.03]}
-    }));
-    args["lockedParts"] = json!(["cap"]);
-    let result = run(&mut Session::default(), EDIT, args).unwrap();
-    assert_eq!(result["pass"], false);
-    assert_eq!(result["changes"], json!([]));
-    assert_eq!(result["blocked"][0]["reason"], "overlapping_bounds");
-}
-
-#[test]
-fn package_has_dimensioned_views_safe_names_and_net_material_cost() {
-    let mut args = example(PACK);
-    args["scene"]["parts"][0]["name"] = json!("=x, \"a\"/../../../escape");
-    let out = run(&mut Session::default(), PACK, args).unwrap();
-    assert_eq!(out["pass"], true);
-    near(&out["bom"]["totalMassG"], 69.12);
-    near(&out["bom"]["totalMaterialCost"], 0.27648);
-    let bytes = STANDARD
-        .decode(out["dataBase64"].as_str().unwrap())
-        .unwrap();
-    assert_eq!(out["bytes"], bytes.len());
-    let mut zip = ZipArchive::new(Cursor::new(bytes)).unwrap();
-    assert!(zip
-        .file_names()
-        .map(Result::unwrap)
-        .all(|name| !name.contains("..") && !name.contains("escape")));
-    let mut read = |name: &str| {
-        let mut data = Vec::new();
-        zip.by_name(name).unwrap().read_to_end(&mut data).unwrap();
-        data
-    };
-    assert!(read("assembly.pdf").starts_with(b"%PDF"));
-    assert!(read("assembly.svg").starts_with(b"<svg"));
-    assert!(read("parts/001.svg").starts_with(b"<svg"));
-    assert!(read("model.glb").starts_with(b"glTF"));
-    assert!(read("faceted.step").starts_with(b"ISO-10303-21;"));
-    assert!(String::from_utf8(read("parts/001.dxf"))
-        .unwrap()
-        .contains("ENTITIES"));
-    assert!(String::from_utf8(read("bom.csv"))
-        .unwrap()
-        .contains("\"'=x, \"\"a\"\"/"));
-    let manifest: Value = serde_json::from_slice(&read("manifest.json")).unwrap();
-    assert_eq!(manifest["reports"], out["reports"]);
-    assert_eq!(manifest["bom"], out["bom"]);
-    let mut loaded = Session::default();
-    loaded
-        .load(serde_json::from_slice(&read("scene.json")).unwrap())
-        .unwrap();
-}
-
-#[test]
-fn package_reports_failures_and_never_overwrites_files() {
-    let dir = tempfile::tempdir().unwrap();
-    let file = dir.path().join("plate.zip");
-    let mut s = Session::default();
-    run(&mut s, "load", json!({"scene":example(PACK)["scene"]})).unwrap();
-    let args = json!({"path":file,"minWallMm":3.,"ifRevision":1});
-    let out = run(&mut s, PACK, args.clone()).unwrap();
-    assert_eq!(out["status"], "needs_review");
-    assert_eq!(out["pass"], false);
-    assert!(out.get("dataBase64").is_none());
-    let mut zip = ZipArchive::new(fs::File::open(&file).unwrap()).unwrap();
-    let mut signature = [0; 2];
-    zip.by_name("model.3mf")
-        .unwrap()
-        .read_exact(&mut signature)
-        .unwrap();
-    assert_eq!(&signature, b"PK");
-    drop(zip);
-    let before = fs::read(&file).unwrap();
-    assert!(run(&mut s, PACK, args).is_err());
-    assert_eq!(before, fs::read(&file).unwrap());
-    let invalid = dir.path().join("no.zip");
-    assert!(run(&mut s, PACK, json!({"path":invalid,"pricePerKg":1})).is_err());
-    assert!(run(&mut s, PACK, json!({"path":invalid,"ifRevision":0})).is_err());
-    assert!(!invalid.exists());
-    assert_eq!(s.revision, 1);
 }
 
 #[test]

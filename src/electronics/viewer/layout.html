@@ -1,0 +1,53 @@
+<body>
+<header>
+  <div class="brand"><svg width="29" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="#ce4b22" d="m16 1 15 8-15 8L1 9z"/><path fill="#192e37" d="m1 13 15 8 15-8v4l-15 8L1 17zm0 7 15 8 15-8v4l-15 8L1 24z"/></svg>Feta</div>
+  <h1>Electronics</h1><span id="name" class="clip"></span>
+  <button id="checks" aria-label="Review board checks"></button>
+</header>
+<main>
+  <article>
+    <div id="stage">
+      <div class="row">
+        <div class="switch">
+          <button id="layout" aria-pressed="true">Layout</button>
+          <button id="schematic" aria-pressed="false">Schematic</button>
+        </div>
+        <div class="switch" id="controls">
+          <button id="fit">Fit board</button>
+          <button id="minus" aria-label="Zoom out">−</button><span id="zoom"></span>
+          <button id="plus" aria-label="Zoom in">+</button>
+        </div>
+        <button id="print" hidden>Print schematic</button>
+      </div>
+      <svg id="board" xmlns="http://www.w3.org/2000/svg" tabindex="0" role="group" aria-label="Board, viewed from above. Drag to pan or use the arrow keys. Scroll or press plus and minus to zoom."></svg>
+      <div id="sheet" hidden><!--SCHEMATIC--></div>
+      <div class="row">
+        <div id="layers" role="group" aria-label="Show layers">
+          <button id="front" aria-pressed="true" title="Front copper"><i style="background:#ffa857"></i>F.Cu</button>
+          <button id="back" aria-pressed="true" title="Back copper, seen from the front"><i style="background:#57bdff"></i>B.Cu</button>
+          <button id="parts" aria-pressed="true"><i style="background:#929da8"></i>Bodies</button>
+          <button id="silk" aria-pressed="true"><i style="background:#ecf5f2"></i>Labels</button>
+        </div>
+        <span id="xy"></span>
+        <span id="sheetNote" hidden>Matching labels share a net</span>
+      </div>
+    </div>
+    <section id="details" aria-label="Selection details" aria-live="polite"></section>
+  </article>
+  <aside>
+    <div id="filter">
+      <div class="switch" role="group" aria-label="Browse">
+        <button id="components" aria-pressed="true">Components <span id="partCount"></span></button>
+        <button id="nets" aria-pressed="false">Nets <span id="netCount"></span></button>
+      </div>
+      <div class="key">
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m12 12 6 6"/></svg>
+        <input id="search" type="search" placeholder="Find a part, pin or net" aria-label="Search components, pins and nets">
+      </div>
+    </div>
+    <div id="list"></div>
+    <div class="row" id="summary"><span id="dims"></span><button id="clear">Overview</button></div>
+  </aside>
+</main>
+<noscript>Enable JavaScript to review this board offline.</noscript>
+<!--DATA-->

@@ -1,6 +1,9 @@
 //! Local least-squares solve for sketch coordinates in millimetres.
 //! Residuals are distances in mm or wrapped angles in radians.
+mod linear;
+
 use super::rules::Rules;
+use linear::{anchors, scale_rows, step, triangularize};
 
 pub(super) const TOLERANCE: f64 = 1e-8;
 const MAX_ITERATIONS: usize = 64;
@@ -14,99 +17,6 @@ pub(super) struct Solution {
 
 fn cost(residuals: &[f64]) -> f64 {
     residuals.iter().map(|v| v * v).sum()
-}
-
-// Orthogonal row rotations triangularize the augmented system directly,
-// avoiding the loss of precision from forming the normal equations JᵀJ.
-fn triangularize(rows: &mut [Vec<f64>], variables: usize, threshold: f64) -> usize {
-    let mut rank = 0;
-    for column in 0..variables {
-        let Some((pivot, rest)) = rows[rank..].split_first_mut() else {
-            break;
-        };
-        for row in rest {
-            let (a, b) = (pivot[column], row[column]);
-            if b == 0. {
-                continue;
-            }
-            let length = a.hypot(b);
-            let (c, s) = (a / length, b / length);
-            pivot[column] = length;
-            row[column] = 0.;
-            for (u, v) in pivot[column + 1..].iter_mut().zip(&mut row[column + 1..]) {
-                (*u, *v) = (c * *u + s * *v, c * *v - s * *u);
-            }
-        }
-        if pivot[column].abs() > threshold {
-            rank += 1;
-        }
-    }
-    rank
-}
-
-// The fix constraints have a single nonzero derivative. A short, fixed
-// reference line must not drown out the angle of a longer, movable line.
-fn anchors(jacobian: &[Vec<f64>], variables: usize) -> Vec<bool> {
-    let mut fixed = vec![false; variables];
-    for row in jacobian {
-        let mut nonzero = row.iter().enumerate().filter(|(_, v)| v.abs() > 1e-12);
-        if let (Some((i, _)), None) = (nonzero.next(), nonzero.next()) {
-            fixed[i] = true;
-        }
-    }
-    fixed
-}
-
-// Scale each equation and its residual by the same local sensitivity.
-// An angle error on a long line then carries its effect in millimetres.
-fn scale_rows(jacobian: &mut [Vec<f64>], fixed: &[bool]) -> Vec<f64> {
-    jacobian
-        .iter_mut()
-        .map(|row| {
-            let free = row
-                .iter()
-                .zip(fixed)
-                .filter_map(|(v, locked)| (!locked).then_some(v.abs()))
-                .fold(0., f64::max);
-            let scale = if free > 1e-12 {
-                free
-            } else {
-                row.iter().map(|v| v.abs()).fold(0., f64::max)
-            };
-            if scale <= 1e-12 {
-                return 1.;
-            }
-            for v in row {
-                *v /= scale;
-            }
-            scale
-        })
-        .collect()
-}
-
-// Minimize ||J dx + r||² + damping ||dx||². The extra diagonal rows
-// give free directions a zero step even in a rank-deficient sketch.
-fn step(jacobian: &[Vec<f64>], residuals: &[f64], x: &[f64], damping: f64) -> Vec<f64> {
-    let n = x.len();
-    let mut rows = vec![vec![0.; n + 1]; n + residuals.len()];
-    for (i, row) in rows[..n].iter_mut().enumerate() {
-        row[i] = damping.sqrt();
-    }
-    for ((row, j), r) in rows[n..].iter_mut().zip(jacobian).zip(residuals) {
-        row[..n].copy_from_slice(j);
-        row[n] = -r;
-    }
-    triangularize(&mut rows, n, 0.);
-    let mut dx = vec![0.; n];
-    for (i, row) in rows[..n].iter().enumerate().rev() {
-        let known = row[i + 1..n]
-            .iter()
-            .zip(&dx[i + 1..])
-            .map(|(a, b)| a * b)
-            .sum::<f64>();
-        dx[i] = (row[n] - known) / row[i];
-    }
-    x.iter().zip(dx).map(|(v, d)| v + d).collect()
 }
 
 pub(super) fn solve(seed: Vec<f64>, rules: &Rules) -> Result<Solution, String> {
@@ -205,101 +115,4 @@ pub(super) fn solve(seed: Vec<f64>, rules: &Rules) -> Result<Solution, String> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::{json, Value};
-
-    fn run(x: Vec<f64>, constraints: Value) -> Solution {
-        let indices = ["A", "B", "C"]
-            .into_iter()
-            .take(x.len() / 2)
-            .enumerate()
-            .map(|(i, name)| (name.to_string(), i))
-            .collect();
-        let rules = Rules::parse(constraints, &indices).unwrap();
-        solve(x, &rules).unwrap()
-    }
-
-    #[test]
-    fn free_translation_is_preserved_and_redundancy_detected() {
-        let s = run(
-            vec![2., 4., 7., 9.],
-            json!([
-                {"type":"delta_u","points":["A","B"],"value_mm":15},
-                {"type":"delta_u","points":["B","A"],"value_mm":-15},
-                {"type":"horizontal","points":["A","B"]}
-            ]),
-        );
-        assert_eq!(s.rank, 2);
-        for (v, goal) in s.x.iter().zip([-3., 6.5, 12., 6.5]) {
-            assert!((v - goal).abs() < TOLERANCE);
-        }
-        let free = run(vec![3., -4.], json!([]));
-        assert_eq!((free.rank, free.iterations), (0, 0));
-        assert_eq!(free.x, [3., -4.]);
-    }
-
-    #[test]
-    fn angles_solve_at_different_scales_and_across_the_wrap() {
-        for radius in [20., 1000.] {
-            for degrees in [-170., -90., 0., 30., 90., 170.] {
-                let s = run(
-                    vec![0., 0., 20., 0., -radius, 0.],
-                    json!([
-                        {"type":"fix","points":["A"],"at_mm":[0,0]},
-                        {"type":"fix","points":["B"],"at_mm":[20,0]},
-                        {"type":"distance","points":["A","C"],"value_mm":radius},
-                        {"type":"angle","points":["A","B","A","C"],"value_deg":degrees}
-                    ]),
-                );
-                assert_eq!(s.rank, 6);
-                assert!(
-                    s.residuals.iter().all(|r| r.abs() <= TOLERANCE),
-                    "{:?}",
-                    s.residuals
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn coincident_seeds_can_separate_and_conflicts_keep_residuals() {
-        let s = run(
-            vec![0.; 4],
-            json!([
-                {"type":"fix","points":["A"],"at_mm":[0,0]},
-                {"type":"distance","points":["A","B"],"value_mm":8},
-                {"type":"vertical","points":["A","B"]}
-            ]),
-        );
-        assert_eq!(s.rank, 4);
-        assert!(s.residuals.iter().all(|r| r.abs() <= TOLERANCE));
-        let conflict = run(
-            vec![5., 0.],
-            json!([
-                {"type":"fix","points":["A"],"at_mm":[1,0]},
-                {"type":"fix","points":["A"],"at_mm":[3,0]}
-            ]),
-        );
-        assert_eq!(conflict.rank, 2);
-        assert!((conflict.x[0] - 2.).abs() < TOLERANCE);
-        assert!(conflict.residuals[0].abs() > 0.99);
-    }
-
-    #[test]
-    fn moving_a_tiny_triangle_away_from_the_origin_preserves_rotation() {
-        for x in [0., 1000., 10000.] {
-            let s = run(
-                vec![x, 0., x + 0.01, 0., x + 0.01, 0.01],
-                json!([
-                    {"type":"fix","points":["A"],"at_mm":[x,0]},
-                    {"type":"distance","points":["A","B"],"value_mm":0.01},
-                    {"type":"distance","points":["B","C"],"value_mm":0.01},
-                    {"type":"distance","points":["A","C"],"value_mm":0.01414213562373095},
-                    {"type":"perpendicular","points":["A","B","B","C"]}
-                ]),
-            );
-            assert_eq!(s.rank, 5);
-        }
-    }
-}
+mod tests;

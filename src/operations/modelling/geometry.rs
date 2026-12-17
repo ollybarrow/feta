@@ -1,43 +1,9 @@
 use super::*;
 use crate::model::{
-    self,
     math::{cross, dot, unit},
-    Indexed, Shape,
+    Shape,
 };
 use std::array::from_fn;
-
-/// Bake source geometry before any procedural finish. Generating from a
-/// finished mesh could apply weathering twice on the next load.
-pub(super) fn bake(part: &mut Part, source: &Mesh, baked: &mut Vec<String>) -> Result<()> {
-    match &part.shape {
-        Shape::Mesh(_) => return Ok(()),
-        Shape::MeshBuffer(buffer) => part.shape = Shape::Mesh(buffer.expand()?),
-        _ => {
-            let raw;
-            let mesh = if part
-                .material
-                .as_ref()
-                .is_some_and(|m| m.preset.is_some() || m.detail.is_some())
-            {
-                let material = part.material.take();
-                raw = model::generate(part)?;
-                part.material = material;
-                &raw
-            } else {
-                source
-            };
-            part.shape = Shape::Mesh(Indexed {
-                positions: mesh.positions.iter().map(|p| p.map(f64::from)).collect(),
-                normals: Some(mesh.normals.iter().map(|n| n.map(f64::from)).collect()),
-                indices: mesh.indices.clone(),
-                texcoords: (!mesh.texcoords.is_empty()).then(|| mesh.texcoords.clone()),
-                colors: (!mesh.colors.is_empty()).then(|| mesh.colors.clone()),
-            });
-        }
-    }
-    baked.push(part.name.clone());
-    Ok(())
-}
 
 pub(super) fn direction(a: &Value) -> Result<V> {
     unit(arg(a, "direction")?).ok_or_else(|| "direction must be a nonzero vector".into())
@@ -129,7 +95,7 @@ impl Linear {
                 }
             }
             _ => {
-                bake(part, source, baked)?;
+                mesh::bake(part, source, baked)?;
                 let Shape::Mesh(mesh) = &mut part.shape else {
                     unreachable!()
                 };

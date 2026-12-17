@@ -1,4 +1,5 @@
 use super::*;
+use crate::model::math::sub;
 use crate::wiring::clearance;
 
 fn request<'a>(obstacles: &'a [&'a Mesh], cables: &'a [Cable<'a>]) -> Request<'a> {

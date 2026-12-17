@@ -1,4 +1,5 @@
 use super::*;
+use crate::model::{math::scale, Shape};
 
 fn example() -> (Session, Value) {
     let mut base = Session::default();

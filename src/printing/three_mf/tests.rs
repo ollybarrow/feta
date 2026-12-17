@@ -1,5 +1,9 @@
 use super::*;
-use crate::exchange::Format;
+use crate::{
+    exchange::Format,
+    model::{self, Part, Shape},
+    session::MAX_PARTS,
+};
 use std::io::{Cursor, Write};
 use zip::{write::SimpleFileOptions, CompressionMethod, ZipWriter};
 

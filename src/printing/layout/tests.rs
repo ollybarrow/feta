@@ -1,5 +1,5 @@
 use super::*;
-use crate::model::{generate, Part, Shape};
+use crate::model::{generate, math::dot, Part, Shape};
 
 fn block(name: &str, center: V, size: V) -> Mesh {
     generate(&Part {

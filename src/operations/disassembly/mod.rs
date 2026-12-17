@@ -3,6 +3,7 @@
 mod cli;
 mod planner;
 mod sweep;
+mod template;
 
 use super::{tool, Fault};
 use crate::{model::Scene, semantic::Transform, session::Session};
@@ -171,5 +172,5 @@ fn viewer(session: &Session, result: &Value) -> Result<String, Fault> {
         anchor: &result["anchor"],
     };
     let safe = serde_json::to_string(&data)?.replace('<', "\\u003c");
-    Ok(include_str!("viewer.html").replacen("__FETA_EXPLOSION__", &safe, 1))
+    Ok(template::HTML.replacen("__FETA_EXPLOSION__", &safe, 1))
 }

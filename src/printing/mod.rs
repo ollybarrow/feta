@@ -2,22 +2,21 @@
 //! formats and the layer viewer require no external application.
 mod estimate;
 mod gcode;
+mod inspection;
 mod layers;
 mod layout;
+mod plate;
 mod resin;
 mod settings;
 mod slicer;
 pub mod three_mf;
 
 use crate::{
-    exchange::Format,
     manufacture,
-    model::{
-        math::{cross, sub},
-        Mesh,
-    },
-    operations::{output_directory, write_new, Fault},
+    model::Mesh,
+    operations::{output_directory, Fault},
 };
+pub use inspection::inspect;
 use serde_json::{json, Value};
 pub use settings::{profiles, Settings};
 use std::{fs, io::Read, path::Path};
@@ -31,55 +30,6 @@ pub(crate) fn session(
     let mut result = run(&s.meshes(), &opts, dest.as_deref().map(Path::new), false)?;
     result["revision"] = json!(s.revision);
     Ok(result)
-}
-
-/// Print coordinates are lower-left, in millimetres, Z up. Convert specifically
-/// for STL. The standard 3MF writer performs this conversion itself.
-fn stl(meshes: &[&Mesh]) -> Result<Vec<u8>, String> {
-    let rotated: Vec<_> = meshes
-        .iter()
-        .map(|mesh| Mesh {
-            name: mesh.name.clone(),
-            positions: mesh.positions.iter().map(|&[x, y, z]| [x, -z, y]).collect(),
-            indices: mesh.indices.clone(),
-            ..Mesh::default()
-        })
-        .collect();
-    let mut bytes = Format::Stl.encode(&rotated.iter().collect::<Vec<_>>())?;
-    bytes[..80].fill(0);
-    let header = b"Feta print plate, millimetres, Z up";
-    bytes[..header.len()].copy_from_slice(header);
-    Ok(bytes)
-}
-
-fn validate(meshes: &[&Mesh]) -> Result<(), Fault> {
-    crate::exchange::check_size(meshes)?;
-    if meshes.is_empty()
-        || meshes.len() > 512
-        || meshes.iter().map(|m| m.positions.len()).sum::<usize>() > 1_000_000
-    {
-        return Err("print job needs 1..512 parts and at most one million vertices".into());
-    }
-    let mut names = std::collections::HashSet::new();
-    for m in meshes {
-        if !crate::model::valid_name(&m.name) || !names.insert(&m.name) {
-            return Err("print input requires distinct, valid part names".into());
-        }
-        if m.indices.is_empty()
-            || !m.indices.len().is_multiple_of(3)
-            || m.indices.iter().any(|&i| i as usize >= m.positions.len())
-            || m.positions.iter().flatten().any(|x| !x.is_finite())
-        {
-            return Err(format!("invalid mesh {:?}", m.name).into());
-        }
-        for f in m.indices.as_chunks::<3>().0 {
-            let [a, b, c] = f.map(|i| m.positions[i as usize].map(f64::from));
-            if cross(sub(b, a), sub(c, a)) == [0.; 3] {
-                return Err(format!("collapsed print triangle in {:?}", m.name).into());
-            }
-        }
-    }
-    Ok(())
 }
 
 /// With no destination, run a read-only quote. Slicing is restricted to
@@ -109,7 +59,7 @@ pub fn run(
     if !options.parts.is_empty() {
         selected.retain(|m| options.parts.contains(&m.name));
     }
-    validate(&selected)?;
+    plate::validate(&selected)?;
     let mut changes = vec![];
     let mut fixed = vec![];
     if options.repair {
@@ -126,7 +76,7 @@ pub fn run(
     };
     let (placed, layout) = layout::arrange(&source, options)?;
     let plate: Vec<_> = placed.iter().collect();
-    validate(&plate)?;
+    plate::validate(&plate)?;
     let checks = manufacture::inspect_meshes(&plate, options.wall_mm, options.overhang_deg)?;
     let parts = checks["parts"].as_array().unwrap();
     let valid = parts.iter().all(|p| {
@@ -175,7 +125,7 @@ pub fn run(
         serde_json::to_vec_pretty(&report["profile"])?,
     )?;
     fs::write(folder.join("settings.ini"), slicer::config(options))?;
-    fs::write(folder.join("plate.stl"), stl(&plate)?)?;
+    fs::write(folder.join("plate.stl"), plate::stl(&plate)?)?;
     let group_size = if options.separate { 1 } else { source.len() };
     match crate::exchange::plate_3mf(&plate, group_size) {
         Ok(bytes) => fs::write(folder.join("plate.3mf"), bytes)?,
@@ -226,42 +176,4 @@ fn bounded(path: &Path) -> Result<Vec<u8>, Fault> {
         return Err("expected a nonempty sliced file up to 128 MiB".into());
     }
     Ok(data)
-}
-pub fn inspect(input: &Path, settings: &Settings, view: Option<&Path>) -> Result<Value, Fault> {
-    settings.validate()?;
-    let data = bounded(input)?;
-    let ext = input
-        .extension()
-        .and_then(|n| n.to_str())
-        .unwrap_or_default()
-        .to_ascii_lowercase();
-    let (mut report, html) = match ext.as_str() {
-        "sl1" | "sl1s" if settings.process != "resin" => {
-            return Err("SL1 inspection requires a resin profile".into())
-        }
-        "gcode" | "gco" | "g" if settings.process != "fdm" => {
-            return Err("G-code inspection requires an FDM profile".into())
-        }
-        "gcode" | "gco" | "g" => (
-            gcode::analyze(
-                &data,
-                settings.bed_mm,
-                settings.filament_mm,
-                settings.density,
-                settings.price_kg,
-            )?,
-            view.map(|_| gcode::preview(&data, settings.bed_mm))
-                .transpose()?,
-        ),
-        "sl1" | "sl1s" => resin::inspect(&data, settings, view.is_some())?,
-        _ => return Err("inspect expects plain text .gcode, .gco, .g or a .sl1 archive".into()),
-    };
-    if let (Some(path), Some(html)) = (view, html) {
-        if path.extension().and_then(|v| v.to_str()) != Some("html") {
-            return Err("preview output must end in .html".into());
-        }
-        write_new(path, html.as_bytes(), |_| Ok(()))?;
-        report["preview"] = json!(path);
-    }
-    Ok(report)
 }

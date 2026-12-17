@@ -1,12 +1,19 @@
 //! Dimensioned components are ordinary CAD documents. Keep all relationships
 //! in the document so editing a parameter also rechecks the fit constraints.
+mod brackets;
+mod builder;
 mod fasteners;
 mod fittings;
+mod hinges_and_rails;
 mod mounts;
+mod retainers;
 mod rotary;
+mod shafts;
+mod supports;
 
 use super::{tool, Fault};
 use crate::session::Session;
+use builder::{add, half, scale, sub, Part};
 use serde_json::{json, Value};
 
 struct Recipe {
@@ -21,9 +28,14 @@ struct Recipe {
 fn recipes() -> impl Iterator<Item = &'static Recipe> {
     [
         fasteners::PARTS,
+        retainers::PARTS,
         rotary::PARTS,
+        shafts::PARTS,
+        brackets::PARTS,
         mounts::PARTS,
+        hinges_and_rails::PARTS,
         fittings::PARTS,
+        supports::PARTS,
     ]
     .into_iter()
     .flatten()
@@ -103,93 +115,4 @@ pub(super) fn run(s: &Session, op: &str, args: Value) -> Result<Value, Fault> {
             "Nominal geometry with plain shanks and bores. Threads and production tolerances are omitted.",
             "CAD history checked. Run cad_build or cad_rebuild to verify solids."]
     }))
-}
-
-struct Part {
-    parameters: Value,
-    constraints: Vec<Value>,
-    features: Vec<Value>,
-    outputs: Vec<String>,
-}
-
-fn add(a: impl Into<Value>, b: impl Into<Value>) -> Value {
-    json!({"$add":[a.into(),b.into()]})
-}
-
-fn sub(a: impl Into<Value>, b: impl Into<Value>) -> Value {
-    json!({"$sub":[a.into(),b.into()]})
-}
-
-fn scale(a: impl Into<Value>, factor: f64) -> Value {
-    json!({"$mul":[a.into(),factor]})
-}
-
-fn half(a: impl Into<Value>) -> Value {
-    scale(a, 0.5)
-}
-
-impl Part {
-    fn less(&mut self, label: &str, left: impl Into<Value>, right: impl Into<Value>) {
-        self.constraints
-            .push(json!({"label":label,"left":left.into(),"op":"<","right":right.into()}));
-    }
-
-    fn derive(&mut self, key: &str, expression: Value) {
-        self.parameters[key] = expression;
-    }
-
-    fn feature(&mut self, f: Value) {
-        self.features.push(f);
-    }
-
-    fn cylinder(
-        &mut self,
-        id: &str,
-        diameter: impl Into<Value>,
-        y: impl Into<Value>,
-        length: impl Into<Value>,
-    ) {
-        self.feature(
-            json!({"id":id,"op":"cylinder","axis":"y","origin_mm":[0,y.into(),0],
-            "radius_mm":half(diameter),"height_mm":length.into()}),
-        );
-    }
-
-    fn block(&mut self, id: &str, size: Value, center: Value) {
-        self.feature(json!({"id":id,"op":"box","size_mm":size,"center_mm":center}));
-    }
-
-    fn hole(&mut self, id: &str, target: &str, axis: &str, center: Value, diameter: &str) {
-        self.feature(json!({"id":id,"op":"hole","target":target,"axis":axis,
-            "center_mm":center,"diameter_mm":diameter}));
-    }
-
-    fn cut(&mut self, id: &str, target: &str, tool: &str) {
-        self.feature(json!({"id":id,"op":"subtract","target":target,"tool":tool}));
-    }
-
-    fn join(&mut self, id: &str, target: &str, tool: &str) {
-        self.feature(json!({"id":id,"op":"union","target":target,"tool":tool}));
-    }
-
-    fn pattern(&mut self, id: &str, target: &str) {
-        self.feature(
-            json!({"id":id,"op":"circular_pattern","axis":"y","count":"$count","target":target}),
-        );
-    }
-
-    // Radius and axial height in the XY plane, revolved about Y.
-    fn turn(&mut self, id: &str, points: Value) {
-        let sketch = format!("{id}_section");
-        self.feature(json!({"id":sketch,"op":"sketch","plane":"xy",
-            "profile":{"type":"polygon","points_mm":points}}));
-        self.feature(json!({"id":id,"op":"revolve","sketch":sketch,"axis":"v"}));
-    }
-
-    fn chord(&mut self, diameter: &str) {
-        self.derive(
-            "pitch_chord_mm",
-            json!({"$mul":[diameter,{"$sin":[{"$rad":[{"$div":[180,"$count"]}]}]}]}),
-        );
-    }
 }

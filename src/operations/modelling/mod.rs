@@ -1,8 +1,11 @@
 //! Stateless scene edits. The source meshes and indices remain fixed throughout
 //! each operation, including when a copy is made from an earlier part.
+mod appearance;
+mod arguments;
 mod arrays;
 mod geometry;
 mod layout;
+mod mesh;
 mod parts;
 mod schema;
 
@@ -16,6 +19,7 @@ use crate::{
     semantic::Transform,
     session::{Session, MAX_PARTS},
 };
+use arguments::{arg, axis, gap, lengths, name, optional, positive};
 pub(super) use schema::descriptors;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -24,59 +28,6 @@ use std::{collections::HashSet, io};
 type Result<T> = std::result::Result<T, Fault>;
 // Leave space in the request line to send the scene back through MCP load.
 const MAX_BYTES: usize = crate::protocol::MAX_INPUT - 1024;
-
-fn arg<'a, T: Deserialize<'a>>(a: &'a Value, key: &str) -> Result<T> {
-    let value = a.get(key).ok_or_else(|| format!("missing {key}"))?;
-    T::deserialize(value).map_err(|e| format!("invalid {key}: {e}").into())
-}
-
-fn optional<'a, T: Deserialize<'a>>(a: &'a Value, key: &str, default: T) -> Result<T> {
-    if a.get(key).is_some() {
-        arg(a, key)
-    } else {
-        Ok(default)
-    }
-}
-
-fn name<'a>(a: &'a Value, key: &str) -> Result<&'a str> {
-    let text: &str = arg(a, key)?;
-    if !valid_name(text) {
-        return Err(format!("invalid {key}").into());
-    }
-    Ok(text)
-}
-
-fn axis(a: &Value) -> Result<usize> {
-    match arg(a, "axis")? {
-        "x" => Ok(0),
-        "y" => Ok(1),
-        "z" => Ok(2),
-        _ => Err("axis must be x, y or z".into()),
-    }
-}
-
-fn positive(x: f64) -> Result<f64> {
-    if x > 0. {
-        Ok(x)
-    } else {
-        Err("expected a positive length or factor".into())
-    }
-}
-
-fn lengths<const N: usize>(values: [f64; N]) -> Result<[f64; N]> {
-    for v in values {
-        positive(v)?;
-    }
-    Ok(values)
-}
-
-fn gap(a: &Value, key: &str) -> Result<f64> {
-    let v = optional(a, key, 0.)?;
-    if v < 0. {
-        return Err(format!("{key} cannot be negative").into());
-    }
-    Ok(v)
-}
 
 // Count without allocating the full serialization. A short request can ask
 // for hundreds of copies of a large payload, e.g. an embedded texture.
@@ -187,6 +138,11 @@ impl<'a> Edit<'a> {
             translate(&mut self.scene.parts[i], offset);
         }
     }
+}
+
+fn keep_indices(scene: &mut Scene, keep: impl Fn(usize) -> bool) {
+    let mut indices = 0..;
+    scene.parts.retain(|_| keep(indices.next().unwrap()));
 }
 
 fn index(scene: &Scene, n: &str) -> Result<usize> {

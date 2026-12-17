@@ -1,7 +1,12 @@
 //! A panel kit with a through-bolted stack. Both the preview meshes and the
 //! analytic CAD profiles are emitted from the same cut list in millimetres.
+mod brief;
+mod panels;
+
 use super::{checks, json, selection, Fault, Session, Value};
 use crate::model::{Part, Scene};
+use brief::Specification;
+use panels::drills;
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -29,179 +34,20 @@ struct Kit {
     min_web: f64,
 }
 
-type Cut = ([f64; 2], [f64; 2], bool);
-
-impl Kit {
-    fn panel(
-        &mut self,
-        id: &str,
-        size: [f64; 2],
-        y: [f64; 2],
-        cuts: &[Cut],
-        color: &str,
-    ) -> Result<(), Fault> {
-        let mut profiles = Vec::new();
-        for (i, &(center, span, circle)) in cuts.iter().enumerate() {
-            if (0..2).any(|j| center[j].abs() + span[j] * 0.5 > size[j] * 0.5 - self.min_web + 1e-9)
-            {
-                return Err(format!("{id}: cut {} leaves insufficient edge stock", i + 1).into());
-            }
-            for &(other, delta, _) in &cuts[..i] {
-                if (0..2).all(|j| {
-                    (center[j] - other[j]).abs() < (span[j] + delta[j]) * 0.5 + self.min_web - 1e-9
-                }) {
-                    return Err(format!(
-                        "{id}: cutouts overlap or leave less than {} mm of stock",
-                        self.min_web
-                    )
-                    .into());
-                }
-            }
-            profiles.push(if circle {
-                // Every panel starts with the same through-bolt pattern. Inner
-                // mounting holes have a separate shared drill diameter.
-                let drill = if i < 4 { "$bolt_drill" } else { "$mount_drill" };
-                json!({"type":"circle","radius_mm":{"$div":[drill,2]},"center_mm":center})
-            } else {
-                json!({"type":"rectangle","size_mm":span,"center_mm":center})
-            });
-        }
-        let sketch = format!("{id}_outline");
-        let (origin, depth) = match id {
-            "frame" => (json!("$thickness"), "$clear_height"),
-            "lid" => (
-                json!({"$add":["$thickness", "$clear_height"]}),
-                "$thickness",
-            ),
-            _ => (json!(0), "$thickness"),
-        };
-        self.features.push(
-            json!({"id":sketch,"op":"sketch","plane":"xz","origin_mm":[0,origin,0],
-            "profile":{"type":"rectangle","size_mm":size},"holes":profiles}),
-        );
-        self.features
-            .push(json!({"id":id,"op":"extrude","sketch":sketch,"distance_mm":depth}));
-        self.parts.push(crate::electronics::drilled_panel(
-            id, size, y, cuts, color, self.metal,
-        )?);
-        self.bom.push(json!({"name":id,"quantity":1,"blankMm":[size[0],y[1]-y[0],size[1]],"cutouts":cuts.len()}));
-        Ok(())
-    }
-}
-
-fn drills(cuts: &mut Vec<Cut>, [x, z]: [f64; 2], d: f64) {
-    for a in [-0.5, 0.5] {
-        for b in [-0.5, 0.5] {
-            cuts.push(([x * a, z * b], [d, d], true));
-        }
-    }
-}
-
-fn bounded(x: f64) -> bool {
-    (0.5..=3000.).contains(&x)
-}
-
 pub(super) fn design(s: &Session, a: Value) -> Result<Value, Fault> {
     let req: Brief = serde_json::from_value(a.clone())?;
-    let text = req.brief.trim().to_lowercase();
-    if text.is_empty() || req.brief.chars().count() > 4096 {
-        return Err("supply a brief of 1 to 4096 characters".into());
-    }
-    let has = |keyword: &str| {
-        text.split(|c: char| !c.is_alphanumeric())
-            .any(|word| word == keyword)
-    };
-    let kind = match req.kind.as_deref() {
-        Some(k) => k,
-        None if has("enclosure") || has("case") || has("housing") || has("box") => "enclosure",
-        None if has("tray") => "tray",
-        None if has("plate") || has("panel") => "plate",
-        _ => return Err(
-            "choose kind enclosure, tray or plate. Use a native scene and plan for other products"
-                .into(),
-        ),
-    };
-    if !["enclosure", "tray", "plate"].contains(&kind) {
-        return Err("unknown product kind".into());
-    }
-    let lid = kind == "enclosure";
+    let Specification {
+        kind,
+        dimensions: [w, h, d],
+        thickness: t,
+        drill,
+        grip,
+        vents,
+        sealed,
+        needs,
+    } = brief::resolve(&req, &a)?;
     let plate = kind == "plate";
-    let sealed = req.sealed.unwrap_or_else(|| {
-        ["waterproof", "sealed", "watertight"]
-            .iter()
-            .any(|k| has(k))
-    });
-    let vents = req.vents.unwrap_or(if has("vented") { 4 } else { 0 });
-    if vents > 20 {
-        return Err("use at most 20 vents".into());
-    }
-    if sealed && (!lid || vents != 0 || req.port_mm.is_some() || req.mount_pattern_mm.is_some()) {
-        return Err(
-            "sealed requires a closed enclosure without slots, open ports or through-board mounts"
-                .into(),
-        );
-    }
-    if !lid && (req.port_mm.is_some() || vents != 0) {
-        return Err("vents and portMm require a lid".into());
-    }
-    if plate && req.thickness_mm.is_some() {
-        return Err("use sizeMm[1] for plate thickness".into());
-    }
-    if req.mount_pattern_mm.is_none() && req.mount_diameter_mm.is_some() {
-        return Err("mountDiameterMm needs mountPatternMm".into());
-    }
-    let dimensions = req.size_mm.unwrap_or(if plate {
-        [100., 3., 70.]
-    } else {
-        [92., 28., 64.]
-    });
-    let [w, h, d] = dimensions;
-    let t = if plate {
-        h
-    } else {
-        req.thickness_mm.unwrap_or(2.4)
-    };
-    let drill = req.mount_diameter_mm.unwrap_or(2.7);
-    if !dimensions.into_iter().all(bounded)
-        || !(0.5..=50.).contains(&t)
-        || !bounded(drill)
-        || req
-            .port_mm
-            .iter()
-            .chain(&req.mount_pattern_mm)
-            .flatten()
-            .any(|&v| !bounded(v))
-        || req.budget.is_some_and(|v| v <= 0. || v > 1e12)
-        || req
-            .purchased_cost
-            .is_some_and(|v| !(0.0..=1e12).contains(&v))
-    {
-        return Err("check dimensions, thickness and cost ranges".into());
-    }
-    let grip = if plate {
-        h
-    } else if lid {
-        h + 2. * t
-    } else {
-        h + t
-    };
-    let mut needs = a.get("engineering").cloned().unwrap_or_else(|| json!({}));
-    for key in ["bolts", "gripMm", "volumeCm3"] {
-        if needs.get(key).is_some() {
-            return Err(format!("the model determines {key}").into());
-        }
-    }
-    if !needs.is_object() {
-        return Err("engineering must be an object".into());
-    }
-    if needs.get("process").is_none() {
-        if let Some(process) = ["laser", "cnc", "fdm"].into_iter().find(|p| has(p)) {
-            needs["process"] = json!(process);
-        } else if needs.get("material").is_none() {
-            needs["process"] = json!("fdm");
-        }
-    }
-    needs["gripMm"] = json!(grip);
+    let lid = kind == "enclosure";
     let selection = selection::select(needs)?;
     if selection["pass"] != true {
         return Ok(json!({"pass":false,"status":"no_hardware_or_stock","engineering":selection}));

@@ -1,4 +1,9 @@
-use super::{planar::*, *};
+mod clip;
+mod envelope;
+
+use super::{vector2::*, *};
+use clip::{clip_polygon, offset_polygon};
+use envelope::{bounding_rectangle, convex_hull, hull};
 
 const OUTLINE: Points<2> = Points(3, MAX_POINTS);
 pub(super) const TOOLS: &[Construction] = &[
@@ -22,68 +27,6 @@ pub(super) const TOOLS: &[Construction] = &[
 
 fn edges(p: &[P]) -> impl Iterator<Item = (P, P)> + '_ {
     p.iter().copied().zip(p.iter().copied().cycle().skip(1))
-}
-
-fn hull(mut p: Vec<P>) -> Result<Vec<P>, Fault> {
-    // Coordinates are finite. Treat +0 and -0 identically when sorting.
-    p.sort_by(|a, b| a.partial_cmp(b).unwrap());
-    p.dedup();
-    // Andrew's monotone chain. The endpoint of each half starts the next.
-    let mut out = Vec::new();
-    for pass in 0..2 {
-        let start = out.len();
-        for &c in &p {
-            while out.len() >= start + 2 {
-                let a = out[out.len() - 2];
-                let b = out[out.len() - 1];
-                if cross(sub(b, a), sub(c, a)) > EPS * length(sub(b, a)) {
-                    break;
-                }
-                out.pop();
-            }
-            out.push(c);
-        }
-        out.pop();
-        if pass == 0 {
-            p.reverse();
-        }
-    }
-    if out.len() < 3 {
-        return Err("need three distinct noncollinear points".into());
-    }
-    Ok(out)
-}
-
-fn convex_hull(points: Vec<P>) -> Answer {
-    Ok(json!({"vertices":hull(points)?}))
-}
-
-fn bounding_rectangle(points: Vec<P>) -> Answer {
-    let p = hull(points)?;
-    let mut best = f64::INFINITY;
-    let mut result = Value::Null;
-    // At least one side of an optimum rectangle is flush with a hull edge.
-    for (a, b) in edges(&p) {
-        let u = unit(sub(b, a))?;
-        let v = left(u);
-        let (mut lo, mut hi, mut top) = (0.0_f64, 0.0_f64, 0.0_f64);
-        for &point in &p {
-            let d = sub(point, a);
-            lo = lo.min(dot(d, u));
-            hi = hi.max(dot(d, u));
-            top = top.max(dot(d, v));
-        }
-        let area = (hi - lo) * top;
-        if area < best {
-            best = area;
-            let l = add(a, scale(u, lo));
-            let r = add(a, scale(u, hi));
-            let h = scale(v, top);
-            result = json!({"area":area,"width":hi-lo,"height":top,"angleDegrees":u[1].atan2(u[0]).to_degrees(),
-                "vertices":[l,r,add(r,h),add(l,h)]});
-        }
-    }
-    Ok(result)
 }
 
 fn nearest(a: P, b: P, p: P) -> P {
@@ -182,66 +125,6 @@ fn point_in_polygon(vertices: Vec<P>, point: P) -> Answer {
         ("outside", best)
     };
     Ok(json!({"kind":kind,"signedDistance":signed,"nearest":boundary}))
-}
-
-// Sutherland–Hodgman clipping. Empty, point and line results have zero area.
-fn clip(p: &[P], origin: P, inward: P) -> Vec<P> {
-    let mut out = vec![];
-    let distance = |x| {
-        let d = dot(sub(x, origin), inward);
-        if d.abs() <= EPS {
-            0.
-        } else {
-            d
-        }
-    };
-    for (a, b) in edges(p) {
-        let (x, y) = (distance(a), distance(b));
-        if x >= 0. {
-            out.push(a);
-        }
-        if x * y < 0. {
-            out.push(add(a, scale(sub(b, a), x / (x - y))));
-        }
-    }
-    if out.len() < 3 || twice_area(&out).abs() <= EPS * EPS {
-        out.clear();
-    }
-    out
-}
-
-fn clip_polygon(vertices: Vec<P>, a: P, b: P) -> Answer {
-    validate(&vertices, true)?;
-    let out = clip(&vertices, a, left(unit(sub(b, a))?));
-    Ok(json!({"vertices":out,"area":0.5*twice_area(&out).abs()}))
-}
-
-fn offset_polygon(vertices: Vec<P>, distance: f64) -> Answer {
-    validate(&vertices, true)?;
-    let p = hull(vertices)?;
-    let mut out = vec![];
-    if distance <= 0. {
-        // An inset may remove entire edges, so intersect all moved half-planes.
-        out = p.clone();
-        for (a, b) in edges(&p) {
-            let n = left(unit(sub(b, a))?);
-            out = clip(&out, sub(a, scale(n, distance)), n);
-            if out.is_empty() {
-                break;
-            }
-        }
-    } else {
-        for (i, (a, b)) in edges(&p).enumerate() {
-            let c = p[(i + 2) % p.len()];
-            let (u, v) = (unit(sub(b, a))?, unit(sub(c, b))?);
-            let denom = 1. + dot(u, v);
-            if denom <= 1e-14 {
-                return Err("corner too sharp for a stable miter".into());
-            }
-            out.push(sub(b, scale(left(add(u, v)), distance / denom)));
-        }
-    }
-    Ok(json!({"vertices":out,"area":0.5*twice_area(&out).abs()}))
 }
 
 fn triangulate_polygon(vertices: Vec<P>) -> Answer {
