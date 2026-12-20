@@ -1,7 +1,7 @@
 //! Fit the chosen part once across the entire camera path to avoid zoom oscillation.
 use super::{Background, Camera, Shot, World, V};
 
-fn extent(world: &World, name: Option<&str>) -> Result<(V, V), String> {
+pub(super) fn extent(world: &World, name: Option<&str>) -> Result<(V, V), String> {
     let mut lo = V(f32::INFINITY, f32::INFINITY, f32::INFINITY);
     let mut hi = -lo;
     let mut include = |p: V| {

@@ -264,6 +264,8 @@ target/release/feta video examples/video/camera.json --storyboard examples/video
 
 Use `--preset orbit` for a loop or `--plan` for an editable shot list. In MCP or JSON Lines, call `plan_video` and preview cuts with `video_frame`. See [video direction](docs/video.md) for portrait formats, 4K and framing by part name.
 
+Try the [realism pass](docs/realism.md) on the [detailed Ember camera](examples/video/ember-studio.json). Preview a close-up, match an approved reference and check the finished film for flicker.
+
 ## Watch the team work
 
 [![The Studio timeline shows the modelers’ contributions, a rejected assembly and its repair.](docs/images/gallery/live.gif)](docs/live.md)

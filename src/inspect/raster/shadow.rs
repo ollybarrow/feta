@@ -33,6 +33,56 @@ impl Shadow {
             bias: cam.width / SHADOW as f32 * 1.4,
         })
     }
+    /// Filter the studio key over a fixed disk on the receiver plane. A
+    /// constant pattern in light space avoids frame-to-frame sampling noise.
+    pub fn soft(&self, p: V, n: V) -> f32 {
+        const DISK: [(i32, i32); 25] = [
+            (0, 0),
+            (-4, 3),
+            (1, -6),
+            (5, 6),
+            (-9, -2),
+            (9, -6),
+            (-3, 11),
+            (-6, -11),
+            (13, 5),
+            (-14, 6),
+            (7, -14),
+            (5, 16),
+            (-15, -9),
+            (18, -4),
+            (-11, 16),
+            (-3, -20),
+            (16, 13),
+            (-22, 1),
+            (16, -16),
+            (-1, 23),
+            (-15, -18),
+            (24, 3),
+            (-20, 15),
+            (5, -25),
+            (14, 22),
+        ];
+        let v = self.cam.project(p, SHADOW, SHADOW);
+        let cos = n.dot(self.cam.toward);
+        if cos.abs() < 0.18 {
+            return self.visibility(p, n);
+        }
+        let slope = self.cam.width / SHADOW as f32 / cos;
+        let dx = -n.dot(self.cam.right) * slope;
+        let dy = n.dot(self.cam.up) * slope;
+        let mut blocked = 0.;
+        for (u, t) in DISK {
+            let (x, y) = (v.0 as i32 + u, v.1 as i32 + t);
+            if !(0..SHADOW as i32).contains(&x) || !(0..SHADOW as i32).contains(&y) {
+                continue;
+            }
+            let plane = v.2 + (x as f32 + 0.5 - v.0) * dx + (y as f32 + 0.5 - v.1) * dy;
+            let delta = self.depth[y as usize * SHADOW + x as usize] - plane;
+            blocked += (delta / self.bias - 1.).clamp(0., 1.);
+        }
+        1. - blocked / DISK.len() as f32
+    }
     pub fn visibility(&self, p: V, n: V) -> f32 {
         let v = self.cam.project(p, SHADOW, SHADOW);
         if !(2.0..SHADOW as f32 - 2.).contains(&v.0) || !(2.0..SHADOW as f32 - 2.).contains(&v.1) {

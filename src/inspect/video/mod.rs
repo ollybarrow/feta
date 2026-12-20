@@ -2,6 +2,7 @@
 //! mesh, material and shadow data. No window, external renderer or frame cache.
 mod framing;
 mod presets;
+mod realism;
 mod storyboard;
 #[cfg(test)]
 mod tests;
@@ -16,10 +17,12 @@ use crate::{glb, operations, session::Session};
 use std::path::Path;
 
 pub struct Video {
+    studio: Option<realism::Studio>,
     world: World,
     lights: Lights,
     shadow: Shadow,
     frames: Vec<(Camera, Background)>,
+    detail: Vec<bool>,
     size: [usize; 2],
 }
 
@@ -45,18 +48,22 @@ impl Video {
     fn prepare(world: World, board: &Storyboard) -> Result<Self, String> {
         let count = board.validate()?;
         let mut frames = Vec::with_capacity(count);
+        let mut detail = Vec::with_capacity(count);
         let aspect = board.size[0] as f32 / board.size[1] as f32;
         for (i, shot) in board.shots.iter().enumerate() {
+            detail.resize(detail.len() + shot.frames, shot.focus.is_some());
             framing::append(&mut frames, &world, shot, aspect)
                 .map_err(|e| format!("shot {}: {e}", i + 1))?;
         }
         let lights = Lights::new(V::FRONT, V::UP, V(1., 0., 0.));
         let shadow = Shadow::new(&world, lights.key, V::UP)?;
         Ok(Self {
+            studio: None,
             world,
             lights,
             shadow,
             frames,
+            detail,
             size: board.size,
         })
     }
@@ -65,14 +72,22 @@ impl Video {
         self.frames.len()
     }
 
-    fn image(&self, index: usize) -> Result<Image, String> {
+    fn image_at(&self, index: usize, size: [usize; 2]) -> Result<Image, String> {
         let &(camera, background) = self
             .frames
             .get(index)
             .ok_or_else(|| format!("expected frame 0..{}", self.frames.len() - 1))?;
-        let [w, h] = self.size;
+        let [w, h] = size;
         // Limit the high-resolution depth and hit buffers to one 4K frame.
         let scale = if w * h <= 1920 * 1080 { 2 } else { 1 };
+        if let Some(set) = &self.studio {
+            let mut image = set.draw(self, camera, [w * scale, h * scale], index, true);
+            if scale == 2 {
+                image = image.resolve_four_samples();
+            }
+            set.backdrop(&mut image, camera, background);
+            return Ok(image);
+        }
         let studio = background == Background::Studio;
         let mut image = raster::render(
             &self.world,
@@ -98,13 +113,14 @@ impl Video {
 
     /// Opaque sRGB pixels, row by row, for a streaming video encoder.
     pub fn pixels(&self, index: usize) -> Result<Vec<[u8; 4]>, String> {
-        Ok(self.image(index)?.pixels)
+        Ok(self.image_at(index, self.size)?.pixels)
     }
 
     /// Inspect a frame at its exact video dimensions before encoding.
     pub fn png(&self, index: usize) -> Result<Vec<u8>, String> {
         let mut bytes = Vec::new();
-        self.image(index)?.encode_png(&mut bytes, false)?;
+        self.image_at(index, self.size)?
+            .encode_png(&mut bytes, false)?;
         Ok(bytes)
     }
 }

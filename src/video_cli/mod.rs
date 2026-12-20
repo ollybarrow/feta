@@ -1,5 +1,6 @@
 //! Generate an editable camera plan, proof a single shot, or stream a complete film.
 mod encode;
+use crate::realism_cli::{self, Audit, Options};
 
 use feta::{
     inspect::{
@@ -30,21 +31,31 @@ fn read(path: &str) -> Result<Storyboard, Fault> {
 }
 
 pub fn run(args: &[String]) -> Result<Value, Fault> {
+    process(args, false)
+}
+
+pub fn still(args: &[String]) -> Result<Value, Fault> {
+    process(args, true)
+}
+
+fn process(args: &[String], still: bool) -> Result<Value, Fault> {
     let [input, rest @ ..] = args else {
         return Err(USAGE.into());
     };
     if matches!(input.as_str(), "-h" | "--help") {
         return Ok(json!({"usage":USAGE,"guide":"docs/video.md",
+            "realism":realism_cli::HELP,"realismGuide":"docs/realism.md",
             "defaults":{"preset":"showcase","seconds":6,"fps":24,"size":[1280,720]},
             "encoding":"MP4 requires FFmpeg with libx264. Plans and PNGs work without it."}));
     }
+    let mut look = Options::default();
     let mut seen = HashSet::new();
     let mut args = rest.iter().map(String::as_str);
     let (mut preset, mut seconds, mut fps) = ("showcase", 6., 24);
     let (mut path, mut frame, mut output) = (None, None, None);
     let (mut size, mut focus, mut background) = (None, None, None);
     while let Some(flag) = args.next() {
-        if !seen.insert(flag) {
+        if !seen.insert(flag) && !matches!(flag, "--finish" | "--protect" | "--reference") {
             return Err(format!("repeated video option {flag}").into());
         }
         let mut value = || {
@@ -66,9 +77,7 @@ pub fn run(args: &[String]) -> Result<Value, Fault> {
                 size = Some([number(w)?, number(h)?]);
             }
             "-o" => output = Some(value()?),
-            _ => {
-                return Err(format!("unknown video option {flag:?}. Try feta video --help").into())
-            }
+            _ => look.parse(flag, value)?,
         }
     }
     if seen.contains("--size") && seen.contains("--4k") {
@@ -78,7 +87,23 @@ pub fn run(args: &[String]) -> Result<Value, Fault> {
     if plan && frame.is_some() {
         return Err("choose --frame or --plan".into());
     }
-    let mut board = if let Some(file) = path {
+    let mut board = if still {
+        if plan
+            || frame.is_some()
+            || path.is_some()
+            || look.keys.is_some()
+            || ["--seconds", "--fps", "--preset"]
+                .iter()
+                .any(|k| seen.contains(k))
+        {
+            return Err("use feta video for storyboards and frame options".into());
+        }
+        frame = Some(0);
+        let mut single = make_plan("push", 1., 1)?;
+        single.shots[0].from = [19., 12., 1.06];
+        single.shots[0].to = single.shots[0].from;
+        single
+    } else if let Some(file) = path {
         if ["--seconds", "--fps", "--preset"]
             .iter()
             .any(|k| seen.contains(k))
@@ -100,8 +125,16 @@ pub fn run(args: &[String]) -> Result<Value, Fault> {
             shot.background = color.to_owned();
         }
     }
-    let video = Video::open(Path::new(input), &board)?;
+    let mut video = Video::open(Path::new(input), &board)?;
+    look.configure(&mut video)?;
+    if let Some(dir) = &look.keys {
+        if plan || frame.is_some() || output.is_some() {
+            return Err("use --keyframes NEW_DIR on its own".into());
+        }
+        return look.export(dir, &video, &board);
+    }
     if plan {
+        look.offline_only()?;
         // Keep the same short f32 decimals on stdout and in the editable file.
         let bytes = serde_json::to_vec_pretty(&board)?;
         if let Some(dest) = output {
@@ -115,22 +148,44 @@ pub fn run(args: &[String]) -> Result<Value, Fault> {
     let dest = output.ok_or(USAGE)?;
     let file = Path::new(dest);
     let frames = video.frame_count();
-    if let Some(i) = frame {
-        if !dest.ends_with(".png") {
-            return Err("--frame requires a .png output".into());
-        }
+    if frame.is_some_and(|i| i >= frames) {
+        return Err(format!("expected frame 0..{}", frames - 1).into());
+    }
+    match frame {
+        Some(_) if !dest.ends_with(".png") => return Err("--frame requires a .png output".into()),
+        None if !dest.ends_with(".mp4") => return Err("video requires a .mp4 output".into()),
+        _ => (),
+    }
+    if frame.is_none() && seen.contains("--enhance") {
+        encode::preflight()?;
+    }
+    let mut metadata = look.prepare(&mut video, &board, file, frame)?;
+    let mut result = if let Some(i) = frame {
         let png = video.png(i)?;
         write_new(file, &png, |_| Ok(()))?;
-        return Ok(
-            json!({"path":dest,"frame":i,"frames":frames,"size":board.size,"bytes":png.len()}),
-        );
-    }
-    if !dest.ends_with(".mp4") {
-        return Err("video requires a .mp4 output".into());
-    }
-    let bytes = encode::mp4(file, board.size, board.fps, frames, |i| video.pixels(i))?;
-    Ok(
+        json!({"path":dest,"frame":i,"frames":frames,"size":board.size,"bytes":png.len()})
+    } else {
+        let mut audit = look.enabled().then(|| Audit::new(&board));
+        let bytes = encode::mp4(
+            file,
+            board.size,
+            board.fps,
+            frames,
+            |i| video.pixels(i),
+            |index, pixels| {
+                if let Some(a) = &mut audit {
+                    a.observe(index, pixels);
+                }
+            },
+        )?;
+        if let Some(a) = audit {
+            metadata["audit"] = a.report();
+        }
         json!({"path":dest,"bytes":bytes,"size":board.size,"fps":board.fps,
-        "frames":frames,"seconds":frames as f64/board.fps as f64,"shots":board.shots.len()}),
-    )
+        "frames":frames,"seconds":frames as f64/board.fps as f64,"shots":board.shots.len()})
+    };
+    if look.enabled() {
+        result["realism"] = metadata;
+    }
+    Ok(result)
 }

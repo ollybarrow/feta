@@ -4,6 +4,7 @@ use crate::inspect::video::{preset, Storyboard, Video};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::Deserialize;
 use serde_json::{json, Value};
+use std::collections::BTreeMap;
 
 pub(super) fn descriptors() -> Vec<Value> {
     let size = json!({"type":"array","minItems":2,"maxItems":2,
@@ -29,11 +30,18 @@ pub(super) fn descriptors() -> Vec<Value> {
         "easing":{"type":"string","enum":["smooth","linear"]},"focus":focus,"background":background
     }});
     let mut frame = tool("video_frame",
-        "Render one PNG from a 3D video storyboard on the current scene. Pass the storyboard object returned by plan_video and a zero-based frame index.",
+        "Render one PNG from the current scene with an optional realistic keyframe preview. Pass the storyboard from plan_video and a zero-based frame index. Uses local shading only.",
         json!({
             "storyboard":{"type":"object","additionalProperties":false,"required":["fps","size","shots"],
                 "properties":{"fps":fps,"size":size,"shots":{"type":"array","minItems":1,"maxItems":128,"items":shot}}},
-            "frame":{"type":"integer","minimum":0}
+            "frame":{"type":"integer","minimum":0},
+            "realism":{"type":"string","enum":["commercial","cinematic"],
+                "description":"Enable realistic lighting. Defaults to commercial when style, finishes or protect is supplied."},
+            "style":{"type":"string","enum":["luxury"]},
+            "finishes":{"type":"object","description":"Map exact part names to temporary surface finishes.",
+                "additionalProperties":{"type":"string","enum":["optical","leather","rubber","satin"]}},
+            "protect":{"type":"array","items":{"type":"string","minLength":1},
+                "description":"Keep the original shading on these exact part names."}
         }), &["storyboard","frame"]);
     frame["inputSchema"]["examples"] = json!([{"frame":12,"storyboard":{
         "fps":24,"size":[320,180],"shots":[{"frames":48,"from":[0,15,1],"to":[45,5,1.2]}]
@@ -53,10 +61,20 @@ struct Plan {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Style {
+    Luxury,
+}
+
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Frame {
     storyboard: Storyboard,
     frame: usize,
+    realism: Option<String>,
+    style: Option<Style>,
+    finishes: Option<BTreeMap<String, String>>,
+    protect: Option<Vec<String>>,
 }
 
 pub(super) fn run(s: &Session, op: &str, args: Value) -> Result<Value, Fault> {
@@ -81,8 +99,23 @@ pub(super) fn run(s: &Session, op: &str, args: Value) -> Result<Value, Fault> {
             Ok(json!({"storyboard":board,"frames":video.frame_count()}))
         }
         "video_frame" => {
-            let Frame { storyboard, frame } = serde_json::from_value(args)?;
-            let video = Video::from_session(s, &storyboard)?;
+            let Frame {
+                storyboard,
+                frame,
+                realism,
+                style,
+                finishes,
+                protect,
+            } = serde_json::from_value(args)?;
+            let mut video = Video::from_session(s, &storyboard)?;
+            if realism.is_some() || style.is_some() || finishes.is_some() || protect.is_some() {
+                video.enable_realism(
+                    realism.as_deref().unwrap_or("commercial"),
+                    style.is_some(),
+                    &finishes.unwrap_or_default(),
+                    &protect.unwrap_or_default(),
+                )?;
+            }
             let png = video.png(frame)?;
             Ok(
                 json!({"frame":frame,"frames":video.frame_count(),"size":storyboard.size,

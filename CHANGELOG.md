@@ -6,6 +6,7 @@
 
 ### Added
 
+- [Product realism](docs/realism.md) adds studio lighting, material finishes and cinematic focus to stills and films. Match approved keyframes locally or request one Nano Banana 3 edit, protect named parts and review flicker warnings.
 - [Product films](docs/video.md) turn scenes and GLBs into MP4s with orbit loops, push-ins and editable multi-shot storyboards. Target named parts, frame vertical or 4K shots and preview individual frames through the CLI, MCP or JSON Lines.
 - [Parametric CAD](docs/parametric-cad.md) rebuilds sketches and solids when dimensions or formulas change. Check [assembly constraints](docs/assembly.md) and inspect the removal order in an [animated exploded view](docs/disassembly.md).
 - [Export options](docs/exports.md) include faceted STEP, binary STL, OBJ, 3MF and dimensioned drawings. The optional [CAD kernel](docs/cad.md) writes precision STEP and IGES for supported shapes.

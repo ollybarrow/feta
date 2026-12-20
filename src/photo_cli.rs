@@ -24,7 +24,8 @@ pub fn run(args: &[String]) -> Result<Value, Fault> {
         return Err(USAGE.into());
     };
     if matches!(model.as_str(), "--help" | "-h") {
-        return Ok(json!({"usage":USAGE,"gpu":cfg!(feature="gpu")}));
+        return Ok(json!({"usage":USAGE,"gpu":cfg!(feature="gpu"),
+            "realism":crate::realism_cli::HELP,"guide":"docs/realism.md"}));
     }
     let mut args = rest.iter().map(String::as_str);
     let mut seen = HashSet::new();

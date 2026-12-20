@@ -41,6 +41,23 @@ fn batch(
 
 struct Encoder(Child);
 
+// Avoid a billable image edit if the requested encoder is unavailable.
+pub(super) fn preflight() -> Result<(), String> {
+    let output = Command::new("ffmpeg")
+        .env_remove("GEMINI_API_KEY")
+        .args(["-nostdin", "-hide_banner", "-encoders"])
+        .output()
+        .map_err(|_| "FFmpeg required for MP4 output")?;
+    if !output.status.success()
+        || !String::from_utf8_lossy(&output.stdout)
+            .lines()
+            .any(|line| line.split_whitespace().nth(1) == Some("libx264"))
+    {
+        return Err("FFmpeg with libx264 required for MP4 output".into());
+    }
+    Ok(())
+}
+
 impl Drop for Encoder {
     fn drop(&mut self) {
         // Also reap the child if rendering fails halfway through a shot.
@@ -57,6 +74,7 @@ fn start(
     fps: u32,
 ) -> io::Result<Encoder> {
     Command::new("ffmpeg")
+        .env_remove("GEMINI_API_KEY")
         .args(["-nostdin", "-hide_banner", "-loglevel", "error", "-xerror"])
         .args(["-f", "rawvideo", "-pixel_format", "rgba", "-video_size"])
         .arg(format!("{width}x{height}"))
@@ -85,6 +103,7 @@ pub(super) fn mp4(
     fps: u32,
     frames: usize,
     render: impl Fn(usize) -> Result<Pixels, String> + Sync,
+    mut observe: impl FnMut(usize, &[[u8; 4]]),
 ) -> Result<u64, String> {
     let dir = output_directory(path).map_err(|e| e.message)?;
     match path.symlink_metadata() {
@@ -107,7 +126,9 @@ pub(super) fn mp4(
     };
     let n = workers(size);
     'film: for start in (0..frames).step_by(n) {
-        for pixels in batch(start..frames.min(start + n), &checked)? {
+        let batch = batch(start..frames.min(start + n), &checked)?;
+        for (offset, pixels) in batch.into_iter().enumerate() {
+            observe(start + offset, &pixels);
             if let Err(e) = input.write_all(pixels.as_flattened()) {
                 write_error = Some(e);
                 break 'film;

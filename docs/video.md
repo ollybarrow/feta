@@ -2,6 +2,8 @@
 
 Use `feta video` to film an editable scene, a model snapshot or a self-contained GLB on the CPU. The camera moves through a sequence of shots. Feta renders the geometry, lighting, shadows and visibility again at every camera pose. The model stays fixed in its loaded pose. Source animation tracks and audio are outside this workflow.
 
+For softbox reflections, textured finishes, depth of field and keyframe colour matching, follow the [realism guide](realism.md).
+
 ## Make a first cut
 
 Build the default CLI with `cargo build --release --locked`. For MP4 export, put [FFmpeg with libx264](https://ffmpeg.org/ffmpeg-codecs.html#libx264_002c-libx264rgb) on PATH. Planning and PNG previews work without FFmpeg, a display or a GPU. Choose new filenames in an existing directory.

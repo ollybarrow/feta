@@ -8,6 +8,7 @@ mod motion_cli;
 mod native_cli;
 mod photo_cli;
 mod printing_cli;
+mod realism_cli;
 mod reverse_cli;
 mod reverse_input;
 mod studio;
@@ -131,6 +132,9 @@ fn run(args: &[String]) -> Result<(), Fault> {
                 return Err("model failed measurements; see audit on stdout".into());
             }
             return Ok(());
+        }
+        [cmd, options @ ..] if cmd == "render" && realism_cli::requested(options) => {
+            video_cli::still(options)?
         }
         [cmd, options @ ..] if cmd == "render" => photo_cli::run(options)?,
         [cmd, options @ ..] if cmd == "video" => video_cli::run(options)?,

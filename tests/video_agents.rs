@@ -33,6 +33,8 @@ fn filmmakers_can_find_tools_without_knowing_operation_names() {
         ("make a sizzle reel", "plan_video"),
         ("product turntable", "plan_video"),
         ("preview a shot", "video_frame"),
+        ("realistic video frame", "video_frame"),
+        ("realistic keyframe preview", "video_frame"),
     ] {
         let page = run(&mut s, "discover_tools", json!({"query":query})).unwrap();
         assert_eq!(page["ranked"][0], expected, "{query}: {page}");
@@ -80,6 +82,37 @@ fn discover_plan_and_render_without_touching_the_session() {
     check_png(&proof["pngBase64"]);
     assert_eq!(proof["frame"], 6);
     assert_eq!(proof["revision"], 1);
+    assert_eq!(s.inspect(None).unwrap(), before);
+}
+
+#[test]
+fn native_keyframe_finishes_are_optional_local_and_read_only() {
+    let mut s = scene();
+    let before = s.inspect(None).unwrap();
+    let mut render = |mut args: Value| {
+        args["storyboard"] = json!({"fps":24,"size":[160,90],
+            "shots":[{"frames":1,"from":[15,20,1],"to":[15,20,1]}]});
+        args["frame"] = json!(0);
+        run(&mut s, "video_frame", args).map(|mut result| result["pngBase64"].take())
+    };
+    let plain = render(json!({})).unwrap();
+    let finish = render(json!({"finishes":{"Camera":"leather"}})).unwrap();
+    check_png(&finish);
+    assert!(plain != finish);
+    let commercial = json!({"realism":"commercial","finishes":{"Camera":"leather"}});
+    assert!(finish == render(commercial).unwrap());
+    let styled = json!({"realism":"cinematic","style":"luxury","protect":["Camera"]});
+    check_png(&render(styled).unwrap());
+    for invalid in [
+        json!({"style":"unknown"}),
+        json!({"realism":"unknown"}),
+        json!({"finishes":{"Camera":"unknown"}}),
+        json!({"protect":["Absent"]}),
+        json!({"reference":"private.png"}),
+        json!({"enhance":"nano-banana-3"}),
+    ] {
+        assert!(render(invalid.clone()).is_err(), "{invalid}");
+    }
     assert_eq!(s.inspect(None).unwrap(), before);
 }
 
