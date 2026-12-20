@@ -266,6 +266,8 @@ Use `--preset orbit` for a loop or `--plan` for an editable shot list. In MCP or
 
 Try the [realism pass](docs/realism.md) on the [detailed Ember camera](examples/video/ember-studio.json). Preview a close-up, match an approved reference and check the finished film for flicker.
 
+To [film moving parts](docs/animated-films.md), pass `--motion PLAN.json` alongside the storyboard or use `--play` on an animated Feta GLB. The Ember example separates the lens, follows it back into place and turns the exposure dial.
+
 ## Watch the team work
 
 [![The Studio timeline shows the modelers’ contributions, a rejected assembly and its repair.](docs/images/gallery/live.gif)](docs/live.md)

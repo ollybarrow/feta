@@ -1,6 +1,7 @@
 //! All texture coordinates come from the surface in model space. Limit the
 //! amplitude of frequencies too fine for a pixel to resolve in a moving shot.
-use super::{World, V};
+use super::{Frame, World, V};
+use crate::inspect::shade::Point;
 use std::collections::BTreeMap;
 
 #[derive(Clone, Copy)]
@@ -81,7 +82,44 @@ fn cells(x: f32, y: f32) -> (f32, f32, f32) {
     (dir.0, dir.1, runner.sqrt() - best.sqrt())
 }
 
-pub(super) fn surface(p: V, n: V, kind: Finish, pixel: f32) -> (V, f32) {
+// Barycentric coordinates identify the same material point after articulation.
+// Express the normal in the first pose, then carry the grain back to this pose.
+pub(super) fn sample(
+    frame: &Frame<'_>,
+    id: usize,
+    b: [f32; 3],
+    hit: &Point,
+    kind: Finish,
+    pixel: f32,
+) -> (V, V, f32) {
+    let Some(rest) = frame.rest.filter(|_| !matches!(kind, Finish::Plain)) else {
+        let (n, grain) = surface(hit.p, hit.n, kind, pixel);
+        return (hit.p, n, grain);
+    };
+    let [a, c, d] = rest.tris[id].ids.map(|i| rest.verts[i as usize].p);
+    let p = a * b[0] + c * b[1] + d * b[2];
+    if matches!(kind, Finish::Optical { .. }) {
+        return (p, hit.n, 1.);
+    }
+    if p.array() == hit.p.array() {
+        let (n, grain) = surface(p, hit.n, kind, pixel);
+        return (p, n, grain);
+    }
+    let basis = |world: &World| {
+        let tri = &world.tris[id];
+        let [a, b, _] = tri.ids.map(|i| world.verts[i as usize].p);
+        let u = (b - a).unit();
+        [u, tri.face.cross(u), tri.face]
+    };
+    let rotate = |v: V, from: [V; 3], to: [V; 3]| {
+        to[0] * v.dot(from[0]) + to[1] * v.dot(from[1]) + to[2] * v.dot(from[2])
+    };
+    let (source, now) = (basis(rest), basis(frame.world));
+    let (n, grain) = surface(p, rotate(hit.n, now, source), kind, pixel);
+    (p, rotate(n, source, now).unit(), grain)
+}
+
+fn surface(p: V, n: V, kind: Finish, pixel: f32) -> (V, f32) {
     let (u, v, a, b) = if n.1.abs() > 0.8 {
         (p.0, p.2, V(1., 0., 0.), V::FRONT)
     } else if n.0.abs() > 0.8 {

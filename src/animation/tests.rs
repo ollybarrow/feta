@@ -1,4 +1,5 @@
 use super::*;
+mod preflight;
 use crate::{glb, inspect, model::Mesh};
 use serde_json::json;
 use std::f64::consts::FRAC_1_SQRT_2 as K;

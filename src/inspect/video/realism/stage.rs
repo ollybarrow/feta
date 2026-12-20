@@ -3,25 +3,38 @@ use crate::inspect::image::over;
 pub(super) struct Floor {
     center: V,
     half: V,
+    strength: f32,
 }
 impl Floor {
     pub(super) fn fit(world: &World) -> Self {
-        let y = world
-            .verts
-            .iter()
-            .map(|v| v.p.1)
-            .fold(f32::INFINITY, f32::min);
+        Self::footprint(world.verts.iter().map(|v| v.p), world.size, None)
+    }
+
+    pub(super) fn follow(&self, world: &World, initial_size: f32) -> Self {
+        Self::footprint(
+            world.verts.iter().map(|v| v.p),
+            initial_size,
+            Some(self.center.1),
+        )
+    }
+
+    // Track horizontal movement, but leave the floor at the initial contact
+    // height. As a product rises its contact shadow should fade underneath it.
+    fn footprint(points: impl Iterator<Item = V> + Clone, size: f32, ground: Option<f32>) -> Self {
+        let y = points.clone().map(|v| v.1).fold(f32::INFINITY, f32::min);
+        let floor = ground.unwrap_or(y);
         let mut lo = V(f32::INFINITY, f32::INFINITY, f32::INFINITY);
         let mut hi = -lo;
-        for v in &world.verts {
-            if v.p.1 < y + world.size * 0.026 {
-                lo = lo.min(v.p);
-                hi = hi.max(v.p);
+        for p in points {
+            if p.1 < y + size * 0.026 {
+                lo = lo.min(p);
+                hi = hi.max(p);
             }
         }
         Self {
-            center: V((lo.0 + hi.0) * 0.5, y, (lo.2 + hi.2) * 0.5),
-            half: ((hi - lo) * 0.5).max(V(world.size * 0.04, 0., world.size * 0.04)),
+            center: V((lo.0 + hi.0) * 0.5, floor, (lo.2 + hi.2) * 0.5),
+            half: ((hi - lo) * 0.5).max(V(size * 0.04, 0., size * 0.04)),
+            strength: (1. - (y - floor) / (size * 0.12)).clamp(0., 1.),
         }
     }
 
@@ -34,8 +47,21 @@ impl Floor {
         let x = (floor.0.abs() / self.half.0 - 0.84).max(0.);
         let z = (floor.2.abs() / self.half.2 - 0.75).max(0.);
         let dist = x * x * 3.0 + z * z * 0.38;
-        1. - (0.48 / (1. + dist * 18.) + 0.39 / (1. + dist * 1.3)) * (view.1 * 35.).min(1.)
+        1. - (0.48 / (1. + dist * 18.) + 0.39 / (1. + dist * 1.3))
+            * (view.1 * 35.).min(1.)
+            * self.strength
     }
+}
+
+#[cfg(test)]
+#[test]
+fn lifting_a_part_keeps_the_floor_fixed_and_fades_contact() {
+    let level = |y| Floor::footprint([V(3., y, 0.), V(5., y, 0.)].into_iter(), 2., Some(0.));
+    let p = V(4., 0., 0.);
+    let raised = level(0.12);
+    assert_eq!(raised.center.array(), p.array());
+    assert!(raised.shadow(p, V::UP) > level(0.).shadow(p, V::UP));
+    assert_eq!(level(0.3).shadow(p, V::UP), 1.);
 }
 impl Studio {
     pub(in crate::inspect::video) fn backdrop(

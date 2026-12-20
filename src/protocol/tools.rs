@@ -9,6 +9,11 @@ pub fn schema() -> Value {
     serde_json::from_str(include_str!("scene.json")).expect("embedded Feta scene schema")
 }
 
+/// Build directly so descriptor providers never re-enter the lazy tool catalogue.
+pub(crate) fn motion_schema() -> Value {
+    plans::animate(&Value::Null)["inputSchema"]["properties"]["plan"].take()
+}
+
 pub(crate) fn tool(name: &str, description: &str, properties: Value, required: &[&str]) -> Value {
     let mut input = json!({"type":"object","additionalProperties":false,"properties":properties});
     if !required.is_empty() {

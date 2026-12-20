@@ -1,6 +1,7 @@
-//! Render headless camera moves over static 3D geometry. Each frame sees the full
+//! Render headless camera moves over static or animated geometry. Each frame sees the full
 //! mesh, material and shadow data. No window, external renderer or frame cache.
 mod framing;
+mod playback;
 mod presets;
 mod realism;
 mod storyboard;
@@ -14,9 +15,11 @@ use super::{
     access::Document, image::over, raster, Background, Camera, Image, Lights, Shadow, World, V,
 };
 use crate::{glb, operations, session::Session};
+use playback::{Frame, Playback};
 use std::path::Path;
 
 pub struct Video {
+    playback: Option<Playback>,
     studio: Option<realism::Studio>,
     world: World,
     lights: Lights,
@@ -58,6 +61,7 @@ impl Video {
         let lights = Lights::new(V::FRONT, V::UP, V(1., 0., 0.));
         let shadow = Shadow::new(&world, lights.key, V::UP)?;
         Ok(Self {
+            playback: None,
             studio: None,
             world,
             lights,
@@ -73,15 +77,31 @@ impl Video {
     }
 
     fn image_at(&self, index: usize, size: [usize; 2]) -> Result<Image, String> {
-        let &(camera, background) = self
-            .frames
-            .get(index)
-            .ok_or_else(|| format!("expected frame 0..{}", self.frames.len() - 1))?;
+        self.with_frame(index, |frame| frame.render(size))
+    }
+
+    /// Opaque sRGB pixels, row by row, for a streaming video encoder.
+    pub fn pixels(&self, index: usize) -> Result<Vec<[u8; 4]>, String> {
+        Ok(self.image_at(index, self.size)?.pixels)
+    }
+
+    /// Inspect a frame at its exact video dimensions before encoding.
+    pub fn png(&self, index: usize) -> Result<Vec<u8>, String> {
+        let mut bytes = Vec::new();
+        self.image_at(index, self.size)?
+            .encode_png(&mut bytes, false)?;
+        Ok(bytes)
+    }
+}
+
+impl Frame<'_> {
+    fn render(&self, size: [usize; 2]) -> Result<Image, String> {
+        let (camera, background) = (self.camera, self.background);
         let [w, h] = size;
         // Limit the high-resolution depth and hit buffers to one 4K frame.
         let scale = if w * h <= 1920 * 1080 { 2 } else { 1 };
-        if let Some(set) = &self.studio {
-            let mut image = set.draw(self, camera, [w * scale, h * scale], index, true);
+        if let Some(set) = self.studio {
+            let mut image = set.draw(self, [w * scale, h * scale], true);
             if scale == 2 {
                 image = image.resolve_four_samples();
             }
@@ -90,9 +110,9 @@ impl Video {
         }
         let studio = background == Background::Studio;
         let mut image = raster::render(
-            &self.world,
-            &self.lights,
-            &self.shadow,
+            self.world,
+            self.lights,
+            self.shadow,
             camera,
             w * scale,
             h * scale,
@@ -109,19 +129,6 @@ impl Video {
             backdrop(&mut image);
         }
         Ok(image)
-    }
-
-    /// Opaque sRGB pixels, row by row, for a streaming video encoder.
-    pub fn pixels(&self, index: usize) -> Result<Vec<[u8; 4]>, String> {
-        Ok(self.image_at(index, self.size)?.pixels)
-    }
-
-    /// Inspect a frame at its exact video dimensions before encoding.
-    pub fn png(&self, index: usize) -> Result<Vec<u8>, String> {
-        let mut bytes = Vec::new();
-        self.image_at(index, self.size)?
-            .encode_png(&mut bytes, false)?;
-        Ok(bytes)
     }
 }
 

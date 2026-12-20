@@ -61,6 +61,8 @@ Use [named materials and detail strengths](docs/materials.md) for repeatable fin
 
 For [3D product videos](docs/video.md), generate a storyboard with `plan_video` or `feta video MODEL --plan`. Check each cut with `video_frame` or `--frame INDEX -o NEW.png`. Keep the same scene revision, verify named targets and crop, then encode with `feta video MODEL --storyboard PLAN.json -o NEW.mp4`. Only encoding needs FFmpeg with libx264. Deliver the editable storyboard with the movie.
 
+For [animated films](docs/animated-films.md), pass the same inline `motion` plan to `plan_video` and `video_frame`. Keep the motion plan and storyboard separate. Check the widest pose and the cuts, then encode with `--motion PLAN.json` or replay an accepted Feta GLB with `--play`.
+
 For [realistic product shots](docs/realism.md), use `video_frame` with `realism`, `style`, `finishes` and `protect`. Inspect `--keyframes` before encoding. Reuse approved images with `--reference`. The optional CLI flag `--enhance nano-banana-3` uploads a rendered frame to Google and can incur charges.
 
 ## Design a parametric solid

@@ -6,6 +6,15 @@ use std::collections::BTreeSet;
 /// Evaluate a single clip produced by `encode`, clamping to its endpoints.
 /// Return a static GLB for the same native render, bounds and audit tools.
 pub fn pose(bytes: &[u8], seconds: f64) -> Result<Vec<u8>, String> {
+    Ok(sample_pose(bytes, seconds, false)?.0)
+}
+
+/// Read duration from the validated sample times, never accessor hints.
+pub(crate) fn first_pose(bytes: &[u8]) -> Result<(Vec<u8>, f64), String> {
+    sample_pose(bytes, 0., true)
+}
+
+fn sample_pose(bytes: &[u8], seconds: f64, preflight: bool) -> Result<(Vec<u8>, f64), String> {
     if !seconds.is_finite() || seconds < 0. {
         return Err("expected a nonnegative time in seconds".into());
     }
@@ -81,6 +90,21 @@ pub fn pose(bytes: &[u8], seconds: f64) -> Result<Vec<u8>, String> {
         if values.len() / (4 * n) != times.len() {
             return Err("animation key count mismatch".into());
         }
+        // Reject invalid future keys before a film starts encoding or requests
+        // a paid edit. Single-pose inspection still reads only the needed pair.
+        if preflight {
+            for key in values.chunks_exact(4 * n) {
+                if n == 4 {
+                    unit(std::array::from_fn(|i| f64::from(float(&key[4 * i..]))))?;
+                } else if key
+                    .chunks_exact(4)
+                    .map(float)
+                    .any(|v| !v.is_finite() || (path == "scale" && v <= 0.))
+                {
+                    return Err("invalid animation value".into());
+                }
+            }
+        }
         let component = |frame, axis| f64::from(float(&values[4 * (frame * n + axis)..]));
         let result = if n == 4 {
             let q = |frame| unit(std::array::from_fn(|axis| component(frame, axis)));
@@ -108,7 +132,7 @@ pub fn pose(bytes: &[u8], seconds: f64) -> Result<Vec<u8>, String> {
     }
     doc["accessors"].as_array_mut().unwrap().truncate(input);
     doc["bufferViews"].as_array_mut().unwrap().truncate(view);
-    save(doc, &bin[..start])
+    Ok((save(doc, &bin[..start])?, f64::from(times[times.len() - 1])))
 }
 
 struct Streams<'a> {

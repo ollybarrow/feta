@@ -88,7 +88,11 @@ impl Options {
             for frame in [start, end].into_iter().take(shot.frames.min(2)) {
                 let file = format!("frame-{frame:05}.png");
                 fs::write(temp.path().join(&file), video.keyframe_png(frame)?)?;
-                entries.push(json!({"shot":i,"frame":frame,"file":file}));
+                let mut entry = json!({"shot":i,"frame":frame,"file":file});
+                if let Some(t) = video.playback_time(frame) {
+                    entry["motionTimeSeconds"] = json!(t);
+                }
+                entries.push(entry);
             }
             start = end + 1;
         }

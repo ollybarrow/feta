@@ -13,15 +13,19 @@ type Pixels = Vec<[u8; 4]>;
 
 // Each worker also needs its own depth and hit buffers. Keep large renders
 // sequential and bound the number of live frames independently of film length.
-fn workers([w, h]: [usize; 2]) -> usize {
+fn workers([w, h]: [usize; 2], pose_bytes: usize) -> usize {
     let limit = match w * h {
         0..=921_600 => 4,
         921_601..=2_073_600 => 2,
         _ => 1,
     };
+    // A small preview may still animate a large textured assembly. Budget
+    // concurrent copies independently of the output pixel count.
+    let poses = ((256 << 20) / pose_bytes.max(1)).max(1);
     thread::available_parallelism()
         .map_or(1, usize::from)
         .min(limit)
+        .min(poses)
 }
 
 fn batch(
@@ -102,6 +106,7 @@ pub(super) fn mp4(
     size: [usize; 2],
     fps: u32,
     frames: usize,
+    pose_bytes: usize,
     render: impl Fn(usize) -> Result<Pixels, String> + Sync,
     mut observe: impl FnMut(usize, &[[u8; 4]]),
 ) -> Result<u64, String> {
@@ -124,7 +129,7 @@ pub(super) fn mp4(
         }
         Ok(pixels)
     };
-    let n = workers(size);
+    let n = workers(size, pose_bytes);
     'film: for start in (0..frames).step_by(n) {
         let batch = batch(start..frames.min(start + n), &checked)?;
         for (offset, pixels) in batch.into_iter().enumerate() {
@@ -175,6 +180,8 @@ mod tests {
         assert_eq!(batch(8..9, &render).unwrap(), [vec![[8; 4]]]);
         let failed = batch(9..12, &|i| Err(format!("failed at {i}")));
         assert_eq!(failed.unwrap_err(), "failed at 9");
-        assert_eq!(workers([3840, 2160]), 1);
+        assert_eq!(workers([3840, 2160], 0), 1);
+        assert_eq!(workers([160, 90], 512 << 20), 1);
+        assert!(workers([160, 90], 128 << 20) <= 2);
     }
 }

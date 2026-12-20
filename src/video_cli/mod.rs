@@ -1,33 +1,21 @@
 //! Generate an editable camera plan, proof a single shot, or stream a complete film.
 mod encode;
+mod source;
 use crate::realism_cli::{self, Audit, Options};
 
 use feta::{
-    inspect::{
-        photo::UHD_4K,
-        video::{preset as make_plan, Storyboard, Video},
-    },
+    inspect::{photo::UHD_4K, video::preset as make_plan},
     operations::{write_new, Fault},
 };
 use serde_json::{json, Value};
-use std::{collections::HashSet, fs::File, io::Read, path::Path};
+use std::{collections::HashSet, path::Path};
 
-const USAGE: &str = "feta video SCENE.json|MODEL.glb [--preset showcase|orbit|push --seconds N --fps N | --storyboard PLAN.json] [--focus PART] [--background studio|#RRGGBB] [--size WxH | --4k] [--plan [-o NEW.json] | --frame INDEX -o NEW.png | -o NEW.mp4]";
+const USAGE: &str = "feta video SCENE.json|MODEL.glb [--motion JOINTS.json | --play] [--preset showcase|orbit|push --seconds N --fps N | --storyboard PLAN.json] [--focus PART] [--background studio|#RRGGBB] [--size WxH | --4k] [--plan [-o NEW.json] | --frame INDEX -o NEW.png | -o NEW.mp4]";
 
 fn number<T: std::str::FromStr>(value: &str) -> Result<T, Fault> {
     value
         .parse()
         .map_err(|_| format!("expected a number, got {value:?}").into())
-}
-
-fn read(path: &str) -> Result<Storyboard, Fault> {
-    const LIMIT: u64 = 256 * 1024;
-    let mut data = Vec::new();
-    File::open(path)?.take(LIMIT + 1).read_to_end(&mut data)?;
-    if data.len() as u64 > LIMIT {
-        return Err("storyboard exceeds 256 KiB".into());
-    }
-    Ok(serde_json::from_slice(&data)?)
 }
 
 pub fn run(args: &[String]) -> Result<Value, Fault> {
@@ -43,12 +31,15 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
         return Err(USAGE.into());
     };
     if matches!(input.as_str(), "-h" | "--help") {
-        return Ok(json!({"usage":USAGE,"guide":"docs/video.md",
+        return Ok(
+            json!({"usage":USAGE,"guide":"docs/video.md","motionGuide":"docs/animated-films.md",
             "realism":realism_cli::HELP,"realismGuide":"docs/realism.md",
             "defaults":{"preset":"showcase","seconds":6,"fps":24,"size":[1280,720]},
-            "encoding":"MP4 requires FFmpeg with libx264. Plans and PNGs work without it."}));
+            "encoding":"MP4 requires FFmpeg with libx264. Plans and PNGs work without it."}),
+        );
     }
     let mut look = Options::default();
+    let mut motion = None;
     let mut seen = HashSet::new();
     let mut args = rest.iter().map(String::as_str);
     let (mut preset, mut seconds, mut fps) = ("showcase", 6., 24);
@@ -69,7 +60,8 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
             "--storyboard" => path = Some(value()?),
             "--focus" => focus = Some(value()?),
             "--background" => background = Some(value()?),
-            "--plan" => (),
+            "--plan" | "--play" => (),
+            "--motion" => motion = Some(value()?),
             "--frame" => frame = Some(number::<usize>(value()?)?),
             "--4k" => size = Some(UHD_4K),
             "--size" => {
@@ -89,6 +81,8 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
     }
     let mut board = if still {
         if plan
+            || seen.contains("--play")
+            || motion.is_some()
             || frame.is_some()
             || path.is_some()
             || look.keys.is_some()
@@ -110,7 +104,7 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
         {
             return Err("edit shot lengths and fps in the storyboard".into());
         }
-        read(file)?
+        source::read(file)?
     } else {
         make_plan(preset, seconds, fps)?
     };
@@ -125,7 +119,7 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
             shot.background = color.to_owned();
         }
     }
-    let mut video = Video::open(Path::new(input), &board)?;
+    let mut video = source::open(input, &board, motion, seen.contains("--play"))?;
     look.configure(&mut video)?;
     if let Some(dir) = &look.keys {
         if plan || frame.is_some() || output.is_some() {
@@ -171,6 +165,7 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
             board.size,
             board.fps,
             frames,
+            video.pose_bytes(),
             |i| video.pixels(i),
             |index, pixels| {
                 if let Some(a) = &mut audit {
@@ -186,6 +181,9 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
     };
     if look.enabled() {
         result["realism"] = metadata;
+    }
+    if let Some(t) = video.playback_time(frame.unwrap_or(frames - 1)) {
+        result["motion"] = json!({"source":motion.unwrap_or(input),"timeSeconds":t});
     }
     Ok(result)
 }

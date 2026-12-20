@@ -1,7 +1,7 @@
 //! Softboxes and grazing edge lights evaluated in reflection space.
 use super::{
-    finish::{surface, Finish},
-    Camera, Studio, World, V,
+    finish::{sample, Finish},
+    Frame, Studio, V,
 };
 use crate::inspect::{sampling::srgb, shade::point};
 
@@ -51,22 +51,23 @@ fn optical(p: V, dir: V, view: V, vis: f32) -> V {
 impl Studio {
     pub(super) fn shade(
         &self,
-        world: &World,
-        camera: Camera,
+        frame: &Frame<'_>,
         id: usize,
         weights: [f32; 3],
         ao: f32,
         pixel: f32,
     ) -> [u8; 4] {
+        let (world, camera) = (frame.world, frame.camera);
         let tri = &world.tris[id];
         let hit = point(world, tri, weights, camera.toward);
         let kind = self.finishes[id];
-        let (n, grain) = surface(hit.p, hit.n, kind, pixel);
+        let (p, n, grain) = sample(frame, id, weights, &hit, kind, pixel);
         let v = camera.toward;
         let ndv = n.dot(v).clamp(0., 1.);
         let reflected = n * (2. * ndv) - v;
         let key = self.key.soft(hit.p, tri.face);
-        let position = (hit.p - world.center) * (1. / world.size);
+        let stage = frame.rest.unwrap_or(world);
+        let position = (hit.p - stage.center) * (1. / stage.size);
         let falloff = (0.94 - position.0 * 0.71 + position.1 * 0.26).clamp(0.51, 1.45);
         let light = self.direction;
         let fill = V(0.91, 0.27, 0.65).unit();
@@ -102,7 +103,7 @@ impl Studio {
         let mut color = (base * ((1. - hit.metal) * diffuse * falloff) + spec * gloss) * occlusion
             + hit.emission;
         if let Finish::Optical { center, radius } = kind {
-            color = optical((hit.p - center) * (1. / radius), reflected, v, key);
+            color = optical((p - center) * (1. / radius), reflected, v, key);
         }
         if self.luxury {
             color = color * V(1.12, 0.99, 0.9) + boxes * 0.009;

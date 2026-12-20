@@ -2,6 +2,8 @@
 
 Feta builds one named glTF or FBX clip from a native scene or a semantic snapshot. Give the agent the original source, an animation brief and the Feta executable. Keep the plan beside the source. All motion, geometry, export and pose sampling run locally in Rust.
 
+Use [animated product films](animated-films.md) to preview a motion plan at a camera cut or turn an accepted GLB into an MP4.
+
 ## Try a repair
 
 From the repository root after a release build, run the following commands with new output paths.

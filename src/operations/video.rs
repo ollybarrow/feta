@@ -7,6 +7,7 @@ use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
 pub(super) fn descriptors() -> Vec<Value> {
+    let motion = crate::protocol::motion_schema();
     let size = json!({"type":"array","minItems":2,"maxItems":2,
         "items":{"type":"integer","minimum":64,"maximum":4096,"multipleOf":2},
         "description":"Even width and height in pixels, up to 4096 × 2160 total pixels."});
@@ -14,11 +15,11 @@ pub(super) fn descriptors() -> Vec<Value> {
     let focus = json!({"type":"string","minLength":1,"description":"Exact part name. Omit to frame the entire scene."});
     let background = json!({"type":"string","description":"studio or an opaque #RRGGBB colour."});
     let mut plan = tool("plan_video",
-        "Plan a 3D product video of the active scene. Return an editable camera storyboard for video_frame previews and feta video --storyboard MP4 export.",
+        "Plan a 3D product video with optional inline joint motion. Returns an editable camera storyboard for feta video --storyboard MP4 export. Keep motion separate and pass it again to video_frame.",
         json!({
             "preset":{"type":"string","enum":["showcase","orbit","push"],"default":"showcase"},
             "seconds":{"type":"number","exclusiveMinimum":0,"maximum":600,"default":6},
-            "fps":fps,"size":size,"focus":focus,"background":background
+            "fps":fps,"size":size,"focus":focus,"background":background,"motion":motion
         }), &[]);
     plan["inputSchema"]["examples"] = json!([{"preset":"orbit","size":[640,360],"seconds":4}]);
     let key = json!({"type":"array","minItems":3,"maxItems":3,"items":{"type":"number"},
@@ -30,11 +31,12 @@ pub(super) fn descriptors() -> Vec<Value> {
         "easing":{"type":"string","enum":["smooth","linear"]},"focus":focus,"background":background
     }});
     let mut frame = tool("video_frame",
-        "Render one PNG from the current scene with an optional realistic keyframe preview. Pass the storyboard from plan_video and a zero-based frame index. Uses local shading only.",
+        "Render a PNG with optional joint motion and realistic keyframe preview. Pass the storyboard from plan_video, the same inline motion plan and a zero-based frame index. Uses local shading only.",
         json!({
             "storyboard":{"type":"object","additionalProperties":false,"required":["fps","size","shots"],
                 "properties":{"fps":fps,"size":size,"shots":{"type":"array","minItems":1,"maxItems":128,"items":shot}}},
             "frame":{"type":"integer","minimum":0},
+            "motion":motion,
             "realism":{"type":"string","enum":["commercial","cinematic"],
                 "description":"Enable realistic lighting. Defaults to commercial when style, finishes or protect is supplied."},
             "style":{"type":"string","enum":["luxury"]},
@@ -52,6 +54,7 @@ pub(super) fn descriptors() -> Vec<Value> {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Plan {
+    motion: Option<Value>,
     preset: Option<String>,
     seconds: Option<f64>,
     fps: Option<u32>,
@@ -70,11 +73,19 @@ enum Style {
 #[serde(deny_unknown_fields)]
 struct Frame {
     storyboard: Storyboard,
+    motion: Option<Value>,
     frame: usize,
     realism: Option<String>,
     style: Option<Style>,
     finishes: Option<BTreeMap<String, String>>,
     protect: Option<Vec<String>>,
+}
+
+fn prepare(s: &Session, board: &Storyboard, motion: Option<&Value>) -> Result<Video, String> {
+    match motion {
+        Some(plan) => Video::from_motion(s, board, plan),
+        None => Video::from_session(s, board),
+    }
 }
 
 pub(super) fn run(s: &Session, op: &str, args: Value) -> Result<Value, Fault> {
@@ -95,19 +106,20 @@ pub(super) fn run(s: &Session, op: &str, args: Value) -> Result<Value, Fault> {
                     shot.background.clone_from(color);
                 }
             }
-            let video = Video::from_session(s, &board)?;
+            let video = prepare(s, &board, options.motion.as_ref())?;
             Ok(json!({"storyboard":board,"frames":video.frame_count()}))
         }
         "video_frame" => {
             let Frame {
                 storyboard,
+                motion,
                 frame,
                 realism,
                 style,
                 finishes,
                 protect,
             } = serde_json::from_value(args)?;
-            let mut video = Video::from_session(s, &storyboard)?;
+            let mut video = prepare(s, &storyboard, motion.as_ref())?;
             if realism.is_some() || style.is_some() || finishes.is_some() || protect.is_some() {
                 video.enable_realism(
                     realism.as_deref().unwrap_or("commercial"),
@@ -117,10 +129,12 @@ pub(super) fn run(s: &Session, op: &str, args: Value) -> Result<Value, Fault> {
                 )?;
             }
             let png = video.png(frame)?;
-            Ok(
-                json!({"frame":frame,"frames":video.frame_count(),"size":storyboard.size,
-                "fps":storyboard.fps,"pngBase64":STANDARD.encode(png)}),
-            )
+            let mut result = json!({"frame":frame,"frames":video.frame_count(),"size":storyboard.size,
+                "fps":storyboard.fps,"pngBase64":STANDARD.encode(png)});
+            if let Some(seconds) = video.playback_time(frame) {
+                result["motionTimeSeconds"] = json!(seconds);
+            }
+            Ok(result)
         }
         _ => Err("unknown video operation".into()),
     }

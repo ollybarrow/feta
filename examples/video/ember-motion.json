@@ -1,0 +1,87 @@
+{
+  "name": "Ember 35 in motion",
+  "duration": 3.6,
+  "fps": 15,
+  "joints": [
+    {
+      "id": "housing",
+      "kind": "slider",
+      "parts": ["Optical housing", "Alignment band", "Thread lock"],
+      "axis": [0, 0, 1],
+      "limits": [0, 0.0165],
+      "ease": "smooth",
+      "keys": [[0.32, 0], [0.95, 0.0165], [1.1, 0.0165], [1.57, 0]]
+    },
+    {
+      "id": "barrel",
+      "parent": "housing",
+      "kind": "slider",
+      "axis": [0, 0, 1],
+      "limits": [0, 0.024],
+      "ease": "smooth",
+      "keys": [[0.2, 0], [0.85, 0.024], [1.17, 0.024], [1.71, 0]]
+    },
+    {
+      "id": "focus",
+      "parent": "barrel",
+      "kind": "hinge",
+      "parts": ["Focusing collar", "Focusing ribs", "Barrel edge"],
+      "pivot": [0.007, -0.0055, 0.037],
+      "axis": [0, 0, 1],
+      "limits": [-120, 0],
+      "ease": "smooth",
+      "keys": [[0.07, 0], [0.95, -120], [1.1, -120], [1.84, 0]]
+    },
+    {
+      "id": "optics",
+      "parent": "focus",
+      "kind": "slider",
+      "parts": [
+        "Filter thread", "Lens bezel", "Bezel *", "Zero marker",
+        "Brass trim", "Lens glass", "Internal baffle", "Light trap *"
+      ],
+      "axis": [0, 0, 1],
+      "limits": [0, 0.0205],
+      "ease": "smooth",
+      "keys": [[0.07, 0], [0.74, 0.0205], [1.26, 0.0205], [1.84, 0]]
+    },
+    {
+      "id": "exposure",
+      "kind": "hinge",
+      "parts": ["Exposure *", "Selector trim", "Dial engraving *"],
+      "except": ["Exposure seat"],
+      "pivot": [0.041, 0.043725, 0],
+      "axis": [0, 1, 0],
+      "limits": [0, 90],
+      "ease": "smooth",
+      "keys": [[1.94, 0], [2.29, 60], [2.36, 60], [2.57, 90]]
+    },
+    {
+      "id": "release",
+      "kind": "slider",
+      "parts": ["Shutter release", "Shutter lip"],
+      "axis": [0, -1, 0],
+      "limits": [0, 0.00115],
+      "ease": "smooth",
+      "keys": [[2.8, 0], [3, 0.00115], [3.07, 0.00115], [3.27, 0]]
+    }
+  ],
+  "checks": [
+    {"kind": "travel", "joint": "focus", "min": 120},
+    {"kind": "travel", "joint": "exposure", "min": 90},
+    {"kind": "travel", "joint": "release", "min": 0.00115},
+    {
+      "kind": "displacement", "part": "Lens glass",
+      "point": [0.007, -0.0055, 0.04625], "axis": [0, 0, 1],
+      "min": 0.061, "max": 0.061
+    },
+    {
+      "kind": "attachment", "a": "Zero marker", "b": "Bezel indices",
+      "anchor": [0.007, 0.0155, 0.047], "max": 0.00001
+    },
+    {
+      "kind": "clearance", "a": ["Focusing collar"], "b": ["Thread lock"],
+      "min": 0.00045
+    }
+  ]
+}
