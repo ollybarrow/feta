@@ -161,7 +161,7 @@ pub(super) fn slice(destination: &Path, s: &Settings, layers: u64) -> Result<Val
     invoke(dir, s, file)?;
     let data = bounded(&dir.join(file))?;
     let (mut report, preview, html) = if fdm {
-        let report = gcode::analyze(&data, s.bed_mm, s.filament_mm, s.density, s.price_kg)?;
+        let report = gcode::analyze(&data, s)?;
         if report["extrusion_moves"] == 0 {
             return Err("slicer produced no material extrusion".into());
         }
@@ -172,7 +172,7 @@ pub(super) fn slice(destination: &Path, s: &Settings, layers: u64) -> Result<Val
                 report: Some(report),
             });
         }
-        (report, "toolpaths.html", gcode::preview(&data, s.bed_mm)?)
+        (report, "toolpaths.html", gcode::preview(&data, s)?)
     } else {
         let (meta, html) = resin::inspect(&data, s, true)?;
         (

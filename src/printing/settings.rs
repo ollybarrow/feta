@@ -153,12 +153,7 @@ impl Settings {
         if self.brim_mm > 0. && self.raft_layers > 0 {
             return Err("use either a brim or a raft".into());
         }
-        if !matches!(
-            self.firmware.as_str(),
-            "marlin" | "marlin2" | "reprapfirmware" | "klipper"
-        ) {
-            return Err("unknown FDM firmware".into());
-        }
+        super::firmware::Firmware::parse(&self.firmware)?;
         if !matches!(
             self.pattern.as_str(),
             "grid"

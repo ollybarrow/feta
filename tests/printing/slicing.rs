@@ -24,6 +24,58 @@ fn gcode_inspection_reports_outside_extrusion_and_writes_a_standalone_viewer() {
 }
 
 #[test]
+fn inspect_honors_firmware_extrusion_modes_in_the_report_and_viewer() {
+    let tmp = model();
+    let d = tmp.path();
+    fs::write(
+        d.join("job.gcode"),
+        "G1 X10 E1 F600\nM83\nG90\nG1 X221 E1\n",
+    )
+    .unwrap();
+    for firmware in ["klipper", "reprapfirmware", "marlin", "marlin2"] {
+        let view = format!("{firmware}.html");
+        let args = ["inspect", "job.gcode", "--firmware", firmware, "-o", &view];
+        let report = run(d, &args, true);
+        let html = fs::read_to_string(d.join(view)).unwrap();
+        let deposits = matches!(firmware, "klipper" | "reprapfirmware");
+        assert_eq!(report["in_bed"], !deposits, "{firmware}");
+        assert_eq!(report["out_of_bed_moves"], u8::from(deposits));
+        near(&report["filament_mm"], if deposits { 2. } else { 1. });
+        let role = if deposits { 7 } else { 0 };
+        assert!(html.contains(&format!("[10.0,0.0,221.0,0.0,{role}]")));
+    }
+}
+
+#[test]
+fn relative_axes_and_absolute_extrusion_follow_the_selected_firmware() {
+    let tmp = model();
+    let d = tmp.path();
+    for (firmware, m82_first, g91_first) in [
+        ("marlin2", 2., 1.),
+        ("klipper", 2., 2.),
+        ("reprapfirmware", 1., 1.),
+    ] {
+        let profile = json!({"firmware": firmware});
+        fs::write(d.join("profile.json"), profile.to_string()).unwrap();
+        for (modes, expected) in [("M82\nG91", m82_first), ("G91\nM82", g91_first)] {
+            let data = format!("G1 X10 E1 F600\n{modes}\nG1 X20 E1\nG90\nG1 X40 E1\n");
+            fs::write(d.join("job.gcode"), data).unwrap();
+            let report = run(
+                d,
+                &["inspect", "job.gcode", "--profile", "profile.json"],
+                true,
+            );
+            assert_eq!(report["complete"], true, "{firmware} {modes}");
+            near(&report["filament_mm"], expected);
+            near(
+                &report["printed_bounds_mm"]["max"][0],
+                if expected == 2. { 30. } else { 10. },
+            );
+        }
+    }
+}
+
+#[test]
 #[ignore = "needs PrusaSlicer with FFF and SLA support"]
 fn slice_real_jobs_and_reinspect_paths_and_masks() {
     let tmp = model();

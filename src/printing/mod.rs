@@ -1,6 +1,7 @@
 //! Offline print preparation. Geometry checks, packing, estimates, interchange
 //! formats and the layer viewer require no external application.
 mod estimate;
+mod firmware;
 mod gcode;
 mod inspection;
 mod layers;

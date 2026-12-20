@@ -1,10 +1,8 @@
 use super::*;
 use serde_json::{json, Value};
 
-const BED: Point = [220., 220., 250.];
-
 fn check(gcode: &str) -> Value {
-    analyze(gcode.as_bytes(), BED, 1.75, 1.24, 20.).unwrap()
+    analyze(gcode.as_bytes(), &Settings::default()).unwrap()
 }
 
 #[test]
@@ -119,18 +117,22 @@ fn rejects_bad_words_binary_input_and_bad_settings() {
         "G1 X1.2.3",
     ] {
         assert!(
-            analyze(data.as_bytes(), BED, 1.75, 1.24, 20.).is_err(),
+            analyze(data.as_bytes(), &Settings::default()).is_err(),
             "{data}"
         );
     }
-    assert!(analyze(b"G1 X1", BED, 0., 1., 1.).is_err());
-    assert!(preview(b"G0 X1", BED).is_err());
+    let invalid = Settings {
+        filament_mm: 0.,
+        ..Settings::default()
+    };
+    assert!(analyze(b"G1 X1", &invalid).is_err());
+    assert!(preview(b"G0 X1", &Settings::default()).is_err());
 }
 
 #[test]
 fn viewer_only_embeds_actual_numerical_segments() {
     let data=b"; </script><script>evil()</script>\nG0 X10 F600\n;TYPE:WALL-OUTER\nG1 X20 E1\n;TYPE:Support\nG1 Y10 E2";
-    let html = preview(data, BED).unwrap();
+    let html = preview(data, &Settings::default()).unwrap();
     assert!(!html.contains("evil()"));
     assert!(!html.contains("__FETA_DATA__"));
     assert!(html.contains("[10.0,0.0,20.0,0.0,1]"));
@@ -141,7 +143,7 @@ fn viewer_only_embeds_actual_numerical_segments() {
 fn sampled_paths_keep_travel_extrusion_and_bed_violations() {
     let job = parse(
         b"(start) G0 X1 F600\nG1 X2 E1\nG0 X3\nG1 X4 E2\nG1 X221 E3",
-        BED,
+        &Settings::default(),
         2,
     )
     .unwrap();
@@ -157,7 +159,7 @@ fn sampled_paths_keep_travel_extrusion_and_bed_violations() {
 fn actual_layer_markers_group_travel_and_ignore_the_startup_purge() {
     let job = parse(
         b"G1 X1 E1 F600\n;LAYER:0\nG0 Z0.2\nG1 X2 E2\n;LAYER:1\nG0 Z0.4\nG1 X3 E3\n;LAYER:2\nG0 X0",
-        BED,
+        &Settings::default(),
         1,
     )
     .unwrap();

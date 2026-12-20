@@ -1,5 +1,5 @@
 //! Track travel, material deposition and sampled layer paths in bed coordinates.
-use super::{words::Words, Job, Layer, Path, Point, XYZ};
+use super::{words::Words, Firmware, Job, Layer, Path, Point, XYZ};
 
 const MAX_LAYERS: usize = 65_536;
 
@@ -72,7 +72,10 @@ impl Job {
         }
         let tool = &mut self.tools[self.tool];
         let delta = if let Some(v) = w.get(b'E') {
-            let e = v * self.unit + if self.relative_e { tool.e } else { 0. };
+            // G91 forces relative E on Klipper without changing the saved M82/M83 mode.
+            let relative_e =
+                self.relative_e || (self.firmware == Firmware::Klipper && self.relative);
+            let e = v * self.unit + if relative_e { tool.e } else { 0. };
             let delta = e - tool.e;
             tool.e = e;
             delta

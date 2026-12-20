@@ -22,6 +22,7 @@
 
 ### Fixed
 
+- [G-code inspection](docs/printing.md#inspect-an-existing-job) and sliced job previews now follow the selected firmware’s extrusion mode. This fixes incorrect filament estimates and missed out-of-bed warnings after positioning changes on Klipper and RepRapFirmware.
 - Parallel modeling jobs no longer hang when another worker keeps an output pipe open.
 - Studio checks each assembly for invalid textures before combining parts, so it can retry only the affected job.
 

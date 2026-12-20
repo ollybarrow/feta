@@ -7,6 +7,7 @@ mod template;
 mod tests;
 mod words;
 
+use super::{firmware::Firmware, Settings};
 pub(super) use report::{analyze, preview};
 use serde::Serialize;
 
@@ -39,6 +40,7 @@ struct Path {
 
 struct Job {
     bed: Point,
+    firmware: Firmware,
     pos: Point,
     offset: Point,
     relative: bool,
@@ -71,9 +73,10 @@ struct Job {
 }
 
 impl Job {
-    fn new(bed: Point, stride: usize) -> Self {
+    fn new(bed: Point, firmware: Firmware, stride: usize) -> Self {
         Self {
             bed,
+            firmware,
             pos: [0.; 3],
             offset: [0.; 3],
             relative: false,
@@ -121,15 +124,16 @@ impl Job {
     }
 }
 
-fn parse(data: &[u8], bed: Point, stride: usize) -> Result<Job, String> {
+fn parse(data: &[u8], settings: &Settings, stride: usize) -> Result<Job, String> {
     if data.len() > MAX_BYTES || data.contains(&0) {
         return Err("expected plain-text G-code up to 128 MiB".into());
     }
+    let bed = settings.bed_mm;
     if !bed.iter().all(|&d| d.is_finite() && d > 0.) {
         return Err("bed dimensions must be positive and finite".into());
     }
     let text = std::str::from_utf8(data).map_err(|_| "expected UTF-8 G-code")?;
-    let mut job = Job::new(bed, stride);
+    let mut job = Job::new(bed, Firmware::parse(&settings.firmware)?, stride);
     for (n, row) in text.trim_start_matches('\u{feff}').lines().enumerate() {
         if row.len() > 16384 {
             return Err(format!("G-code line {} exceeds 16 KiB", n + 1));

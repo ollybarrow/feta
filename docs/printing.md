@@ -79,6 +79,16 @@ feta print inspect out/resin/plate.sl1 --profile out/resin/profile.json
 
 Omit `-o` for JSON only. The G-code inspector reads plain UTF-8 `.gcode`, `.gco` or `.g` files. Use the correct bed, filament diameter, density and price for the job. Check `complete`, `warnings`, `in_bed` and `out_of_bed_moves`. Bounds cover modelled linear extrusions. They exclude machine travel limits, nozzle clearance and bead width. Arcs, macros, tool offsets and volumetric extrusion can make the result incomplete. The viewer samples large jobs above 160,000 segments. The analysis still reads every line.
 
+Match `--firmware` to the printer or load its profile. The default is `marlin2`. The inspector and viewer use the same rules for absolute (`G90`) and relative (`G91`) positioning and for absolute (`M82`) and relative (`M83`) extrusion.
+
+| Firmware | How Feta interprets the extruder coordinate `E` |
+| --- | --- |
+| [Marlin](https://github.com/MarlinFirmware/Marlin/blob/2.1.3/Marlin/src/gcode/gcode.h#L411-L437) (`marlin`, `marlin2`) | `G90` and `G91` set the mode for all axes, including E. A later `M82` or `M83` overrides E until the next positioning command. |
+| [Klipper](https://github.com/Klipper3d/klipper/blob/v0.14.0/klippy/extras/gcode_move.py#L141-L180) (`klipper`) | `G91` always makes E relative. `G90` restores the mode selected by `M82` or `M83`. |
+| [RepRapFirmware](https://github.com/Duet3D/RepRapFirmware/blob/3.7.1/src/GCodes/GCodes2.cpp#L597-L605) (`reprapfirmware`) | `G90` and `G91` affect XYZ only. [`M82` and `M83`](https://github.com/Duet3D/RepRapFirmware/blob/3.7.1/src/GCodes/GCodes2.cpp#L1664-L1672) control E independently. |
+
+PrusaSlicer can use `G10 P0 S210` and `M116` to set and wait for a tool temperature on RepRapFirmware. Feta does not interpret these temperature commands. For such jobs, expect `complete: false` even when no extrusion leaves the bed. Check temperatures and toolpaths in the slicer.
+
 The resin inspector reads SL1-style `.sl1` and `.sl1s` archives with `config.ini` and sequential, equally sized 8-bit grayscale PNGs. It checks mask headers and reports available slicer metadata. Review individual masks for disconnected regions and trapped volumes.
 
 ## Interpret the checks and estimates

@@ -1,7 +1,7 @@
 //! Interpret printer modes and slicer metadata. Linear moves are handled in motion.
 use super::{
     words::{self, Words},
-    Job, XYZ,
+    Firmware, Job, XYZ,
 };
 
 // Common fans, displays, driver configuration, calibration and metadata.
@@ -57,9 +57,14 @@ impl Job {
             }
             "G90" | "G91" => {
                 self.relative = code == "G91";
-                self.relative_e = self.relative;
-                if self.relative {
-                    self.warn("Relative positioning uses Marlin G90/G91 semantics, including E.");
+                // Only Marlin clears the last M82/M83 override on both commands.
+                if self.firmware == Firmware::Marlin {
+                    self.relative_e = self.relative;
+                    if self.relative {
+                        self.warn(
+                            "Relative positioning uses Marlin G90/G91 semantics, including E.",
+                        );
+                    }
                 }
             }
             "M82" => self.relative_e = false,
