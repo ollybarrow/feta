@@ -1,0 +1,29 @@
+<body>
+<header>
+  <div class="row">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 8 17 1 30 7 15 14Zm0 3 12 6v14L2 25Zm15 6 13-7v6l-13 7Zm0 9 8-4v5l-8 4Z"/></svg>
+    <strong>Feta</strong><h1>Render passes</h1>
+  </div>
+  <a id="save" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Save PNG</a>
+</header>
+<main>
+  <section aria-label="Frame preview">
+    <div class="row"><h2 id="layer" aria-live="polite"></h2><span id="spec"></span></div>
+    <div id="stage">
+      <img id="hero" alt="Selected render pass">
+      <nav aria-label="Playback">
+        <button id="prev" aria-label="Previous frame"><svg viewBox="0 0 24 24"><path d="M5 4h2v16H5zm14 0L8 12l11 8Z"/></svg></button>
+        <button id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path id="icon"/></svg></button>
+        <button id="next" aria-label="Next frame"><svg viewBox="0 0 24 24"><path d="M17 4h2v16h-2zM5 4l11 8-11 8Z"/></svg></button>
+        <input id="slider" type="range" min="0" value="0" aria-label="Frame">
+        <span id="time"></span><span id="frame"></span>
+      </nav>
+    </div>
+  </section>
+  <aside>
+    <div class="row"><h2>Layers</h2></div>
+    <div id="choices" role="group" aria-label="Render passes"></div>
+  </aside>
+</main>
+<section id="legend" hidden><h2 id="count"></h2><ul id="parts"></ul></section>
+<script id="pass-data" type="application/json">__FETA_PASSES__</script>

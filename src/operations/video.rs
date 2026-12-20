@@ -31,11 +31,18 @@ pub(super) fn descriptors() -> Vec<Value> {
         "easing":{"type":"string","enum":["smooth","linear"]},"focus":focus,"background":background
     }});
     let mut frame = tool("video_frame",
-        "Render a PNG with optional joint motion and realistic keyframe preview. Pass the storyboard from plan_video, the same inline motion plan and a zero-based frame index. Uses local shading only.",
+        "Render a local beauty, depth, normal, part ID or mask PNG with optional joint motion and realistic keyframe preview. Pass the storyboard from plan_video, the same inline motion plan and a zero-based frame index. Request a pass to receive passInfo with camera and part metadata.",
         json!({
             "storyboard":{"type":"object","additionalProperties":false,"required":["fps","size","shots"],
                 "properties":{"fps":fps,"size":size,"shots":{"type":"array","minItems":1,"maxItems":128,"items":shot}}},
             "frame":{"type":"integer","minimum":0},
+            "pass":{"type":"string","enum":["beauty","depth","normal","parts","mask"],
+                "description":"Select a compositing pass. Omit for the usual colour proof."},
+            "mask":{"type":"array","minItems":1,"uniqueItems":true,
+                "items":{"type":"string","minLength":1},
+                "description":"Mask pass only. Exact part names. Omit to include all foreground parts."},
+            "depthRange":{"type":"number","exclusiveMinimum":0,
+                "description":"Depth pass only. Positive half-range in metres around the focus plane. Higher values in the 16-bit PNG are nearer. Zero marks the background."},
             "motion":motion,
             "realism":{"type":"string","enum":["commercial","cinematic"],
                 "description":"Enable realistic lighting. Defaults to commercial when style, finishes or protect is supplied."},
@@ -45,6 +52,10 @@ pub(super) fn descriptors() -> Vec<Value> {
             "protect":{"type":"array","items":{"type":"string","minLength":1},
                 "description":"Keep the original shading on these exact part names."}
         }), &["storyboard","frame"]);
+    frame["inputSchema"]["allOf"] = json!([
+        {"if":{"required":["mask"]},"then":{"required":["pass"],"properties":{"pass":{"const":"mask"}}}},
+        {"if":{"required":["depthRange"]},"then":{"required":["pass"],"properties":{"pass":{"const":"depth"}}}}
+    ]);
     frame["inputSchema"]["examples"] = json!([{"frame":12,"storyboard":{
         "fps":24,"size":[320,180],"shots":[{"frames":48,"from":[0,15,1],"to":[45,5,1.2]}]
     }}]);
@@ -75,6 +86,10 @@ struct Frame {
     storyboard: Storyboard,
     motion: Option<Value>,
     frame: usize,
+    pass: Option<String>,
+    mask: Option<Vec<String>>,
+    #[serde(rename = "depthRange")]
+    depth_range: Option<f32>,
     realism: Option<String>,
     style: Option<Style>,
     finishes: Option<BTreeMap<String, String>>,
@@ -114,11 +129,27 @@ pub(super) fn run(s: &Session, op: &str, args: Value) -> Result<Value, Fault> {
                 storyboard,
                 motion,
                 frame,
+                pass,
+                mask,
+                depth_range,
                 realism,
                 style,
                 finishes,
                 protect,
             } = serde_json::from_value(args)?;
+            if mask
+                .as_ref()
+                .is_some_and(|names| pass.as_deref() != Some("mask") || names.is_empty())
+            {
+                return Err("mask requires the mask pass and at least one part name".into());
+            }
+            if depth_range.is_some_and(|range| {
+                pass.as_deref() != Some("depth") || !range.is_finite() || range <= 0.
+            }) {
+                return Err(
+                    "depthRange requires the depth pass and a positive distance in metres".into(),
+                );
+            }
             let mut video = prepare(s, &storyboard, motion.as_ref())?;
             if realism.is_some() || style.is_some() || finishes.is_some() || protect.is_some() {
                 video.enable_realism(
@@ -128,9 +159,22 @@ pub(super) fn run(s: &Session, op: &str, args: Value) -> Result<Value, Fault> {
                     &protect.unwrap_or_default(),
                 )?;
             }
-            let png = video.png(frame)?;
-            let mut result = json!({"frame":frame,"frames":video.frame_count(),"size":storyboard.size,
-                "fps":storyboard.fps,"pngBase64":STANDARD.encode(png)});
+            let mut result = json!({"frame":frame,"frames":video.frame_count(),
+                "size":storyboard.size,"fps":storyboard.fps});
+            let png = if let Some(kind) = pass {
+                let (image, info) = video.pass(
+                    frame,
+                    &kind,
+                    mask.as_deref().unwrap_or_default(),
+                    depth_range,
+                )?;
+                result["pass"] = Value::String(kind);
+                result["passInfo"] = info;
+                image
+            } else {
+                video.png(frame)?
+            };
+            result["pngBase64"] = Value::String(STANDARD.encode(png));
             if let Some(seconds) = video.playback_time(frame) {
                 result["motionTimeSeconds"] = json!(seconds);
             }

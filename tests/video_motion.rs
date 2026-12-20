@@ -181,3 +181,18 @@ fn motion_can_drive_a_static_standard_glb() {
     frame(dir, "plain.glb --motion move.json", 3, 80);
     frame(dir, "plain.glb", 4, 141);
 }
+
+#[test]
+fn replayed_glb_matches_native_render_passes() {
+    let tmp = fixture();
+    let dir = tmp.path();
+    run(dir, "animate scene.json move.json -o clip", true);
+    for (name, source) in [("replay", "clip/model.glb --play"), ("native", NATIVE)] {
+        let args = format!("video {source} {BOARD} --frame 3 --passes {name} --mask slide");
+        run(dir, &args, true);
+    }
+    for layer in ["beauty", "depth", "normal", "parts", "mask"] {
+        let read = |name| fs::read(dir.join(format!("{name}/000003/{layer}.png"))).unwrap();
+        assert!(read("replay") == read("native"), "{layer}");
+    }
+}

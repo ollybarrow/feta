@@ -61,3 +61,15 @@ pub(super) fn open(
         }
     }
 }
+
+pub(super) fn save(board: &Storyboard, output: Option<&str>) -> Result<serde_json::Value, Fault> {
+    // Keep the same short f32 decimals on stdout and in the editable file.
+    let bytes = serde_json::to_vec_pretty(board)?;
+    if let Some(dest) = output {
+        if !dest.ends_with(".json") {
+            return Err("a storyboard must end in .json".into());
+        }
+        feta::operations::write_new(Path::new(dest), &bytes, |_| Ok(()))?;
+    }
+    Ok(serde_json::from_slice(&bytes)?)
+}

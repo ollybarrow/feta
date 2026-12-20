@@ -2,6 +2,8 @@
 
 Use `feta video` to film an editable scene, a model snapshot or a self-contained GLB on the CPU. The camera moves through a sequence of shots. Feta renders the geometry, lighting, shadows and visibility again at every camera pose. The model stays fixed by default. For [animated product films](animated-films.md), add `--motion PLAN.json` or use `--play` on a Feta clip. MP4 output is silent.
 
+To isolate a moving part or guide an external video editor, [export render passes](render-passes.md) with `--passes NEW_DIR`. Scrub all five layers in the included viewer.
+
 For softbox reflections, textured finishes, depth of field and keyframe colour matching, follow the [realism guide](realism.md).
 
 ## Make a first cut

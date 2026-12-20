@@ -13,7 +13,7 @@ const TASKS: &[(&str, &str)] = &[
     ("understand", "rig|moving parts|identify joints"),
     ("pose", "animation frame|animation time|freeze frame"),
     ("plan_video", "product film|sizzle reel|turntable|camera orbit|camera move|shot list|make movie|make mp4|film moving parts|animated product video"),
-    ("video_frame", "preview shot|preview cut|storyboard frame|check framing|realistic keyframe|preview keyframe|preview joint motion|preview moving parts"),
+    ("video_frame", "preview shot|preview cut|storyboard frame|check framing|realistic keyframe|preview keyframe|preview joint motion|preview moving parts|depth map|depth pass|normal map|normal pass|object id|part id|part mask|object mask|segmentation mask|render passes|compositing passes"),
     ("measure_between", "gap|closest gap|how far apart|measure clearance"),
     ("inspect_geometry", "watertight|manifold|dimensions|how wide|how tall|how big|how large|measure size|surface area|bounding box|volume|centre mass"),
     ("inspect", "list parts|how many parts|part count|part names|current revision|scene summary"),

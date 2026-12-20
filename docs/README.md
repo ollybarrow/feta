@@ -19,6 +19,7 @@ Start with [a desk lamp from a prompt](first-model.md) or [replay a complete mot
 
 - The [product film guide](video.md) covers camera plans, close-ups of named parts, frame previews and headless MP4 export.
 - [Animated films](animated-films.md) pair motion plans or animated Feta GLBs with a camera storyboard and track moving parts.
+- [Render passes](render-passes.md) export matching colour, depth, normals, part IDs and masks for a frame or an entire film.
 - The [realism guide](realism.md) covers surface finishes, protected markings, reference images and film checks.
 - [Measurements](measurements.md) explains how to check an exported GLB against a plan.
 - [Material variants](looks.md) shows how to export coordinated finishes and compare them in an offline gallery.

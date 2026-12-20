@@ -1,0 +1,70 @@
+* { box-sizing:border-box }
+:root { --ink:#191b1d; --line:#dcdedd; --muted:#595e61; --paper:#f6f6f4 }
+body { width:min(92%,1380px); margin:auto; background:var(--paper); color:var(--ink); font:15px/1.4 "Helvetica Neue",Arial,sans-serif }
+button,a { background:none; border:0; font:inherit; color:inherit; cursor:pointer; padding:0; text-decoration:none }
+:disabled { opacity:.32; cursor:default }
+:focus-visible { outline:3px solid #2464e6; outline-offset:3px }
+[hidden] { display:none!important }
+header,.row,nav,a,button,li { display:flex; align-items:center; gap:12px }
+header,.row { justify-content:space-between }
+header { border-bottom:1px solid var(--line); padding:22px 0 }
+header svg { width:29px; height:29px; fill:currentColor }
+header strong { font-size:25px; letter-spacing:-1.3px }
+h1 { border-left:1px solid #c8cbca; margin:0 0 0 6px; padding-left:16px; font-size:16px; font-weight:500 }
+a,#play { background:var(--ink); color:white; border-radius:30px }
+a { padding:12px 19px; gap:9px; font-size:14px; font-weight:600 }
+a svg { width:17px; height:17px; stroke:currentColor; stroke-width:2; fill:none; stroke-linecap:round; stroke-linejoin:round }
+a:hover,#play:enabled:hover { background:#414547 }
+main { display:grid; grid-template-columns:minmax(0,1fr) 288px; align-items:start; gap:clamp(22px,3vw,50px); margin:32px 0 }
+h2 { font-size:clamp(30px,3vw,46px); line-height:1.14; letter-spacing:-.05em; margin:0 }
+main .row { margin-bottom:18px; min-height:clamp(35px,3.45vw,54px) }
+#spec,#time,#frame,code { font:13px/1.4 ui-monospace,"SFMono-Regular",Consolas,monospace; color:var(--muted) }
+#stage { border-radius:16px; overflow:hidden; background:#111214; box-shadow:0 8px 32px #0001,0 1px 2px #0002 }
+img { display:block; width:100%; object-fit:contain }
+#hero { aspect-ratio:var(--ratio); max-height:62vh; min-height:215px }
+nav { padding:13px 16px; background:white; gap:8px }
+nav button { width:42px; height:42px; justify-content:center; border-radius:50%; flex-shrink:0 }
+nav svg { width:20px; height:20px; fill:currentColor }
+nav button:enabled:hover,#choices button:hover { background:#e5e6e3 }
+#slider { min-width:50px; height:40px; flex:1; margin:0 14px; accent-color:var(--ink); cursor:pointer }
+#time,#frame { white-space:nowrap; color:var(--ink) }
+#frame { margin-left:6px; padding:6px 10px; border-radius:6px; background:#eee }
+aside h2,#legend h2 { font-size:19px; letter-spacing:-.03em }
+#choices { display:grid; gap:10px }
+#choices button { padding:9px; text-align:left; border:1px solid var(--line); background:white; border-radius:12px; font-weight:600 }
+#choices img { width:94px; height:58px; background:black; border-radius:6px }
+#choices button[aria-pressed=true] { background:var(--ink); color:white; border-color:var(--ink) }
+#choices button[aria-pressed=true]::after { content:"✓"; margin-left:auto; padding-right:5px }
+small { display:block; margin-top:3px; color:var(--muted); font-size:13px; font-weight:400 }
+[aria-pressed=true] small { color:#d5d7db }
+#legend { margin:28px 0 48px }
+ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:0 36px; padding:0 }
+li { border-top:1px solid var(--line); min-width:0; padding:10px 0 }
+i { flex:none; width:18px; height:18px; border-radius:4px; box-shadow:inset 0 0 0 1px #0001 }
+bdi { overflow-wrap:anywhere }
+code { margin-left:auto }
+@media(max-width:950px) {
+  main { grid-template-columns:100%; gap:24px; margin-top:22px }
+  aside .row { margin-bottom:10px; min-height:auto }
+  #choices { grid-template-columns:repeat(5,minmax(0,1fr)) }
+  #choices button { flex-direction:column; gap:7px; padding:6px; font-size:14px }
+  #choices img { width:100%; height:auto; aspect-ratio:1.5 }
+  #choices small,#choices button[aria-pressed=true]::after { display:none }
+}
+@media(max-width:650px) {
+  header { padding:15px 0 }
+  header .row { gap:6px }
+  header strong { font-size:21px }
+  h1 { padding-left:9px; font-size:14px }
+  a { font-size:13px; padding:10px 13px }
+  #spec { text-align:right; font-size:11px; max-width:52% }
+  nav { flex-wrap:wrap; padding:7px 10px 12px; gap:4px }
+  nav button { width:36px; height:36px }
+  #slider { order:-1; flex:0 0 100%; margin:0; height:30px }
+  #time { margin-left:auto; font-size:12px }
+  #frame { font-size:12px; padding:5px }
+  #choices { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+  #choices button { flex-direction:row; font-size:13px }
+  #choices img { width:42% }
+}
+@media(max-width:380px) { header svg,a svg { display:none } #choices img { width:36% } }

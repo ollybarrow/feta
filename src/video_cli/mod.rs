@@ -1,5 +1,6 @@
 //! Generate an editable camera plan, proof a single shot, or stream a complete film.
 mod encode;
+mod passes;
 mod source;
 use crate::realism_cli::{self, Audit, Options};
 
@@ -10,7 +11,7 @@ use feta::{
 use serde_json::{json, Value};
 use std::{collections::HashSet, path::Path};
 
-const USAGE: &str = "feta video SCENE.json|MODEL.glb [--motion JOINTS.json | --play] [--preset showcase|orbit|push --seconds N --fps N | --storyboard PLAN.json] [--focus PART] [--background studio|#RRGGBB] [--size WxH | --4k] [--plan [-o NEW.json] | --frame INDEX -o NEW.png | -o NEW.mp4]";
+const USAGE: &str = "feta video SCENE.json|MODEL.glb [--motion JOINTS.json | --play] [--preset showcase|orbit|push --seconds N --fps N | --storyboard PLAN.json] [--focus PART] [--background studio|#RRGGBB] [--size WxH | --4k] [--plan [-o NEW.json] | --frame INDEX -o NEW.png | --passes NEW_DIR [--frame INDEX | --range START:END] [--mask PART]... [--depth-range METRES] | -o NEW.mp4]";
 
 fn number<T: std::str::FromStr>(value: &str) -> Result<T, Fault> {
     value
@@ -33,20 +34,23 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
     if matches!(input.as_str(), "-h" | "--help") {
         return Ok(
             json!({"usage":USAGE,"guide":"docs/video.md","motionGuide":"docs/animated-films.md",
-            "realism":realism_cli::HELP,"realismGuide":"docs/realism.md",
+            "passGuide":"docs/render-passes.md","realism":realism_cli::HELP,"realismGuide":"docs/realism.md",
             "defaults":{"preset":"showcase","seconds":6,"fps":24,"size":[1280,720]},
             "encoding":"MP4 requires FFmpeg with libx264. Plans and PNGs work without it."}),
         );
     }
     let mut look = Options::default();
     let mut motion = None;
+    let mut layers = passes::Options::default();
     let mut seen = HashSet::new();
     let mut args = rest.iter().map(String::as_str);
     let (mut preset, mut seconds, mut fps) = ("showcase", 6., 24);
     let (mut path, mut frame, mut output) = (None, None, None);
     let (mut size, mut focus, mut background) = (None, None, None);
     while let Some(flag) = args.next() {
-        if !seen.insert(flag) && !matches!(flag, "--finish" | "--protect" | "--reference") {
+        if !seen.insert(flag)
+            && !matches!(flag, "--finish" | "--protect" | "--reference" | "--mask")
+        {
             return Err(format!("repeated video option {flag}").into());
         }
         let mut value = || {
@@ -63,6 +67,10 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
             "--plan" | "--play" => (),
             "--motion" => motion = Some(value()?),
             "--frame" => frame = Some(number::<usize>(value()?)?),
+            "--passes" => layers.dir = Some(value()?),
+            "--mask" => layers.mask.push(value()?.to_owned()),
+            "--range" => layers.range = Some(value()?),
+            "--depth-range" => layers.depth = Some(number(value()?)?),
             "--4k" => size = Some(UHD_4K),
             "--size" => {
                 let (w, h) = value()?.split_once('x').ok_or("expected WIDTHxHEIGHT")?;
@@ -76,6 +84,14 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
         return Err("choose --size or --4k".into());
     }
     let plan = seen.contains("--plan");
+    if layers.dir.is_none() && layers.has_settings() {
+        return Err("use --range, --mask or --depth-range with --passes NEW_DIR".into());
+    }
+    if layers.dir.is_some()
+        && (plan || still || look.keys.is_some() || output.is_some() || seen.contains("--enhance"))
+    {
+        return Err("use video --passes without --plan, --keyframes, --enhance or -o".into());
+    }
     if plan && frame.is_some() {
         return Err("choose --frame or --plan".into());
     }
@@ -121,6 +137,9 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
     }
     let mut video = source::open(input, &board, motion, seen.contains("--play"))?;
     look.configure(&mut video)?;
+    if let Some(dir) = layers.dir {
+        return layers.export(dir, frame, &board, &look, &mut video);
+    }
     if let Some(dir) = &look.keys {
         if plan || frame.is_some() || output.is_some() {
             return Err("use --keyframes NEW_DIR on its own".into());
@@ -129,15 +148,7 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
     }
     if plan {
         look.offline_only()?;
-        // Keep the same short f32 decimals on stdout and in the editable file.
-        let bytes = serde_json::to_vec_pretty(&board)?;
-        if let Some(dest) = output {
-            if !dest.ends_with(".json") {
-                return Err("a storyboard must end in .json".into());
-            }
-            write_new(Path::new(dest), &bytes, |_| Ok(()))?;
-        }
-        return Ok(serde_json::from_slice(&bytes)?);
+        return source::save(&board, output);
     }
     let dest = output.ok_or(USAGE)?;
     let file = Path::new(dest);

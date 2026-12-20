@@ -6,6 +6,7 @@
 
 ### Added
 
+- [Render passes](docs/render-passes.md) let you isolate moving parts for compositing. Export colour, 16-bit depth, normals, part IDs and masks together, scrub them offline or request individual layers through MCP and JSON Lines.
 - [Material variants](docs/looks.md) let people and agents export multiple finishes in one GLB, compare them in an offline gallery and select one for stills or films.
 - [Animated product films](docs/animated-films.md) let joints move while the camera cuts between shots. Render a motion plan or replay a Feta GLB, track moving parts in close-up and preview poses from MCP or JSON Lines.
 - [Product realism](docs/realism.md) adds studio lighting, material finishes and cinematic focus to stills and films. Match approved keyframes locally or request one Nano Banana 3 edit, protect named parts and review flicker warnings.

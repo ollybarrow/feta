@@ -1,0 +1,98 @@
+//! Camera-aligned product film layers for external compositing and conditioning.
+mod data;
+#[cfg(test)]
+mod tests;
+use super::{raster, Frame, Video, World};
+use serde_json::{json, Value};
+use std::collections::{BTreeMap, HashSet};
+
+const LAYERS: [&str; 5] = ["beauty", "depth", "normal", "parts", "mask"];
+
+/// PNGs keyed by layer name and the matching camera and ID legend.
+pub struct RenderPasses {
+    pub images: BTreeMap<&'static str, Vec<u8>>,
+    pub metadata: Value,
+}
+
+impl Video {
+    /// Get a single layer for an agent without encoding the other four.
+    pub fn pass(
+        &self,
+        index: usize,
+        kind: &str,
+        mask: &[String],
+        depth_range: Option<f32>,
+    ) -> Result<(Vec<u8>, Value), String> {
+        if !LAYERS.contains(&kind) {
+            return Err(format!("unknown video pass {kind:?}, expected {LAYERS:?}"));
+        }
+        if (kind != "mask" && !mask.is_empty()) || (kind != "depth" && depth_range.is_some()) {
+            return Err("use mask with the mask pass and depthRange with depth".into());
+        }
+        let mut bundle = self.layers(index, Some(kind), mask, depth_range)?;
+        let image = bundle.images.remove(kind).ok_or("missing video pass")?;
+        Ok((image, bundle.metadata))
+    }
+
+    /// Resolve camera tracking, joint motion and lighting once for all outputs.
+    pub fn passes(
+        &self,
+        index: usize,
+        mask: &[String],
+        depth_range: Option<f32>,
+    ) -> Result<RenderPasses, String> {
+        self.layers(index, None, mask, depth_range)
+    }
+
+    fn layers(
+        &self,
+        index: usize,
+        kind: Option<&str>,
+        mask: &[String],
+        depth_range: Option<f32>,
+    ) -> Result<RenderPasses, String> {
+        // Never normalize independently per frame. Use the initial model scale
+        // even through a cut, a tight zoom or an explosion of the assembly.
+        let range = depth_range.unwrap_or(self.world.size);
+        if !range.is_finite() || range <= 0. {
+            return Err("depth range must be a positive finite distance in metres".into());
+        }
+        let mut result = self.with_frame(index, |frame| {
+            let mut bundle = data::maps(frame, self.size, kind, mask, range)?;
+            if kind.is_none() || kind == Some("beauty") {
+                let mut png = Vec::new();
+                frame.render(self.size)?.encode_png(&mut png, false)?;
+                bundle.images.insert("beauty", png);
+            }
+            Ok(bundle)
+        })?;
+        if let Some(t) = self.playback_time(index) {
+            result.metadata["motionTimeSeconds"] = json!(t);
+        }
+        Ok(result)
+    }
+}
+
+fn selection(world: &World, names: &[String]) -> Result<Vec<bool>, String> {
+    let mut wanted = HashSet::new();
+    for name in names {
+        if name.trim().is_empty() || !wanted.insert(name.as_str()) {
+            return Err(format!("empty or repeated mask part {name:?}"));
+        }
+    }
+    let mut found = HashSet::new();
+    let mut selected = Vec::with_capacity(world.meshes.len());
+    for mesh in &world.meshes {
+        let included = wanted.contains(mesh.name.as_str());
+        if included && !found.insert(mesh.name.as_str()) {
+            return Err(format!("ambiguous mask part {:?}", mesh.name));
+        }
+        selected.push(names.is_empty() || included);
+    }
+    for name in names {
+        if !found.contains(name.as_str()) {
+            return Err(format!("unknown mask part {name:?}"));
+        }
+    }
+    Ok(selected)
+}
