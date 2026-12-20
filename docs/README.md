@@ -21,6 +21,7 @@ Start with [a desk lamp from a prompt](first-model.md) or [replay a complete mot
 - [Animated films](animated-films.md) pair motion plans or animated Feta GLBs with a camera storyboard and track moving parts.
 - The [realism guide](realism.md) covers surface finishes, protected markings, reference images and film checks.
 - [Measurements](measurements.md) explains how to check an exported GLB against a plan.
+- [Material variants](looks.md) shows how to export coordinated finishes and compare them in an offline gallery.
 - [Export formats](exports.md) covers Packed, Standard, cleanup, simplification and levels of detail.
 
 For development and testing, see [Contributing](../CONTRIBUTING.md).

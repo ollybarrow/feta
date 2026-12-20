@@ -39,8 +39,8 @@ mod workflows;
 mod workspace;
 pub(crate) use catalog::is_read_only;
 pub use files::{
-    atomic_write, batch, export, export_standard, output_directory, read_scene, save_preview,
-    save_preview_with_options, write_new, MAX_SCENE_BYTES,
+    atomic_write, batch, export, export_standard, export_with_looks, output_directory, read_scene,
+    save_preview, save_preview_with_options, write_new, MAX_SCENE_BYTES,
 };
 pub use render::Preview;
 pub use workflows::register_cli;

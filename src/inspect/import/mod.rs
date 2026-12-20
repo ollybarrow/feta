@@ -8,6 +8,7 @@ pub use split::split;
 mod tests;
 
 use super::access::{data_uri, idx, Document};
+use crate::glb::chunks::payload;
 use crate::model::Mesh;
 use serde_json::{json, Value};
 
@@ -58,24 +59,6 @@ pub fn glb(bytes: &[u8]) -> Result<Imported, String> {
     })
 }
 
-// Document already checked the outer header and JSON length. Retain BIN padding
-// because animated accessors must begin at word-aligned offsets.
-fn payload<'a>(bytes: &'a [u8], doc: &Value) -> Result<&'a [u8], String> {
-    let n = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
-    let rest = &bytes[20 + n..];
-    if !n.is_multiple_of(4)
-        || rest.get(4..8) != Some(b"BIN\0")
-        || doc["buffers"][0].get("uri").is_some()
-    {
-        return Err("expected an embedded GLB BIN chunk".into());
-    }
-    let size = u32::from_le_bytes(rest[..4].try_into().unwrap()) as usize;
-    let len = idx(&doc["buffers"][0]["byteLength"])?;
-    if size != rest.len() - 8 || !size.is_multiple_of(4) || len == 0 || size.abs_diff(len) > 3 {
-        return Err("invalid GLB BIN length or padding".into());
-    }
-    Ok(&rest[8..])
-}
 fn validate(doc: &Value) -> Result<(), String> {
     if doc["asset"]["version"] != "2.0" {
         return Err("expected a glTF 2.0 asset".into());

@@ -32,24 +32,7 @@ impl Document {
         Self::from_bytes(bytes)
     }
     pub fn from_bytes(bytes: Vec<u8>) -> Result<Self, String> {
-        let u = |bytes: &[u8], i| {
-            bytes
-                .get(i..)
-                .and_then(|s| s.first_chunk())
-                .map(|b| u32::from_le_bytes(*b) as usize)
-                .ok_or("truncated GLB")
-        };
-        if bytes.get(..4) != Some(b"glTF")
-            || u(&bytes, 4)? != 2
-            || u(&bytes, 8)? != bytes.len()
-            || bytes.get(16..20) != Some(b"JSON")
-        {
-            return Err("expected a GLB 2.0 with JSON chunk".into());
-        }
-        let (json, bin) = bytes[20..]
-            .split_at_checked(u(&bytes, 12)?)
-            .ok_or("invalid GLB JSON length")?;
-        let doc: Value = serde_json::from_slice(json).map_err(|e| e.to_string())?;
+        let (doc, bin) = crate::glb::chunks::metadata(&bytes)?;
         let mut buffers = Vec::new();
         let meshopt_required = doc["extensionsRequired"]
             .as_array()
@@ -65,7 +48,7 @@ impl Document {
                 data_uri(uri.as_str().ok_or("invalid buffer URI")?)?
             } else if i == 0 && bin.get(4..8) == Some(b"BIN\0") {
                 bin[8..]
-                    .get(..u(bin, 0)?)
+                    .get(..crate::glb::chunks::length(bin)?)
                     .ok_or("invalid GLB BIN chunk length")?
                     .to_vec()
             } else if i > 0 && meshopt_required {

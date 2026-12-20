@@ -1,4 +1,5 @@
 mod files;
+mod looks;
 use super::*;
 
 fn part_args() -> Value {
@@ -152,7 +153,7 @@ fn rejects_invalid_export_modes_and_stale_revisions() {
 }
 
 #[test]
-fn schema_describes_export_formats_and_the_standard_glb_option() {
+fn schema_describes_export_formats_and_glb_only_options() {
     let replies = exchange(true, &[hello(), ready(), method(1, "tools/list")]);
     let tools = replies[1]["result"]["tools"].as_array().unwrap();
     let export = tools.iter().find(|tool| tool["name"] == "export").unwrap();
@@ -165,7 +166,11 @@ fn schema_describes_export_formats_and_the_standard_glb_option() {
         ])
     );
     assert_eq!(schema["properties"]["standard"]["type"], "boolean");
-    assert_eq!(schema["if"]["required"], json!(["standard"]));
+    assert_eq!(schema["properties"]["looks"]["type"], "object");
+    assert_eq!(
+        schema["if"]["anyOf"],
+        json!([{"required":["standard"]},{"required":["looks"]}])
+    );
     assert_eq!(schema["then"]["properties"]["format"]["const"], "glb");
     assert_eq!(schema["then"]["properties"]["path"]["pattern"], r"\.glb$");
 }

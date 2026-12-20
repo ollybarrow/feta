@@ -27,12 +27,40 @@ const FORMATS: &[&str] = &[
     "svg", "pdf",
 ];
 
+fn looks_schema() -> Value {
+    let factor = json!({"type":"number","minimum":0,"maximum":1});
+    let change = json!({
+        "type":"object","additionalProperties":false,"required":["parts"],
+        "anyOf":[{"required":["color"]},{"required":["metallic"]},{"required":["roughness"]}],
+        "properties":{
+            "parts":{"type":"array","minItems":1,"maxItems":512,"uniqueItems":true,
+                "description":"Exact part names up to 128 UTF-8 bytes each. Each part may appear once per variant.",
+                "items":{"type":"string","minLength":1,"maxLength":128}},
+            "color":{"type":"string","pattern":"^#[0-9A-Fa-f]{6}$"},
+            "metallic":factor,"roughness":factor
+        }
+    });
+    json!({
+        "type":"object","additionalProperties":false,"required":["variants"],
+        "description":"GLB only. Embed switchable KHR_materials_variants without changing the default materials or the session. A file path must be new.",
+        "properties":{"variants":{"type":"array","minItems":1,"maxItems":32,"items":{
+            "type":"object","additionalProperties":false,"required":["name","changes"],
+            "properties":{
+                "name":{"type":"string","minLength":1,"maxLength":128,"description":"Unique variant name up to 128 UTF-8 bytes."},
+                "changes":{"type":"array","minItems":1,"maxItems":512,"items":change}
+            }
+        }}},
+        "examples":[{"variants":[{"name":"Coral","changes":[{"parts":["body"],"color":"#DA4444"}]}]}]
+    })
+}
+
 fn export_tool(revision: &Value) -> Value {
     let mut descriptor = tool(
         "export",
-        "Supply exactly one of format (embedded file) or path (server file). Use GLB for materials or JSON for editable source. Packed GLBs need meshopt and mesh quantization support. Use faceted STEP or IGES, binary STL or 3MF for millimetres. OBJ and PLY use metres. USDZ and FBX are static here. Use animate for FBX motion. DXF gives a 1:1 front view, PDF and SVG give dimensioned sheets.",
+        "Supply exactly one of format (embedded file) or path (server file). Use GLB with optional looks for switchable material variants or JSON for editable source. Packed GLBs need meshopt and mesh quantization support. Use faceted STEP or IGES, binary STL or 3MF for millimetres. OBJ and PLY use metres. USDZ and FBX are static here. Use animate for FBX motion. DXF gives a 1:1 front view, PDF and SVG give dimensioned sheets.",
         json!({
             "format":{"type":"string","enum":FORMATS},
+            "looks":looks_schema(),
             "path":{"type":"string","minLength":1},
             "standard":{"type":"boolean","description":"GLB only. Set true for an uncompressed file compatible with core glTF 2.0 viewers."},
             "ifRevision":revision
@@ -40,7 +68,8 @@ fn export_tool(revision: &Value) -> Value {
         &[],
     );
     descriptor["inputSchema"]["oneOf"] = json!([{"required":["format"]},{"required":["path"]}]);
-    descriptor["inputSchema"]["if"] = json!({"required":["standard"]});
+    descriptor["inputSchema"]["if"] =
+        json!({"anyOf":[{"required":["standard"]},{"required":["looks"]}]});
     descriptor["inputSchema"]["then"] = json!({"properties":{
         "format":{"const":"glb"},"path":{"pattern":r"\.glb$"}
     }});

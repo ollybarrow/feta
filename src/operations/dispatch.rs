@@ -100,11 +100,13 @@ pub(super) fn dispatch(
                     s,
                     path.as_str().ok_or("export path must be a string")?,
                     standard,
+                    fields.get("looks"),
                 )?,
                 (None, Some(format)) => files::inline(
                     s,
                     format.as_str().ok_or("export format must be a string")?,
                     standard,
+                    fields.get("looks"),
                 )?,
                 _ => return Err("export requires exactly one of format or path".into()),
             }

@@ -1,7 +1,7 @@
 mod export;
 use super::Fault;
 use crate::{model::Scene, session::Session};
-pub use export::{batch, export, export_standard};
+pub use export::{batch, export, export_standard, export_with_looks};
 pub(super) use export::{inline, save};
 use serde_json::{json, Value};
 use std::{

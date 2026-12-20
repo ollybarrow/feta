@@ -1,0 +1,25 @@
+{
+  "variants": [
+    {"name": "Lagoon", "changes": [
+      {"parts":["cabinet"],"color":"#117D84","metallic":0.18,"roughness":0.3},
+      {"parts":["bezel","speaker ring","edge trim","left bracket","right bracket","volume dial","tuning dial","badge rim"],"color":"#FFC38D","metallic":0.72,"roughness":0.24},
+      {"parts":["grille"],"color":"#8BCDC5","metallic":0.46,"roughness":0.38},
+      {"parts":["handle"],"color":"#4C281E","metallic":0,"roughness":0.56},
+      {"parts":["badge","needle","power"],"color":"#FFB321","metallic":0.1,"roughness":0.23}
+    ]},
+    {"name": "Poppy", "changes": [
+      {"parts":["cabinet"],"color":"#DB361F","metallic":0.09,"roughness":0.23},
+      {"parts":["bezel","speaker ring","edge trim","left bracket","right bracket","volume dial","tuning dial","badge rim"],"color":"#EDCC9D","metallic":0.64,"roughness":0.31},
+      {"parts":["grille"],"color":"#FFF0CE","metallic":0.2,"roughness":0.35},
+      {"parts":["handle"],"color":"#36282A","metallic":0,"roughness":0.55},
+      {"parts":["badge","needle","power"],"color":"#FB8536","metallic":0.1,"roughness":0.23}
+    ]},
+    {"name": "Midnight", "changes": [
+      {"parts":["cabinet"],"color":"#202646","metallic":0.34,"roughness":0.28},
+      {"parts":["bezel","speaker ring","edge trim","left bracket","right bracket","volume dial","tuning dial","badge rim"],"color":"#EFAE49","metallic":0.82,"roughness":0.21},
+      {"parts":["grille"],"color":"#435479","metallic":0.55,"roughness":0.4},
+      {"parts":["handle"],"color":"#B86A3D","metallic":0,"roughness":0.58},
+      {"parts":["badge","needle","power"],"color":"#F97433","metallic":0.1,"roughness":0.22}
+    ]}
+  ]
+}

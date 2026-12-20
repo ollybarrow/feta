@@ -4,6 +4,7 @@
 | --- | --- |
 | Packed, the native default | `feta build scene.json -o model.glb` |
 | Standard, for core glTF 2.0 viewers | `feta build scene.json --standard -o standard.glb` |
+| [Switchable finishes](looks.md) | `feta build scene.json --looks plan.json -o product.glb` |
 | Faceted STEP for CAD, in millimetres | `feta build scene.json -o model.step` |
 | Binary STL for slicers, in millimetres | `feta build scene.json -o model.stl` |
 | Wavefront OBJ for mesh editors, in metres | `feta build scene.json -o model.obj` |

@@ -3,6 +3,7 @@ mod agent_config;
 mod delivery_cli;
 mod engineering_cli;
 mod live;
+mod looks_cli;
 mod mechanical_cli;
 mod motion_cli;
 mod native_cli;
@@ -30,10 +31,12 @@ use std::{
     path::Path,
 };
 
-const USAGE: &str = "feta video SCENE.json|MODEL.glb -o NEW.mp4 (video --help for storyboards) | feta assembly (mates and exploded views) | feta disassemble SCENE.json [-o NEW_DIR] [--plan RULES.json] | feta electronics (PCB design and KiCad) | feta tolerance (fits, stacks and compensation) | feta wiring (connectors, harness routing, pinouts and cut lists) | feta print (3D print, slice and G-code review help) | feta cad (sketch constraints, feature history, precision STEP, IGES and import help) | feta engineer DESIGN.json PLAN.json -o NEW_DIR | feta reverse MODEL.glb|MODEL.obj|MODEL.stl|MODEL.3mf|MODEL.step|MODEL.iges [--split] [--tolerance-mm N] -o NEW_DIR | feta understand MODEL.glb|SOURCE.json [--split] [--analysis-only] -o NEW_DIR | feta motion (parameters, joints, tests and animation help) | feta history (model versioning help) | feta live PROJECT [--swarm [--movie NEW.mp4] | --json | pause | resume | cancel | redirect TEXT] | feta ideas BRIEF [-o NEW_DIR] [--count 2..4] [--agent codex|claude | --agent-command PATH] | feta studio BRIEF -o NEW_DIR [--agent codex|claude | --agent-command PATH] [--model NAME] [--live [--swarm]] [--mode sketch|studio|professional|masterpiece] [--parallel 2..4] [--reference IMAGE]... [--style IMAGE] [--research | --blender PATH] | lod SCENE.json --triangles N --bytes N [--levels 1..4] [--bake-size N] [--audit PLAN.json] -o DIR | optimize MODEL.glb [--meshopt [--keep-positions NAME]...] -o NEW.glb | simplify SCENE.json --chord-mm NUMBER [--keep NAME]... -o NEW.json | audit MODEL.glb PLAN.json | render MODEL.glb -o DIR [--camera FILE] [--transparent | --background COLOR] | render MODEL.glb [--studio] [--transparent [--keep-shadow] | --background COLOR] [--photoreal | --gpu | --interactive] [--4k | --size WxH] [-o IMAGE.png] (render --help for options) | project SCENE.json PLAN.json -o RESULT.json | team BRIEF -o NEW_DIR [--agent codex|claude] [--model NAME] [-- WORKER ARG...] | assemble TEAM_DIR -o MODEL.ext | build SCENE.json [--standard] -o MODEL.ext (build --help for formats) | batch SCENE.json --formats glb,step,3mf -o NEW_DIR | draw SCENE.json [--view VIEW] [--section-mm N] -o NEW.svg|NEW.pdf|NEW.dxf | manufacture SCENE.json [--wall-mm N] [--overhang-deg N] [--repair NEW.json] | inspect SCENE.json | visual-review SCENE.json [-o NEW.png] (visual-review --help for options) | preview SCENE.json -o VIEW.png [--4k | --size PIXELS] [--transparent | --background COLOR] [--studio] | schema | feta plan BRIEF | feta workflow PLAN.json | feta memory save|resume|list | feta units SCENE.json | feta tools [QUERY...] (search agent tools, --help for options) | serve | mcp [--compact|--discover] | mcp config CLIENT [--compact|--discover] | check-update | version";
+const USAGE: &str = "feta video SCENE.json|MODEL.glb -o NEW.mp4 (video --help for storyboards) | feta assembly (mates and exploded views) | feta disassemble SCENE.json [-o NEW_DIR] [--plan RULES.json] | feta electronics (PCB design and KiCad) | feta tolerance (fits, stacks and compensation) | feta wiring (connectors, harness routing, pinouts and cut lists) | feta print (3D print, slice and G-code review help) | feta cad (sketch constraints, feature history, precision STEP, IGES and import help) | feta engineer DESIGN.json PLAN.json -o NEW_DIR | feta reverse MODEL.glb|MODEL.obj|MODEL.stl|MODEL.3mf|MODEL.step|MODEL.iges [--split] [--tolerance-mm N] -o NEW_DIR | feta understand MODEL.glb|SOURCE.json [--split] [--analysis-only] -o NEW_DIR | feta motion (parameters, joints, tests and animation help) | feta history (model versioning help) | feta live PROJECT [--swarm [--movie NEW.mp4] | --json | pause | resume | cancel | redirect TEXT] | feta ideas BRIEF [-o NEW_DIR] [--count 2..4] [--agent codex|claude | --agent-command PATH] | feta studio BRIEF -o NEW_DIR [--agent codex|claude | --agent-command PATH] [--model NAME] [--live [--swarm]] [--mode sketch|studio|professional|masterpiece] [--parallel 2..4] [--reference IMAGE]... [--style IMAGE] [--research | --blender PATH] | lod SCENE.json --triangles N --bytes N [--levels 1..4] [--bake-size N] [--audit PLAN.json] -o DIR | optimize MODEL.glb [--meshopt [--keep-positions NAME]...] -o NEW.glb | simplify SCENE.json --chord-mm NUMBER [--keep NAME]... -o NEW.json | audit MODEL.glb PLAN.json | render MODEL.glb -o DIR [--camera FILE] [--transparent | --background COLOR] | render MODEL.glb [--studio] [--transparent [--keep-shadow] | --background COLOR] [--photoreal | --gpu | --interactive] [--4k | --size WxH] [-o IMAGE.png] (render --help for options) | project SCENE.json PLAN.json -o RESULT.json | team BRIEF -o NEW_DIR [--agent codex|claude] [--model NAME] [-- WORKER ARG...] | assemble TEAM_DIR -o MODEL.ext | looks MODEL.glb [--select NAME -o NEW.glb | --gallery -o NEW.html] | build SCENE.json [--looks PLAN.json] [--standard] -o MODEL.ext (build --help for formats) | batch SCENE.json --formats glb,step,3mf -o NEW_DIR | draw SCENE.json [--view VIEW] [--section-mm N] -o NEW.svg|NEW.pdf|NEW.dxf | manufacture SCENE.json [--wall-mm N] [--overhang-deg N] [--repair NEW.json] | inspect SCENE.json | visual-review SCENE.json [-o NEW.png] (visual-review --help for options) | preview SCENE.json -o VIEW.png [--4k | --size PIXELS] [--transparent | --background COLOR] [--studio] | schema | feta plan BRIEF | feta workflow PLAN.json | feta memory save|resume|list | feta units SCENE.json | feta tools [QUERY...] (search agent tools, --help for options) | serve | mcp [--compact|--discover] | mcp config CLIENT [--compact|--discover] | check-update | version";
 
 const BUILD_HELP: &str = r#"feta build SCENE.json -o MODEL.ext
 feta build SCENE.json --standard -o MODEL.glb
+feta build SCENE.json --looks PLAN.json [--standard] -o NEW.glb
+feta looks MODEL.glb [--select NAME -o NEW.glb | --gallery -o NEW.html] (named material variants)
 
 The output extension selects the format.
   .glb         Packed GLB with materials by default, --standard for core glTF 2.0
@@ -167,14 +170,8 @@ fn run(args: &[String]) -> Result<(), Fault> {
         [cmd, path] if cmd == "inspect" => {
             operations::read_scene(Path::new(path))?.inspect(None)?
         }
-        [cmd, path, mode, flag, output]
-            if cmd == "build" && mode == "--standard" && flag == "-o" =>
-        {
-            operations::export_standard(&operations::read_scene(Path::new(path))?, output)?
-        }
-        [cmd, path, flag, output] if flag == "-o" && cmd == "build" => {
-            operations::export(&operations::read_scene(Path::new(path))?, output)?
-        }
+        [cmd, opts @ ..] if cmd == "build" => looks_cli::build(opts)?,
+        [cmd, opts @ ..] if cmd == "looks" => looks_cli::run(opts)?,
         _ => return Err(USAGE.into()),
     };
     let mut out = io::stdout().lock();

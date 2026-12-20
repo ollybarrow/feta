@@ -1,4 +1,4 @@
-use super::{atomic_write, extension, output_directory, Fault, Session};
+use super::{atomic_write, extension, output_directory, write_new, Fault, Session};
 use crate::{exchange, glb};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Value};
@@ -24,27 +24,47 @@ impl Format {
         }
     }
 
-    fn encode(&self, s: &Session) -> Result<Vec<u8>, Fault> {
-        match self {
-            Self::Standard => Ok(glb::standard(&s.meshes())?),
-            Self::Packed => Ok(glb::packed(&s.meshes())?),
-            Self::Exchange(format) => Ok(format.encode(&s.meshes())?),
+    fn encode(
+        &self,
+        s: &Session,
+        looks: Option<&Value>,
+        summary: Option<&mut Value>,
+    ) -> Result<Vec<u8>, Fault> {
+        if looks.is_some() && !matches!(self, Self::Standard | Self::Packed) {
+            return Err("looks is only valid for GLB exports".into());
+        }
+        let bytes = match self {
+            Self::Standard => glb::standard(&s.meshes())?,
+            Self::Packed => {
+                let (bytes, triangles, vertices) = glb::packed_with_counts(&s.meshes())?;
+                if let Some(out) = summary {
+                    out["triangles"] = json!(triangles);
+                    out["vertices"] = json!(vertices);
+                }
+                bytes
+            }
+            Self::Exchange(format) => format.encode(&s.meshes())?,
             Self::Json => {
                 let mut bytes = serde_json::to_vec_pretty(&s.scene())?;
                 bytes.push(b'\n');
-                Ok(bytes)
+                bytes
             }
+        };
+        match looks {
+            Some(plan) => Ok(glb::looks::apply(bytes, plan)?),
+            None => Ok(bytes),
         }
     }
 
-    fn metadata(&self) -> (String, &'static str) {
+    fn metadata(&self, looks: bool) -> (String, &'static str) {
         let (stem, ext, mime) = match self {
             Self::Standard => ("model-standard", "glb", "model/gltf-binary"),
             Self::Packed => ("model", "glb", "model/gltf-binary"),
             Self::Json => ("model", "json", "application/json"),
             Self::Exchange(f) => ("model", f.extension(), f.mime_type()),
         };
-        (format!("{stem}.{ext}"), mime)
+        let suffix = if looks { "-looks" } else { "" };
+        (format!("{stem}{suffix}.{ext}"), mime)
     }
 }
 
@@ -63,7 +83,7 @@ pub fn batch(s: &Session, formats: &[String], dir: &str) -> Result<Value, Fault>
     let mut outputs = Vec::new();
     for ext in formats {
         let format = Format::parse(ext, None)?;
-        let (name, mime) = format.metadata();
+        let (name, mime) = format.metadata(false);
         if !names.insert(name.clone()) {
             return Err(format!("duplicate batch output {name}").into());
         }
@@ -74,7 +94,7 @@ pub fn batch(s: &Session, formats: &[String], dir: &str) -> Result<Value, Fault>
         .tempdir_in(parent)?;
     let mut files = Vec::new();
     for (format, name, mime) in outputs {
-        let bytes = format.encode(s)?;
+        let bytes = format.encode(s, None, None)?;
         std::fs::write(tmp.path().join(&name), &bytes)?;
         files.push(json!({"filename":name, "mimeType":mime,"bytes":bytes.len()}));
     }
@@ -94,45 +114,57 @@ pub(in crate::operations) fn inline(
     s: &Session,
     format: &str,
     standard: Option<bool>,
+    looks: Option<&Value>,
 ) -> Result<Value, Fault> {
     let format = Format::parse(format, standard)?;
-    let (filename, mime) = format.metadata();
-    let data = format.encode(s)?;
+    let (filename, mime) = format.metadata(looks.is_some());
+    let data = format.encode(s, looks, None)?;
     let mut artifact = json!({
         "filename":filename, "mimeType":mime, "bytes":data.len(), "revision":s.revision
     });
+    if looks.is_some() {
+        artifact["variants"] = json!(glb::looks::list(&data)?);
+    }
     artifact["dataBase64"] = Value::String(STANDARD.encode(data));
     Ok(artifact)
 }
 
 /// Export a scene in the format selected by its extension.
 pub fn export(s: &Session, path: &str) -> Result<Value, Fault> {
-    save(s, path, None)
+    save(s, path, None, None)
 }
 
 /// Export an uncompressed GLB for viewers without meshopt support.
 pub fn export_standard(s: &Session, path: &str) -> Result<Value, Fault> {
-    save(s, path, Some(true))
+    save(s, path, Some(true), None)
+}
+
+/// Create a new GLB with named material variants and report their order.
+pub fn export_with_looks(
+    s: &Session,
+    path: &str,
+    standard: bool,
+    looks: &Value,
+) -> Result<Value, Fault> {
+    save(s, path, standard.then_some(true), Some(looks))
 }
 
 pub(in crate::operations) fn save(
     s: &Session,
     path: &str,
     standard: Option<bool>,
+    looks: Option<&Value>,
 ) -> Result<Value, Fault> {
     let ext = extension(path).ok_or("export path needs a file extension")?;
     let format = Format::parse(ext, standard)?;
     let mut out = s.summary();
-    let data = match format {
-        Format::Packed => {
-            let (data, triangles, vertices) = glb::packed_with_counts(&s.meshes())?;
-            out["triangles"] = json!(triangles);
-            out["vertices"] = json!(vertices);
-            data
-        }
-        _ => format.encode(s)?,
-    };
-    atomic_write(path, &data)?;
+    let data = format.encode(s, looks, Some(&mut out))?;
+    if looks.is_some() {
+        out["variants"] = json!(glb::looks::list(&data)?);
+        write_new(Path::new(path), &data, |_| Ok(()))?;
+    } else {
+        atomic_write(path, &data)?;
+    }
     out["path"] = json!(path);
     out["bytes"] = json!(data.len());
     Ok(out)

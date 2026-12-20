@@ -70,6 +70,7 @@ Look for **7 parts** in `inspect` and `"pass":true` in `$work/audit.json`. Open 
 | Compare engineering options | [Design study](#run-a-design-study) · [Physics](docs/physics-tools.md) · [Parts library](docs/part-library.md) | Load assumptions, source dimensions and selection criteria |
 | Test an edit before committing | [Guarded editing](docs/guarded-edits.md) · [Run the Python example](examples/agents/guarded_edit.py) | Part selection, design intent, dependency checks and bounded visual repair |
 | Find a visual defect or identify the part under a pixel | [Visual review](docs/visual-review.md) · [Control panel example](examples/vision/panel.json) | Named blockers, visibility, edge contrast and reference differences |
+| Compare product finishes | [Switchable GLB materials and offline gallery](docs/looks.md) | Original and alternate finishes from the same camera |
 | Render or convert a model | [Materials](docs/materials.md) · [4K and transparency](docs/rendering.md) · [Export formats](docs/exports.md) | Framing, scale and viewer compatibility |
 | Film a product or create a turntable loop | [Camera storyboards](docs/video.md) · [Five-shot example](examples/video/ember.json) | Subject visibility, crop, cuts and output dimensions |
 

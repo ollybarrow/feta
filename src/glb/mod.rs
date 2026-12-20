@@ -1,5 +1,7 @@
 //! Encode named, indexed triangle meshes as a self-contained glTF 2.0 binary.
+pub(crate) mod chunks;
 mod document;
+pub mod looks;
 mod measure;
 mod payload;
 #[cfg(test)]

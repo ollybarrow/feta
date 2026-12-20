@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Feta · Finish studio</title>
+<style>
+* { box-sizing:border-box }
+:root { --ink:#1c2623; --accent:#006b56; --line:#dcded8; --muted:#59635d; --mat:#f0eee9 }
+body { margin:0 auto; width:min(91%,1230px); background:#fafaf7; color:var(--ink); font:16px/1.4 "Helvetica Neue",Arial,sans-serif }
+button,a { color:inherit; font:inherit; cursor:pointer; border:none; background:none; text-decoration:none; padding:0 }
+:focus-visible { outline:3px solid #2365cb; outline-offset:2px }
+[hidden] { display:none!important }
+svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.8 }
+header,.row,nav,a,button,.brand { display:flex; align-items:center; gap:10px }
+header,.row { justify-content:space-between }
+header { border-bottom:1px solid var(--line); padding:24px 0; color:var(--muted); font-size:15px }
+.brand b { margin-right:6px; font-size:25px; line-height:1; letter-spacing:-1.4px; color:var(--ink) }
+.brand svg { width:31px; height:32px; stroke:none; fill:var(--accent) }
+.brand span { border-left:1px solid var(--line); padding-left:16px }
+a,nav button,#compare { min-height:42px; border:1px solid var(--line); border-radius:24px; font-size:14px; font-weight:600; justify-content:center }
+a { color:white; background:var(--ink); padding:0 18px; border:none }
+a:hover,#compare[aria-pressed=true] { color:white; background:var(--accent); border-color:var(--accent) }
+main { display:grid; grid-template-columns:1.95fr 1fr; gap:clamp(28px,4vw,60px); margin:clamp(26px,5vh,64px) 0 }
+section { min-width:0 }
+#stage { position:relative; overflow:hidden; background:var(--mat); border-radius:20px; box-shadow:0 1px 3px #20282210 }
+img { display:block; width:100%; aspect-ratio:11 / 8; object-fit:contain; background:var(--mat) }
+#stage img { user-select:none }
+#split,#base,#slider { position:absolute; inset:0; width:100%; height:100% }
+#base { clip-path:inset(0 calc(100% - var(--cut)) 0 0) }
+#slider { opacity:0; cursor:ew-resize; margin:0; touch-action:pan-y }
+#stage:has(:focus-visible) { outline:3px solid #2365cb; outline-offset:2px }
+#divider { position:absolute; top:0; left:var(--cut); height:100%; width:2px; background:white; box-shadow:0 0 5px #0005; pointer-events:none }
+#divider svg { position:absolute; top:50%; transform:translate(-50%,-50%); background:white; padding:8px; border-radius:50%; width:38px; height:38px; box-shadow:0 1px 8px #0003 }
+#split .row { position:absolute; top:12px; left:12px; right:12px; pointer-events:none }
+#split span { background:#192620e6; color:white; font-size:13px; padding:5px 11px; border-radius:20px; max-width:48%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.controls { margin-top:18px }
+nav button { width:42px }
+#compare { padding:0 15px }
+#position { color:var(--muted); margin:0 8px; font:14px monospace; white-space:nowrap }
+nav button:hover,#compare[aria-pressed=false]:hover { background:#edeee8 }
+.options { display:flex; flex-direction:column; height:0; min-height:100% }
+h1 { flex-shrink:0; font-size:clamp(36px,3.8vw,60px); font-weight:600; line-height:1.09; letter-spacing:-.055em; overflow-wrap:anywhere; margin:0; max-height:3.32em; overflow:auto }
+h2 { font-size:17px; margin:30px 0 10px; font-weight:600 }
+#choices { display:grid; grid-auto-rows:max-content; align-items:start; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; overflow:auto; padding:6px; margin:0 -6px }
+#choices button { position:relative; flex-direction:column; gap:0; border-radius:14px; overflow:hidden; border:1px solid var(--line); background:white; justify-content:flex-start }
+#choices button:hover { border-color:var(--accent) }
+#choices button[aria-pressed=true] { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent) }
+#choices button[aria-pressed=true]::before { content:"✓"; position:absolute; top:8px; right:8px; background:var(--accent); color:white; font:bold 15px/23px Arial; width:23px; border-radius:50% }
+#choices .row { width:100%; padding:11px 13px; font-size:15px; font-weight:600; gap:6px; text-align:left }
+#choices bdi { overflow-wrap:anywhere }
+#status { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
+small { color:var(--muted); background:#eff0ea; font:600 11px/1.8 Arial; border-radius:5px; padding:0 6px }
+@media(max-width:900px) {
+  body { width:min(91%,700px) }
+  header { padding:16px 0 }
+  main { display:flex; flex-direction:column; gap:22px; margin:22px 0 }
+  .options { display:contents }
+  h1 { order:-1; font-size:36px }
+  h2 { margin:0 0 -16px }
+  #choices { grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; max-height:440px }
+  .controls { margin-top:12px }
+}
+@media(max-width:630px) {
+  #choices { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .brand span { display:none }
+  nav { gap:6px }
+  #choices .row { padding:10px 8px; font-size:14px }
+  #position { margin:0; font-size:12px }
+  #compare { font-size:13px; padding:0 10px; gap:6px }
+}
+@media(max-width:360px) {
+  #compare svg { display:none }
+  #compare { padding:0 7px }
+  nav button { min-width:36px; width:36px }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 8 17 1 30 7 15 14Zm0 3 12 6v14L2 25Zm15 6 13-7v6l-13 7Zm0 9 8-4v5l-8 4Z"/></svg>
+    <b>Feta</b><span>Finish studio</span>
+  </div>
+  <a id="save" download="finish.png">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Download PNG
+  </a>
+</header>
+<main>
+  <section aria-label="Studio render">
+    <div id="stage">
+      <img id="hero" alt="Selected finish">
+      <div id="split" hidden>
+        <img id="base" alt="Base finish">
+        <div id="divider"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></svg></div>
+        <div class="row"><span>Base</span><span id="label" dir="auto"></span></div>
+        <input id="slider" type="range" min="0" max="100" value="50" aria-label="Base finish coverage">
+      </div>
+    </div>
+    <div id="status" role="status"></div>
+    <div class="row controls">
+      <button id="compare" aria-controls="split" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M8 5H3v14h5M16 5h5v14h-5"/></svg>Compare with base
+      </button>
+      <nav aria-label="Browse finishes">
+        <span id="position"></span>
+        <button id="prev" aria-label="Previous finish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+        <button id="next" aria-label="Next finish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+      </nav>
+    </div>
+  </section>
+  <section class="options">
+    <h1 id="model" dir="auto"></h1>
+    <h2>Finishes</h2>
+    <div id="choices" role="group" aria-label="Finishes"></div>
+  </section>
+</main>
+<script type="application/json" id="gallery-data">__FETA_GALLERY__</script>
+<script>
+const byId = id => document.getElementById(id);
+const {title, images} = JSON.parse(byId('gallery-data').textContent);
+byId('model').textContent = title;
+document.title = title + ' · Feta';
+const choices = byId('choices'), slider = byId('slider'), compare = byId('compare');
+const urls = images.map(item => 'data:image/png;base64,' + item.png);
+byId('base').src = urls[0];
+const buttons = images.map((image, index) => {
+  const button = document.createElement('button'), thumb = new Image(), caption = document.createElement('span');
+  button.id = 'finish-' + index;
+  thumb.src = urls[index];
+  thumb.alt = '';
+  caption.className = 'row';
+  caption.appendChild(document.createElement('bdi')).textContent = image.name;
+  if (!index) caption.appendChild(document.createElement('small')).textContent = 'Base';
+  button.append(thumb, caption);
+  button.onclick = () => select(index);
+  choices.append(button);
+  return button;
+});
+let active = 0;
+function wipe() {
+  byId('stage').style.setProperty('--cut', slider.value + '%');
+  slider.setAttribute('aria-valuetext', slider.value + '% base');
+}
+function select(index, split = !byId('split').hidden) {
+  active = (index + images.length) % images.length;
+  buttons.forEach((button, i) => button.setAttribute('aria-pressed', i === active));
+  byId('hero').src = byId('save').href = urls[active];
+  byId('save').download = 'finish-' + (active + 1) + '.png';
+  byId('hero').setAttribute('aria-labelledby', buttons[active].id);
+  byId('label').textContent = images[active].name;
+  byId('position').textContent = (active + 1) + ' / ' + images.length;
+  byId('split').hidden = !split || !active;
+  compare.setAttribute('aria-pressed', !byId('split').hidden);
+  byId('status').textContent = (active ? 'Selected finish ' : 'Base finish ') + images[active].name;
+  if (choices.scrollHeight > choices.clientHeight) {
+    const box = choices.getBoundingClientRect(), item = buttons[active].getBoundingClientRect();
+    if (item.top < box.top) choices.scrollTop += item.top - box.top - 6;
+    else if (item.bottom > box.bottom) choices.scrollTop += item.bottom - box.bottom + 6;
+  }
+}
+compare.onclick = event => {
+  select(active || 1, byId('split').hidden);
+  if (!event.detail && !byId('split').hidden) slider.focus();
+};
+slider.onkeydown = event => {
+  if (event.key === 'Escape') {
+    select(active, false);
+    compare.focus();
+  }
+};
+byId('prev').onclick = () => select(active - 1);
+byId('next').onclick = () => select(active + 1);
+slider.oninput = wipe;
+choices.onkeydown = event => {
+  const columns = getComputedStyle(choices).gridTemplateColumns.split(' ').length;
+  const delta = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-columns, ArrowDown:columns}[event.key];
+  if (!delta) return;
+  event.preventDefault();
+  select(buttons.indexOf(event.target) + delta);
+  buttons[active].focus();
+};
+wipe();
+select(0);
+</script>
+</body>
+</html>

@@ -70,7 +70,7 @@ const TASKS: &[(&str, &str)] = &[
     ("visual_compare", "compare reference|match image"),
     ("inspect_views", "visibility|occlusion|silhouette|check framing"),
     ("visual_review", "visual reasoning|visual review|visual defects|pick pixel|pixel picking|identify part|which part|hidden part|blocking part|image comparison|compare images|reference differences|what covers"),
-    ("export", "step|faceted step|export stl|export glb|save glb|save json|export obj|convert format"),
+    ("export", "step|faceted step|export stl|export glb|save glb|save json|export obj|convert format|glb variants|material variants|colorways|colourways|glb looks"),
     ("batch", "multiple formats|batch export"),
     ("optimize", "compress|reduce file size|smaller file|smaller glb|shrink glb|shrink file|meshopt"),
     ("simplify", "reduce polygons|fewer triangles|decimate|low poly"),
