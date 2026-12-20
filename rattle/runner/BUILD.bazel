@@ -1,0 +1,11 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "feta_kernel",
+    crate_edition = "2021",
+    proved = True,
+    deps = [
+        "//geometry:geometry",
+        "@rattle//library/std",
+    ],
+)

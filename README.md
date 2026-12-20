@@ -346,6 +346,7 @@ Every frame below comes from a Feta model. Follow a title to try it yourself.
 
 - **Commands** enter [`src/main.rs`](src/main.rs). MCP and JSON Lines share [protocol handling](src/protocol/), [operations](src/operations/) and [session state](src/session/).
 - **Geometry** starts in [`src/model/`](src/model/). See the [source map](CONTRIBUTING.md#find-the-implementation) for CAD, rendering, export and Studio.
+- **[Rattle experiment](docs/rattle.md)** — Run `feta kernel MODEL` for indexed bounds and box pairs. Compare a trusted Rattle build against Rust with `--compare`.
 - **Tests** live beside the Rust code and in [`tests/`](tests/). Run `cargo fmt --all -- --check` and the [checks for your change](CONTRIBUTING.md#verify-a-change). Keep generated projects under `out/`.
 
 ## Reference

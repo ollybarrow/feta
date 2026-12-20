@@ -18,7 +18,17 @@ fn check(path: &Path, violations: &mut Vec<String>) {
     let extension = path.extension().and_then(|s| s.to_str()).unwrap_or("");
     let source = matches!(
         extension,
-        "rs" | "py" | "sh" | "wgsl" | "js" | "css" | "html" | "in"
+        "rs" | "rt"
+            | "antt"
+            | "smt2"
+            | "bazel"
+            | "py"
+            | "sh"
+            | "wgsl"
+            | "js"
+            | "css"
+            | "html"
+            | "in"
     ) || (path.starts_with("src") && extension == "json");
     if source {
         let count = fs::read_to_string(path).unwrap().lines().count();
@@ -39,6 +49,7 @@ fn source_files_fit_within_200_lines() {
         "examples",
         "benchmarks",
         "scripts",
+        "rattle",
     ] {
         check(Path::new(root), &mut violations);
     }

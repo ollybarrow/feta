@@ -1,0 +1,2 @@
+# Match the external compiler checkout selected by MODULE.bazel.
+try-import %workspace%/../../rattle/rattle/user.bazelrc

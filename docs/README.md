@@ -17,6 +17,7 @@ Start with [a desk lamp from a prompt](first-model.md) or [replay a complete mot
 
 ## Inspect and export
 
+- [Kernel comparison](rattle.md) checks mesh bounds and camera cuts against an optional Rattle executable.
 - The [product film guide](video.md) covers camera plans, close-ups of named parts, frame previews and headless MP4 export.
 - [Animated films](animated-films.md) pair motion plans or animated Feta GLBs with a camera storyboard and track moving parts.
 - The [realism guide](realism.md) covers surface finishes, protected markings, reference images and film checks.

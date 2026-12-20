@@ -6,6 +6,7 @@
 
 ### Added
 
+- [Kernel comparison](docs/rattle.md) reports mesh bounds, possible contacts and shot timing. Compare every result against an optional Anthropic Rattle worker without changing the Rust renderer.
 - [Animated product films](docs/animated-films.md) let joints move while the camera cuts between shots. Render a motion plan or replay a Feta GLB, track moving parts in close-up and preview poses from MCP or JSON Lines.
 - [Product realism](docs/realism.md) adds studio lighting, material finishes and cinematic focus to stills and films. Match approved keyframes locally or request one Nano Banana 3 edit, protect named parts and review flicker warnings.
 - [Product films](docs/video.md) turn scenes and GLBs into MP4s with orbit loops, push-ins and editable multi-shot storyboards. Target named parts, frame vertical or 4K shots and preview individual frames through the CLI, MCP or JSON Lines.

@@ -11,7 +11,7 @@ use feta::{
 };
 use std::{fs::File, io::Read, path::Path};
 
-pub(super) fn read(path: &str) -> Result<Storyboard, Fault> {
+pub(crate) fn read(path: &str) -> Result<Storyboard, Fault> {
     const LIMIT: u64 = 256 * 1024;
     let mut data = Vec::new();
     File::open(path)?.take(LIMIT + 1).read_to_end(&mut data)?;

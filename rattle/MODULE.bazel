@@ -1,0 +1,9 @@
+module(name = "feta_kernel")
+
+bazel_dep(name = "rattle")
+
+# The compiler's Bazel module lives inside the sibling anthropics/rattle checkout.
+local_path_override(
+    module_name = "rattle",
+    path = "../../rattle/rattle",
+)

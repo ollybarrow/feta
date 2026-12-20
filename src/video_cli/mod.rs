@@ -1,6 +1,6 @@
 //! Generate an editable camera plan, proof a single shot, or stream a complete film.
 mod encode;
-mod source;
+pub(crate) mod source;
 use crate::realism_cli::{self, Audit, Options};
 
 use feta::{

@@ -1,0 +1,49 @@
+//! Scalar geometry and film predicates over unsigned integers.
+//! Bounds are compared directly so no subtraction can wrap.
+
+#[total]
+pub fn lower(a: u32, b: u32) -> u32
+    ensures { result ≡ min a b }
+{
+    if a < b { a } else { b }
+}
+
+#[total]
+pub fn upper(a: u32, b: u32) -> u32
+    ensures { result ≡ max a b }
+{
+    if a < b { b } else { a }
+}
+
+/// Intersect two closed intervals. A reversed interval is empty.
+/// Return 0 for no intersection, 1 for a point and 2 for positive length.
+#[total]
+pub fn axis(a_min: u32, a_max: u32, b_min: u32, b_max: u32) -> u32
+    ensures { result ≡ cond (ltb (min a_max b_max) (max a_min b_min)) 0 (cond (eqb (max a_min b_min) (min a_max b_max)) 1 2) }
+{
+    let lo = upper(a_min, b_min);
+    let hi = lower(a_max, b_max);
+    if hi < lo {
+        0
+    } else if lo == hi {
+        1
+    } else {
+        2
+    }
+}
+
+/// The frame at a cut belongs to the following shot.
+#[total]
+pub fn contains(start: u32, end: u32, frame: u32) -> bool
+    ensures { result ≡ (leb start frame && ltb frame end) }
+{
+    start <= frame && frame < end
+}
+
+/// Check vertex buffer bounds. Repeated indices are allowed.
+#[total]
+pub fn triangle(a: u32, b: u32, c: u32, count: u32) -> bool
+    ensures { result ≡ ((ltb a count && ltb b count) && ltb c count) }
+{
+    a < count && b < count && c < count
+}
