@@ -49,6 +49,8 @@ Keep each source file at **200 physical lines or fewer** after formatting. Count
 
 ## Verify a change
 
+For each meaningful change, update [Unreleased](CHANGELOG.md#unreleased) in the same commit. Group related changes under Added, Changed or Fixed and describe the impact on users or maintainers. Include migration steps when defaults change. At release time, move those entries under the version and date of the Git tag and start a fresh Unreleased section.
+
 - For a bug, include a small failing scene or command sequence and the expected result. Add a regression test in the relevant module or in [tests](tests/).
 - For geometry or export changes, compare [the touring bike](benchmarks/meridian-650/) before and after. Inspect the rendered views as well as the measurement report.
 - For model history changes, [replay the scrambler](benchmarks/meridian-650/scrambler/). Check that both the old and new revisions still export correctly.

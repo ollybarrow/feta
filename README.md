@@ -6,7 +6,8 @@
   <a href="#choose-a-workflow">Choose a workflow</a> ·
   <a href="#use-claude-code-or-another-agent">Connect an agent</a> ·
   <a href="#inside-feta">Gallery</a> ·
-  <a href="#working-on-feta">Code map</a>
+  <a href="#working-on-feta">Code map</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 Feta is an open-source **3D modeler for AI agents** written in Rust. Edit named parts in JSON, render a preview and check the exported model against measurements. Use the CLI for files or keep a scene open through MCP or JSON Lines.

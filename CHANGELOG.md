@@ -1,0 +1,33 @@
+# Feta Cheese 3D changelog
+
+## Unreleased
+
+[Compare main with v0.1.0](https://github.com/ollybarrow/feta/compare/v0.1.0...main)
+
+### Added
+
+- [Parametric CAD](docs/parametric-cad.md) rebuilds sketches and solids when dimensions or formulas change. Check [assembly constraints](docs/assembly.md) and inspect the removal order in an [animated exploded view](docs/disassembly.md).
+- [Export options](docs/exports.md) include faceted STEP, binary STL, OBJ, 3MF and dimensioned drawings. The optional [CAD kernel](docs/cad.md) writes precision STEP and IGES for supported shapes.
+- [Print preparation](docs/printing.md) supports filament and resin workflows. Check wall thickness, overhangs and [dimensional tolerances](docs/tolerance.md) before fabrication.
+- [Wiring harnesses](docs/wiring.md) support connectors, splices and ties. [Automatic routing](docs/autorouting.md) avoids obstacles, and [PCB checks](docs/pcb-checks.md) help catch layout problems.
+- [Studio](docs/studio.md) can build assemblies in parallel and check the result against measurements. [Model history](docs/model-history.md) lets you branch and replay edits.
+- [Rendering](docs/rendering.md) supports 4K previews and transparent or solid backgrounds. [Visual review](docs/visual-review.md) identifies the part under a pixel and shows which parts hide a feature.
+- [Agent setup](docs/agent-interfaces.md) now covers Claude Code and compact MCP clients. Optional chat startup hooks check GitHub for updates.
+- Agents can [find tools by task](docs/agent-toolkit.md), plan workflows, recover [project decisions](docs/project-memory.md) and use [explicit units](docs/units.md). [Guarded edits](docs/guarded-edits.md) let agents test changes against design requirements before applying them.
+
+### Changed
+
+- Native GLB exports now default to Packed and require a viewer with meshopt support. For a core glTF 2.0 viewer, run `feta build scene.json --standard -o model.glb`.
+- The source layout test now enforces a [200-line limit](CONTRIBUTING.md#keep-source-files-focused) for hand-written source files.
+
+### Fixed
+
+- Parallel modeling jobs no longer hang when another worker keeps an output pipe open.
+- Studio checks each assembly for invalid textures before combining parts, so it can retry only the affected job.
+
+## [0.1.0](https://github.com/ollybarrow/feta/tree/v0.1.0) — 2026-12-11
+
+### Added
+
+- Create editable scenes with named parts, render PNG previews on the CPU and export colored GLB models.
+- Work through the CLI, a persistent JSON Lines session or an MCP server over standard input.
