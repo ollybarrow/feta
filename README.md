@@ -17,7 +17,8 @@ Feta is an open-source **3D modeler for AI agents** written in Rust. Edit named 
   <strong>4 modelers · 507 named parts · 24 geometry checks passed</strong><br>
   <a href="#replay-the-motorcycle">Replay this build</a> ·
   <a href="#give-a-team-a-brief">Give a team a brief</a> ·
-  <a href="#render-the-bike-in-4k">4K render</a>
+  <a href="#render-the-bike-in-4k">4K render</a> ·
+  <a href="#direct-a-product-film">Make a video</a>
 </p>
 
 ## Agent quickstart
@@ -70,6 +71,7 @@ Look for **7 parts** in `inspect` and `"pass":true` in `$work/audit.json`. Open 
 | Test an edit before committing | [Guarded editing](docs/guarded-edits.md) · [Run the Python example](examples/agents/guarded_edit.py) | Part selection, design intent, dependency checks and bounded visual repair |
 | Find a visual defect or identify the part under a pixel | [Visual review](docs/visual-review.md) · [Control panel example](examples/vision/panel.json) | Named blockers, visibility, edge contrast and reference differences |
 | Render or convert a model | [Materials](docs/materials.md) · [4K and transparency](docs/rendering.md) · [Export formats](docs/exports.md) | Framing, scale and viewer compatibility |
+| Film a product or create a turntable loop | [Camera storyboards](docs/video.md) · [Five-shot example](examples/video/ember.json) | Subject visibility, crop, cuts and output dimensions |
 
 ## Use Claude Code or another agent
 
@@ -247,6 +249,20 @@ target/release/feta print prepare examples/printing/calibration/pins.json --copi
 ```
 
 Check `out/pin-plate/report.json` and step through `layers.html` before using the Z-up 3MF or STL. With [PrusaSlicer](docs/printing.md#slice-locally), `print slice` adds G-code or SL1 masks. Verify the [printer profile](docs/printing.md) and inspect the job before use. Feta never sends jobs to a printer.
+
+## Direct a product film
+
+[![Ember 35 product film with close-ups of the lens, shutter and exposure dial](docs/images/gallery/ember.gif)](docs/video.md)
+
+Turn a scene or GLB into a silent MP4 on the CPU. Preview the lens shot first, then encode all five shots with FFmpeg and libx264.
+
+```sh
+mkdir -p out
+target/release/feta video examples/video/camera.json --storyboard examples/video/ember.json --frame 36 -o out/lens.png
+target/release/feta video examples/video/camera.json --storyboard examples/video/ember.json -o out/ember.mp4
+```
+
+Use `--preset orbit` for a loop or `--plan` for an editable shot list. In MCP or JSON Lines, call `plan_video` and preview cuts with `video_frame`. See [video direction](docs/video.md) for portrait formats, 4K and framing by part name.
 
 ## Watch the team work
 

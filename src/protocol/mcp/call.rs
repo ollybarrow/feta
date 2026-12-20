@@ -89,7 +89,7 @@ impl Connection {
         // Reports may have one optional diagnostic image. Move it out before
         // serializing the text so clients receive its bytes exactly once.
         let image = match name {
-            "transaction" | "visual_review" if !failed => {
+            "transaction" | "visual_review" | "video_frame" if !failed => {
                 data.as_object_mut().and_then(|m| m.remove("pngBase64"))
             }
             _ => None,

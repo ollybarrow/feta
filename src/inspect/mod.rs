@@ -10,6 +10,7 @@ mod gpu;
 #[cfg(feature = "live")]
 pub use gpu::live::{LiveMesh, LivePart, LiveProjection, LiveTarget, Orbit};
 pub mod photo;
+pub mod video;
 pub(crate) use colliders::colliders;
 mod geometry;
 pub(crate) mod image;

@@ -33,6 +33,7 @@ mod spatial;
 mod structural;
 mod units;
 mod variants;
+mod video;
 mod vision;
 mod workflows;
 mod workspace;

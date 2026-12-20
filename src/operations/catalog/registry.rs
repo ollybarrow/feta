@@ -63,5 +63,6 @@ pub(super) static EXTRA: LazyLock<Vec<Extension>> = LazyLock::new(|| {
     register!("design", ops::design);
     register!("disassembly", ops::disassembly);
     register!("agents", ops::assist);
+    register!("delivery", ops::video);
     registered
 });

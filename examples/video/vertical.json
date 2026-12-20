@@ -1,0 +1,32 @@
+{
+  "size": [432, 768],
+  "fps": 24,
+  "shots": [
+    {
+      "frames": 18,
+      "focus": "Lens glass",
+      "anchor": [0.5, 0.5],
+      "from": [-22, 5, 1.08],
+      "to": [6, 12, 0.61]
+    },
+    {
+      "frames": 14,
+      "focus": "Shutter release",
+      "anchor": [0.5, 0.35],
+      "from": [-45, 46, 0.33],
+      "to": [5, 73, 0.41]
+    },
+    {
+      "frames": 16,
+      "focus": "Exposure dial",
+      "anchor": [0.62, 0.45],
+      "from": [5, 65, 0.44],
+      "to": [55, 26, 0.52]
+    },
+    {
+      "frames": 24,
+      "from": [58, 28, 1.23],
+      "to": [-18, 12, 1.06]
+    }
+  ]
+}

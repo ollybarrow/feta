@@ -17,6 +17,7 @@ Start with [a desk lamp from a prompt](first-model.md) or [replay a complete mot
 
 ## Inspect and export
 
+- The [product film guide](video.md) covers camera plans, close-ups of named parts, frame previews and headless MP4 export.
 - [Measurements](measurements.md) explains how to check an exported GLB against a plan.
 - [Export formats](exports.md) covers Packed, Standard, cleanup, simplification and levels of detail.
 

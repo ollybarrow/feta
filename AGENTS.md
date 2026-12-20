@@ -57,6 +57,10 @@ For the 4K scrambler, follow the [Heritage replay](benchmarks/meridian-650/herit
 
 Use [named materials and detail strengths](docs/materials.md) for repeatable finishes. Keep the editable recipe. Check the Packed GLB with `feta render model.glb --studio -o test.png` or send `preview` with `{"studio":true}` in MCP. For a final image use [studio rendering](docs/rendering.md) with `--photoreal --4k`. Use an explicit camera and preserve the HDR file when lighting must be reproducible. Keep inspection views for measurements and silhouette comparisons.
 
+## Direct a product film
+
+For [3D product videos](docs/video.md), generate a storyboard with `plan_video` or `feta video MODEL --plan`. Check each cut with `video_frame` or `--frame INDEX -o NEW.png`. Keep the same scene revision, verify named targets and crop, then encode with `feta video MODEL --storyboard PLAN.json -o NEW.mp4`. Only encoding needs FFmpeg with libx264. Deliver the editable storyboard with the movie.
+
 ## Design a parametric solid
 
 For dimension-driven sketches and editable CAD features, follow [parametric CAD](docs/parametric-cad.md). The design file uses millimetres. Check its dependencies with `feta cad history DESIGN.json` and use `feta cad rebuild DESIGN.json -o NEW_DIR` with Open CASCADE. Inspect the generated preview, bounds and volume. Keep `design.json` for edits, `model.step` for precision exchange and `scene.json` for Feta's metre-based tools.
