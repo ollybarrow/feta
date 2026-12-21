@@ -1,0 +1,70 @@
+<body>
+<script id="project" type="application/json">__FETA_IK__</script>
+<header>
+  <span class="brand"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M2 8 17 1 30 7 15 14Zm0 3 12 6v14L2 25Zm15 6 13-7v6l-13 7Zm0 9 8-4v5l-8 4Z"/></svg>Feta</span>
+  <h1>Inverse kinematics</h1>
+  <div id="mode" role="group" aria-label="Compare motion">
+    <button id="seed" aria-pressed="false">Seed</button>
+    <button id="solved" aria-pressed="true">Solved</button>
+  </div>
+</header>
+<noscript>Enable JavaScript to review the motion.</noscript>
+<output id="error" role="alert" hidden></output>
+<main>
+  <section aria-label="3D review">
+    <div class="toolbar">
+      <strong id="name"></strong>
+      <button id="guides" aria-pressed="true">Path</button>
+      <button id="iso" title="Three-quarter view">3D</button>
+      <button id="top">Top</button>
+      <button id="side">Side</button>
+      <button id="fit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/></svg>Fit</button>
+    </div>
+    <div id="stage">
+      <canvas id="model" aria-label="Articulated assembly"></canvas>
+      <canvas id="trails" aria-label="Goal and tool trajectories"></canvas>
+      <div id="legend"><span>Target</span><span>Tool path</span></div>
+    </div>
+    <div id="transport">
+      <button id="play" aria-label="Play" title="Play">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg>
+      </button>
+      <output id="clock"></output>
+      <input id="time" type="range" aria-label="Motion sample" min="0" step="1" value="0">
+      <span id="duration"></span>
+    </div>
+    <div id="nav">
+      <button id="prev" aria-label="Previous waypoint">‹</button>
+      <select id="waypoints" aria-label="Jump to waypoint"></select>
+      <button id="next" aria-label="Next waypoint">›</button>
+      <span id="count"></span>
+    </div>
+  </section>
+  <aside aria-label="Path measurements">
+    <div id="tracking">
+      <div class="row"><h2>Tracking error</h2><span id="status"></span></div>
+      <strong id="distance"></strong>
+      <dl><dt>Tolerance</dt><dd id="tolerance"></dd></dl>
+      <canvas id="graph" aria-label="Position error over time"></canvas>
+      <button id="worst">Peak key error <span id="peak"></span></button>
+    </div>
+    <div>
+      <h2 id="part"></h2>
+      <table>
+        <thead><tr><th>mm</th><th>Target</th><th>Actual</th></tr></thead>
+        <tbody id="coordinates"></tbody>
+      </table>
+    </div>
+    <div><h2>Joint positions</h2><dl id="values"></dl></div>
+    <div id="refined" hidden>
+      <h2>Solved playback</h2>
+      <dl><dt>Initial peak</dt><dd id="before"></dd>
+        <dt>Refined peak</dt><dd id="after"></dd>
+        <dt>Poses checked</dt><dd id="tested"></dd></dl>
+    </div>
+  </aside>
+</main>
+<footer>
+  Drag to orbit · Shift-drag to pan · Scroll to zoom · Select a point on the chart to jump to a sample<br>
+  Path markers show through geometry. Errors measure position at sampled poses only. Seed values use the browser preview.
+</footer>

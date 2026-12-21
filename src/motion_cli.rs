@@ -1,6 +1,7 @@
 mod coordinate;
 mod editor;
 mod envelope;
+mod ik;
 mod review;
 mod route;
 use crate::versioning::files;
@@ -22,6 +23,7 @@ pub const COMMANDS: &[&str] = &[
     "coordinate-motion",
     "review-motion",
     "motion-envelope",
+    "solve-motion",
 ];
 const HELP: &str = "feta parametric SOURCE.json PLAN.json [--set name=value]... -o NEW.json
 feta animate SOURCE.json|MODEL.glb PLAN.json [--set name=value]... [--repair] [--standard | --fbx] -o NEW_DIR
@@ -30,6 +32,7 @@ feta route-motion SOURCE.json|MODEL.glb REQUEST.json [--editor] -o NEW_DIR
 feta coordinate-motion SOURCE.json|MODEL.glb REQUEST.json [--review] -o NEW_DIR
 feta review-motion SOURCE.json|MODEL.glb PLAN.json [--compare OTHER.json] [--substeps 1..16] -o NEW_DIR
 feta motion-envelope SOURCE.json|MODEL.glb PLAN.json --cell METRES [--margin METRES] [--part SELECTOR]... -o NEW_DIR
+feta solve-motion SOURCE.json|MODEL.glb REQUEST.json [--review] -o NEW_DIR
 Use --fbx on a native scene or snapshot to create an animated FBX.
 feta pose ANIMATED.glb --time SECONDS -o NEW.glb
 Pass a scene or semantic snapshot as SOURCE. See docs/motion.md and docs/parameters.md.";
@@ -48,6 +51,9 @@ fn pose(file: &str, time: &str, out: &str) -> Result<Value, Fault> {
 }
 
 pub fn run(cmd: &str, args: &[String]) -> Result<Value, Fault> {
+    if cmd == "solve-motion" {
+        return ik::run(args);
+    }
     if cmd == "motion-envelope" {
         return envelope::run(args);
     }

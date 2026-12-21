@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 
 /// Playback interpolates baked angles and offsets, including drives. Evaluating
 /// the original easing at a higher fps would change the path under inspection.
-pub(super) fn refine(plan: &Plan, mut rig: Rig, steps: usize) -> Result<Rig, String> {
+pub(in crate::motion) fn refine(plan: &Plan, mut rig: Rig, steps: usize) -> Result<Rig, String> {
     if steps == 1 {
         return Ok(rig);
     }

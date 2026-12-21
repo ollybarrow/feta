@@ -1,5 +1,5 @@
 //! Locate clearance failures on a baked motion timeline, without publishing a clip.
-mod samples;
+pub(super) mod samples;
 use super::{
     checks::Check,
     clearance::{self, Surfaces},

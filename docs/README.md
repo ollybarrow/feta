@@ -20,6 +20,7 @@ Start with [a desk lamp from a prompt](first-model.md) or [replay a complete mot
 - The [product film guide](video.md) covers camera plans, close-ups of named parts, frame previews and headless MP4 export.
 - [Animated films](animated-films.md) pair motion plans or animated Feta GLBs with a camera storyboard and track moving parts.
 - The [3D path planner](motion-paths.md) routes an assembly around obstacles and [turns it through narrow openings](motion-turns.md).
+- [Inverse kinematics](inverse-kinematics.md) converts timed target positions into joint keys for a moving assembly. Compare the original and solved paths offline.
 - [Motion envelopes](motion-envelope.md) turn a moving selection into editable keep-out boxes. Inspect the motion and slice the occupied space in 3D.
 - [Motion coordination](motion-coordination.md) times up to four moving assemblies on shared paths, including [turns around moving pivots](motion-rotors.md) and [acceleration and braking](motion-ramps.md).
 - [3D clearance review](motion-review.md) shows when parts touch, where they meet and how a second motion changes the gap.

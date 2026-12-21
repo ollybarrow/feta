@@ -6,6 +6,7 @@
 
 ### Added
 
+- [Inverse kinematics](docs/inverse-kinematics.md) lets you give a moving part a path in 3D. Feta solves the joint keys, can refine the path between frames and compares the original and solved motions offline. Agents can call `solve_motion`.
 - [Motion envelopes](docs/motion-envelope.md) turn a moving assembly's travel into editable keep-out boxes and a static GLB. Slice the reserved space in an offline 3D review or use `motion_envelope` to route another part around it.
 - [Automatic acceleration and braking](docs/motion-ramps.md) let you set speed and acceleration limits for coordinated moves. Feta times each slide and turn, waits at rest points and plots the planned speeds in the offline review.
 - [Coordinated turns](docs/motion-rotors.md) let assemblies rotate around moving pivots, wait for other parts and resume on cue. Inspect signed angles and jump to waypoints in the offline review.

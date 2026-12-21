@@ -74,6 +74,7 @@ Look for **7 parts** in `inspect` and `"pass":true` in `$work/audit.json`. Open 
 | Render or convert a model | [Materials](docs/materials.md) · [4K and transparency](docs/rendering.md) · [Export formats](docs/exports.md) | Framing, scale and viewer compatibility |
 | Move an assembly around obstacles | [3D path planner](docs/motion-paths.md) | Slide and turn through waypoints, check clearances and export an animated GLB |
 | Coordinate crossing paths | [Motion coordination](docs/motion-coordination.md) | Schedule up to four moving assemblies, [coordinate turns](docs/motion-rotors.md) and [set speed and acceleration limits](docs/motion-ramps.md) |
+| Move a tool along a 3D path | [Inverse kinematics](docs/inverse-kinematics.md) | Solve hinge and slider keys from timed positions and compare the result with the original motion |
 | Reserve space around moving parts | [Motion envelopes](docs/motion-envelope.md) | Slice the swept space and reuse it as editable boxes or a static GLB |
 | Diagnose a collision | [3D clearance review](docs/motion-review.md) | Scrub to the closest parts, compare moves and export a revised plan |
 | Animate parts in 3D | [Offline motion editor](docs/motion-editor.md) | Pick pivots, keyframe hinges and sliders and export a motion plan |
@@ -106,7 +107,7 @@ target/release/feta tools --name plan_disassembly
 
 The first command ranks `plan_disassembly` and `exploded_view`. The second shows the exact input schema and example. Use `ranked` for the order across groups and `groups` for details.
 
-MCP discovery mode exposes four tools for [340 operations](docs/agent-toolkit.md#discover-capabilities). Use `check_update` for version checks. After initialization, these [MCP `tools/call` parameters](docs/agent-interfaces.md#mcp) find `inspect`, get its schema and read the scene.
+MCP discovery mode exposes four tools for [341 operations](docs/agent-toolkit.md#discover-capabilities). Use `check_update` for version checks. After initialization, these [MCP `tools/call` parameters](docs/agent-interfaces.md#mcp) find `inspect`, get its schema and read the scene.
 
 ```jsonl
 {"name":"discover_tools","arguments":{"query":"how many parts?","details":true,"limit":3}}
@@ -283,6 +284,8 @@ To [plan a detour](docs/motion-paths.md), run `target/release/feta route-motion 
 To [turn through a narrow opening](docs/motion-turns.md), run `target/release/feta route-motion examples/motion/passage.json examples/motion/passage-route.json --editor -o out/passage`. Watch a 320 mm synthesizer turn sideways to pass through a 161 mm gate. Use **Trace point** to see how a corner swings past the scanner.
 
 To [coordinate two carriers](docs/motion-coordination.md), run `target/release/feta coordinate-motion examples/motion/junction.json examples/motion/junction-schedule.json --review -o out/junction`. Open `out/junction/review.html` and compare **Together** and **Scheduled** at 1.5 seconds.
+
+To [solve joint angles from a path](docs/inverse-kinematics.md), run `target/release/feta solve-motion examples/motion/reach.json examples/motion/reach-ik.json --review -o out/inspection`. Open `review.html` to compare the crate’s original arc with its new level pass.
 
 To [reserve room for a robot arm](docs/motion-envelope.md), run `target/release/feta motion-envelope examples/motion/reach.json examples/motion/reach-motion.json --cell 0.02 --margin 0.005 --part 'Tool *' -o out/reach`. Open `out/reach/review.html` to see where the gripper and crate travel. Use `out/reach/scene.json` as an obstacle in another layout.
 

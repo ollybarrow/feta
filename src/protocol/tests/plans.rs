@@ -3,6 +3,7 @@ mod motion_coordination;
 mod motion_envelope;
 mod motion_path;
 mod motion_review;
+mod solve_motion;
 use super::*;
 
 fn put() -> Value {

@@ -62,7 +62,7 @@ Use `--literal` or `"mode":"literal"` for the original case-insensitive substrin
 
 ## Discover capabilities
 
-The catalogue contains 340 operations. From an empty session, try the [clearance example](../examples/agents/clearance.py) with `python3 examples/agents/clearance.py target/release/feta`. It combines a diameter stack, an editable CAD test gauge and bed layout.
+The catalogue contains 341 operations. From an empty session, try the [clearance example](../examples/agents/clearance.py) with `python3 examples/agents/clearance.py target/release/feta`. It combines a diameter stack, an editable CAD test gauge and bed layout.
 
 The [engineering example](../examples/agents/engineering.py) works from an empty session too. It diagnoses a failing beam, ranks alternative designs, selects panel stock for a vented enclosure and saves a 3MF package. See [the walkthrough](design-tools.md) for the outputs and assumptions.
 
@@ -121,7 +121,7 @@ In compact MCP mode, `tool_schema` returns just the input schema. Nested input s
 | [Save and resume a project](project-memory.md) | `save_project`, `list_projects`, `resume_project` |
 | [Reuse a solution](intelligence-tools.md) | `remember_solution`, `retrieve_designs` |
 | [Check XYZ spans and detect unit mistakes](check-scale.md) | `check_scale` |
-| [Mechanics and motion](motion.md) | `reverse`, `understand`, `parametric`, `plan_motion_path`, `motion_envelope`, `coordinate_motion`, `review_motion`, `animate`, `simulate_motion`, `pose` |
+| [Mechanics and motion](motion.md) | `reverse`, `understand`, `parametric`, `plan_motion_path`, `solve_motion`, `motion_envelope`, `coordinate_motion`, `review_motion`, `animate`, `simulate_motion`, `pose` |
 | [Assembly and fabrication](fabrication-tools.md) | `assembly`, `electronics`, `wiring`, `component_catalog`, `import_kicad`, `tolerance`, `validate_tolerances`, `print`, `inspect_print`, `manufacture` |
 | [Inspect a deliverable](exports.md) and export it | `project`, `draw`, `render`, `audit`, `simplify`, `optimize`, `lod`, `export`, `batch` |
 | Manage capabilities | `discover_tools`, `check_update`, `local_workflow` |
@@ -146,6 +146,7 @@ Undo and redo each create a new session revision. A new edit clears redo. Recent
 - Use Y up. [Native scene input](units.md) accepts m (default), mm, cm and in. Feta stores metres. CAD designs and fabrication dimensions use millimetres. Check the declared units on each result.
 - CAD calls pass an explicit `design`. Keep that document with formulas and constraints. Use `load` on the returned `scene` to adopt tessellated geometry. `rollback` truncates a copy of a CAD history. `undo` works on session edits.
 - [`coordinate_motion`](motion-coordination.md) synchronizes two to four rigid payloads on fixed paths with optional [coordinated turns](motion-rotors.md). Set [speed and acceleration limits](motion-ramps.md) to calculate durations and inspect planned peaks in `schedule.payloads[].profile.legs`. Inspect `schedule` for waits and swept conflicts. Send `motion` to `simulate_motion` before baking. The `baseline` may collide.
+- [`solve_motion`](inverse-kinematics.md) tracks a point on a part through timed world positions. Check `report.pass` before replaying `motion` with `simulate_motion` at the same revision. The [inspection example](../examples/agents/inspection.py) verifies a path under a gauge.
 - [`motion_envelope`](motion-envelope.md) reserves space over the whole clip. Supply a literal `plan`, a grid `cell` in metres and optional `parts` and `margin`. The [probe example](../examples/agents/envelope.py) uses the returned `scene` to plan a second move.
 - [`review_motion`](motion-review.md) returns sampled surface gaps, closest points and violation ranges for a literal hinge and slider plan. Increase `substeps` to check between frames. Use `simulate_motion` at the same revision for the full set of export checks.
 - [`plan_motion_path`](motion-paths.md) moves a selection through XYZ offsets around stationary obstacles. Add [`request.turn`](motion-turns.md) to allow in-place rotation or require specific orientations. Keep the revision fixed and pass the returned `motion` as `plan` to `simulate_motion` or `animate` for sampled mesh checks.
