@@ -1,0 +1,28 @@
+#track.payloads { max-width:min(250px,100%); text-overflow:ellipsis }
+#schedule { grid-column:1/-1; overflow:hidden }
+#schedule .bar { flex-wrap:wrap; min-height:43px; padding-block:5px; gap:7px }
+#schedule h2 { font-size:15px }
+#schedule button { font-size:12px; height:28px; padding:0 10px }
+#schedule .bar .blocked,#firstConflict { color:#ff9985 }
+#scheduleRows { display:grid; padding:6px 14px; background:#131619; gap:2px }
+#scheduleRows > div {
+  display:grid; grid-template-columns:112px 72px minmax(20px,1fr) 120px; align-items:center;
+  gap:4px; min-height:25px; font-size:12px; color:var(--quiet)
+}
+#scheduleRows .plain { padding:0; display:block; text-overflow:ellipsis; overflow:hidden; text-align:left }
+#scheduleRows .plain:first-child { color:var(--text); font-size:13px }
+#scheduleRows .plain:last-child { text-align:right; font-variant-numeric:tabular-nums }
+#scheduleRows .moving { color:#76e4cb }
+#scheduleRows .waiting { color:#ffb17c }
+#scheduleRows > div > div { position:relative; border-radius:3px; height:9px }
+#scheduleRows > div > div::after { content:""; position:absolute; top:-5px; bottom:-5px; left:var(--at);
+  width:2px; background:white; box-shadow:0 1px 3px #000; pointer-events:none }
+#scheduleRows input { position:absolute; top:-9px; height:27px; width:calc(100% + 16px); left:-8px;
+  margin:0; padding:0; cursor:ew-resize; opacity:0 }
+#scheduleRows > div > div:focus-within { outline:1px solid white; outline-offset:4px }
+@media(max-width:600px) {
+  #scheduleRows { padding:5px 9px }
+  #scheduleRows > div { grid-template-columns:minmax(40px,1fr) 52px 1.3fr 85px }
+  #scheduleRows .plain:last-child { font-size:11px }
+  #schedule .bar { padding:6px 10px }
+}

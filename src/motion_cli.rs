@@ -1,3 +1,4 @@
+mod coordinate;
 mod editor;
 mod review;
 mod route;
@@ -17,12 +18,14 @@ pub const COMMANDS: &[&str] = &[
     "animate",
     "pose",
     "route-motion",
+    "coordinate-motion",
     "review-motion",
 ];
 const HELP: &str = "feta parametric SOURCE.json PLAN.json [--set name=value]... -o NEW.json
 feta animate SOURCE.json|MODEL.glb PLAN.json [--set name=value]... [--repair] [--standard | --fbx] -o NEW_DIR
 feta animate SOURCE.json|MODEL.glb [PLAN.json] --editor NEW.html
 feta route-motion SOURCE.json|MODEL.glb REQUEST.json [--editor] -o NEW_DIR
+feta coordinate-motion SOURCE.json|MODEL.glb REQUEST.json [--review] -o NEW_DIR
 feta review-motion SOURCE.json|MODEL.glb PLAN.json [--compare OTHER.json] [--substeps 1..16] -o NEW_DIR
 Use --fbx on a native scene or snapshot to create an animated FBX.
 feta pose ANIMATED.glb --time SECONDS -o NEW.glb
@@ -42,6 +45,9 @@ fn pose(file: &str, time: &str, out: &str) -> Result<Value, Fault> {
 }
 
 pub fn run(cmd: &str, args: &[String]) -> Result<Value, Fault> {
+    if cmd == "coordinate-motion" {
+        return coordinate::run(args);
+    }
     if cmd == "review-motion" {
         return review::run(args);
     }

@@ -1,0 +1,9 @@
+{
+  "payloads": [
+    {"id":"Amber", "parts":["Amber *"], "waypoints":[{"offset":[0.64,0,0], "frames":36}]},
+    {"id":"Teal", "parts":["Teal *"], "waypoints":[{"offset":[0,0,0.64], "frames":36}]}
+  ],
+  "clearance": 0.008,
+  "fps": 12,
+  "probe": 0.05
+}

@@ -35,6 +35,7 @@
   .timeline label { font-size:11px; gap:4px }
   .timeline .actions { gap:6px }
   .timeline input[type=number],#fps[type=number] { font-size:12px; width:49px; padding:5px }
+  #duration[type=number] { width:clamp(56px,18vw,74px) }
   .timeline .bar { min-height:42px; padding:5px 8px }
   .timeline h2 { font-size:14px }
   .ruler span { padding-left:9px }

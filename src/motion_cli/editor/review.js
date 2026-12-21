@@ -1,6 +1,6 @@
 // Only the immutable, measured plans carry evidence. An edit or external
 // import always creates a fresh object. Undo restores the original reference.
-function createReview(original,{report,alternative}) {
+function createReview(original,{report,alternative,schedule}) {
   const chart=$('clearanceChart'), menu=$('track');
   const results=new Map([[original,report]]);
   const mm=x => +(1000*x).toPrecision(4)+' mm';
@@ -34,8 +34,9 @@ function createReview(original,{report,alternative}) {
       runs.findLast(v => times[v.worst]<t) ?? runs.at(-1);
     seek(times[v.worst]);
   }
-  let displayed;
+  let displayed,timing;
   function render() {
+    timing?.render();
     const r=data(), tr=track();
     $('stale').hidden=!!r;
     $('overall').hidden=$('measurements').hidden=$('reading').hidden=$('required').hidden=!r;
@@ -46,7 +47,8 @@ function createReview(original,{report,alternative}) {
     if (displayed!==r) {
       displayed=r;
       for (const [n,t] of r.tracks.entries())
-        menu.options[n].text='Check '+(t.checkIndex+1)+(t.pass ? ' · Pass' : ' · Fail');
+        menu.options[n].text=(timing?.labels[t.checkIndex] ?? 'Check '+(t.checkIndex+1))+
+          (t.pass ? ' · Pass' : ' · Fail');
     }
     const {times,sampleCount}=r, {violations:runs,closestIndex:best}=tr;
     const i=index(), hit=tr.samples[i];
@@ -123,8 +125,13 @@ function createReview(original,{report,alternative}) {
     seek(times[Math.max(0,Math.min(j,times.length-1))]);
   };
   selectCheck();
-  document.title='Feta · Clearance review';
-  document.querySelector('h1').textContent='Clearance review';
+  const title=schedule ? 'Motion coordination' : 'Clearance review';
+  document.title='Feta · '+title;
+  document.querySelector('h1').textContent=title;
+  if (schedule) {
+    timing=schedulePanel(schedule,original,alternative.plan);
+    $('stale').textContent='Motion edited. Export and recheck clearance. Rerun coordinate-motion on the request to recompute timing.';
+  }
   $('review').hidden=false;
   new ResizeObserver(render).observe(chart);
   return {render,current,mark,snap};

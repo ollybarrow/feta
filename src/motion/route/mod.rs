@@ -1,5 +1,6 @@
 //! Plan a sequence of rigid slides and optional turns over the original selection.
 mod arc;
+pub mod coordinate;
 mod grid;
 mod keys;
 mod layers;
@@ -89,6 +90,10 @@ impl Request {
 /// native animation. A quantized edge can shift slightly in either direction.
 pub fn native(source: &Snapshot, input: &Value) -> Result<Route, String> {
     let req = Request::parse(input)?;
+    solve(req, Targets::Native(source), native_bounds(source)?)
+}
+
+fn native_bounds(source: &Snapshot) -> Result<BTreeMap<String, Bounds>, String> {
     let session = project::portable_session(source)?;
     let meshes = session.meshes();
     let mut boxes = BTreeMap::new();
@@ -100,17 +105,22 @@ pub fn native(source: &Snapshot, input: &Value) -> Result<Route, String> {
         b.include(p.min.map(f64::from));
         b.include(p.max.map(f64::from));
     }
-    solve(req, Targets::Native(source), boxes)
+    Ok(boxes)
 }
 
 pub fn imported(source: &Imported, input: &Value) -> Result<Route, String> {
     let req = Request::parse(input)?;
+    let (targets, boxes) = imported_bounds(source)?;
+    solve(req, targets, boxes)
+}
+
+fn imported_bounds(source: &Imported) -> Result<(Targets<'_>, BTreeMap<String, Bounds>), String> {
     let mut boxes = BTreeMap::new();
     for m in &source.meshes {
         boxes.insert(m.name.clone(), Bounds::mesh(m)?);
     }
     let targets = Targets::Imported(source.meshes.iter().map(|m| (m.name.as_str(), m)).collect());
-    solve(req, targets, boxes)
+    Ok((targets, boxes))
 }
 
 fn solve(req: Request, targets: Targets, boxes: BTreeMap<String, Bounds>) -> Result<Route, String> {

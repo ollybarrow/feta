@@ -20,6 +20,7 @@ mod history;
 mod intelligence;
 mod mechanical;
 mod modelling;
+mod motion_coordination;
 mod motion_path;
 mod motion_review;
 mod part_library;
