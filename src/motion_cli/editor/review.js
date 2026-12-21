@@ -1,6 +1,6 @@
 // Only the immutable, measured plans carry evidence. An edit or external
 // import always creates a fresh object. Undo restores the original reference.
-function createReview(original,{report,alternative,schedule,goals}) {
+function createReview(original,{report,alternative,schedule,goals,timing:profile}) {
   const chart=$('clearanceChart'), menu=$('track');
   const results=new Map([[original,report]]);
   const mm=x => +(1000*x).toPrecision(4)+' mm';
@@ -13,7 +13,9 @@ function createReview(original,{report,alternative,schedule,goals}) {
     return times[i]===time ? i : -1;
   }
   const current=() => track()?.samples[index()];
-  const stops=goals && goalPanel(goals,data);
+  const planned=() => motion.state.plan===alternative?.plan;
+  const stops=goals && goalPanel(goals,data,planned);
+  const rates=profile && jointTimingPanel(profile,planned);
   function mark(project) {
     stops?.mark(project);
     const hit=current(), svg=$('witness');
@@ -39,6 +41,7 @@ function createReview(original,{report,alternative,schedule,goals}) {
   let displayed,timing;
   function render() {
     timing?.render();
+    rates?.render();
     stops?.render();
     const r=data(), tr=track();
     $('stale').hidden=!!r;
@@ -85,10 +88,11 @@ function createReview(original,{report,alternative,schedule,goals}) {
     button.title=plan.name+' · '+(measured.clearancePass ? 'Sampled pass' : 'Clearance failed');
     button.classList.toggle('failed',!measured.clearancePass);
     button.onclick=() => update(() => {
-      const fraction=motion.state.time/motion.state.plan.duration;
-      if (motion.state.plan!==plan) motion.load(plan);
-      const times=measured.times;
-      motion.seek(times[nearestSample(times,measured.duration*fraction)]);
+      const {time,plan:before}=motion.state;
+      const leg=profile && data() && profile.legs.find(l => time===(planned() ? l.end : l.requestedEnd));
+      const target=leg ? plan===original ? leg.requestedEnd : leg.end : measured.duration*time/before.duration;
+      if (before!==plan) motion.load(plan);
+      motion.seek(measured.times[nearestSample(measured.times,target)]);
     });
   }
   bind('original',original,report);
@@ -128,7 +132,7 @@ function createReview(original,{report,alternative,schedule,goals}) {
     seek(times[Math.max(0,Math.min(j,times.length-1))]);
   };
   selectCheck();
-  const title=schedule ? 'Motion coordination' : 'Clearance review';
+  const title=schedule ? 'Motion coordination' : profile ? 'Joint timing' : 'Clearance review';
   document.title='Feta · '+title;
   document.querySelector('h1').textContent=title;
   if (schedule) {
@@ -136,6 +140,7 @@ function createReview(original,{report,alternative,schedule,goals}) {
     $('stale').textContent='Motion edited. Export and recheck clearance. Rerun coordinate-motion on the request to recompute timing.';
   }
   if (goals) $('stale').textContent='Motion edited. Rerun route-joints to check goals and clearance.';
+  if (profile) $('stale').textContent='Motion edited. Rerun route-joints to check timing and clearance.';
   $('review').hidden=false;
   new ResizeObserver(render).observe(chart);
   return {render,current,mark,snap,stops};

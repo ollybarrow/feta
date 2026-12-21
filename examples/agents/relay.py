@@ -78,10 +78,18 @@ def run(server, scene, request):
     if checked["revision"] != revision or not checked["report"]["pass"]:
         raise RuntimeError(checked)
     for sample in report["goals"]["samples"]:
-        label = f'{sample["time"]:4.1f} s   {sample["error"] * 1000:.5f} mm'
+        arrival = sample.get("scheduledTime", sample["time"])
+        label = f'{arrival:4.1f} s   {sample["error"] * 1000:.5f} mm'
         if "angleError" in sample:
             label += f'   {sample["angleError"]:.5f} deg'
         print(label)
+    if "timing" in report:
+        timing = report["timing"]
+        print(f'Duration {timing["requestedDuration"]:.3f} s -> {timing["duration"]:.3f} s')
+        for axis in timing["joints"]:
+            unit = "deg" if axis["kind"] == "hinge" else "m"
+            print(f'{axis["id"]}   {axis["peakSpeed"]:.4f} {unit}/s   '
+                  f'{axis["peakAcceleration"]:.4f} {unit}/s²')
     return {"motion": path["motion"], "report": report, "checks": checked["report"]}
 
 
@@ -89,11 +97,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("feta", type=Path)
     parser.add_argument("--goals", type=Path, default=MOTION / "relay-goals.json")
+    parser.add_argument("--timing", type=Path, help="Timing object with mode and joint limits")
     parser.add_argument("-o", type=Path, required=True)
     args = parser.parse_args()
     if args.o.exists():
         parser.error("Choose a new output directory")
     scene, request = cell(args.goals)
+    if args.timing:
+        request["timing"] = json.loads(args.timing.read_text(encoding="utf-8"))
     with subprocess.Popen([args.feta.resolve(), "serve"], stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE, text=True, encoding="utf-8") as server:
         files = run(server, scene, request)

@@ -8,6 +8,8 @@ To keyframe a model visually, use the [3D motion editor](motion-editor.md). Choo
 
 When several moving assemblies share a workcell, [coordinate their paths](motion-coordination.md). Specify travel frames or [speed and acceleration limits](motion-ramps.md) for each route. Feta inserts waits and bakes the synchronized slides and turns.
 
+To [set joint speed and acceleration limits](joint-timing.md), add `timing` to a joint route. Keep fixed deadlines or allow longer moves and inspect the peak rates offline.
+
 To visit timed tool positions and let Feta choose the joint angles and route around obstacles, use [Cartesian goals](cartesian-goals.md).
 
 To keep the joint poses at pickup and delivery and let Feta find a way past an obstacle, use [joint path planning](joint-paths.md). Include clearance checks for each pair of surfaces that must stay apart.

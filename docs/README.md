@@ -20,6 +20,7 @@ Start with [a desk lamp from a prompt](first-model.md) or [replay a complete mot
 - The [product film guide](video.md) covers camera plans, close-ups of named parts, frame previews and headless MP4 export.
 - [Animated films](animated-films.md) pair motion plans or animated Feta GLBs with a camera storyboard and track moving parts.
 - The [3D path planner](motion-paths.md) routes an assembly around obstacles and [turns it through narrow openings](motion-turns.md).
+- [Joint timing](joint-timing.md) checks speed and acceleration on arm routes. Retain fixed deadlines or give each move enough time and inspect the retimed motion offline.
 - [Cartesian goals](cartesian-goals.md) let you specify where a tool must be and when. Plan a three-station transfer, check target errors offline and film it from five angles.
 - [Joint path planning](joint-paths.md) finds a route between timed arm poses. Compare a blocked swing with the automatic lift, replay the animated GLB and film the transfer.
 - [Inverse kinematics](inverse-kinematics.md) converts timed positions and optional orientations into joint keys. Try the [six-axis camera rig](inverse-kinematics.md#control-orientation). Compare the original and solved paths offline.

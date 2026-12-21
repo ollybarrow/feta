@@ -1,0 +1,39 @@
+#jointTiming { display:grid; grid-template-columns:238px repeat(2,minmax(0,1fr)); border-top:1px solid var(--edge);
+  color:var(--quiet); font-size:12px; font-variant-numeric:tabular-nums }
+#jointLimits { display:grid; gap:5px; padding:10px 14px; grid-template-columns:minmax(0,1fr) auto;
+  align-items:center; border-right:1px solid var(--edge) }
+#jointLimits strong { color:var(--text); font-size:13px; white-space:nowrap }
+#jointLimits>div { grid-column:1/-1; display:flex; gap:6px; justify-content:space-between }
+#jointDuration { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--active) }
+#jointLimits select { padding:3px 7px; font-size:12px; height:28px; text-overflow:ellipsis }
+#rateJoint { grid-column:1/-1 }
+#review #jointLimits button { justify-self:end; height:27px; padding:0 9px }
+.jointRate { --ink:#76e4cb; display:grid; grid-template-rows:auto minmax(45px,1fr); gap:6px;
+  min-width:0; padding:10px 14px; background:#16181b }
+.jointRate:last-child { --ink:#ffb17c; border-left:1px solid var(--edge) }
+.jointRate>div:first-child { display:flex; gap:3px 7px; align-items:center; flex-wrap:wrap }
+.jointRate strong { color:var(--ink) }
+#review .jointRate button { margin-left:auto; padding:0 6px; font-size:12px; height:24px; color:var(--text) }
+.jointRate>div:last-child { position:relative; background:#101215; border-radius:5px; overflow:hidden }
+.jointRate svg { position:absolute; width:100%; height:100%; stroke:var(--ink); fill:var(--ink); fill-opacity:.14;
+  border-radius:5px }
+.jointRate>div:last-child::before { content:""; position:absolute; top:11%; width:100%; border-top:1px dashed #707881 }
+.jointRate>div:last-child::after { content:""; position:absolute; top:var(--y); left:var(--x); transform:translate(-50%,-50%);
+  background:var(--ink); width:6px; height:6px; border:1px solid white; border-radius:50%; pointer-events:none }
+.jointRate input { position:absolute; inset:0; width:100%; height:100%; padding:0; margin:0; opacity:0; cursor:crosshair }
+.jointRate>div:focus-within { outline:2px solid var(--active) }
+@media(max-width:1110px) {
+  .jointRate,#jointLimits { padding:8px 9px }
+  #review .jointRate button { margin-left:0 }
+}
+@media(max-width:940px) {
+  #jointTiming { grid-template-columns:1fr 1fr }
+  #jointLimits { grid-column:1/-1; grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto; border-right:none }
+  #rateJoint,#jointLimits>div { grid-column:auto }
+}
+@media(max-width:720px) {
+  #jointTiming { grid-template-columns:minmax(0,1fr) }
+  #jointLimits { grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) auto }
+  #jointLimits>div { grid-column:1/-1 }
+  .jointRate:last-child { border-top:1px solid var(--edge); border-left:none }
+}

@@ -18,7 +18,8 @@ pub(super) fn run(args: &[String]) -> Result<Value, Fault> {
             "request":"Literal hinge and slider plan with clearance checks and 1 to 12 bounded joint IDs in controls. Other joints must be driven or constant. Optional ease (linear or smooth), iterations (1 to 4096, default 512 per leg) and substeps (1 to 16, default 4).",
             "scope":"By default preserve the joint poses at control key times. Only specified clearance pairs are checked.",
             "goals":"Optional object with part (exact name), point (rest world XYZ in metres) and 2 to 256 increasing targets [seconds,x,y,z] in world metres from zero to duration. Control keys become guesses. Feta routes freely between goals. Set tolerance in metres (default 0.001). For orientation at each goal add orientations as [x,y,z,w] rotations from rest and optional angleTolerance in degrees (default 0.5).",
-            "review":"Compare the seed and routed plans offline. For solved goals the seed moves directly between the solved joint poses. Inspect report.goals for target errors."
+            "timing":"Optional object. In timing.limits give each control and optionally its driven followers a speed and acceleration by joint ID (degrees/s and degrees/s² for hinges, m/s and m/s² for sliders). Omit ease or use smooth. Use timing.mode fixed (default) to keep stop times or report timing_failed. Use stretch to extend short legs and shift later stops. See docs/joint-timing.md.",
+            "review":"Compare the seed and routed plans offline. For solved goals the seed moves directly between the solved joint poses. Inspect report.goals for target errors and report.timing for planned peaks. GLB playback interpolates frame samples."
         }));
     }
     let [file, request, flags @ .., o, out] = args else {
@@ -60,10 +61,12 @@ pub(super) fn run(args: &[String]) -> Result<Value, Fault> {
             .transpose()?;
         (route, clip, project)
     };
-    if let (Some(page), Some(_), Some(goals)) =
-        (&mut project, &route.motion, route.report.get("goals"))
-    {
-        page["review"]["goals"] = goals.clone();
+    if let (Some(page), Some(_)) = (&mut project, &route.motion) {
+        for key in ["goals", "timing"] {
+            if let Some(data) = route.report.get(key) {
+                page["review"][key] = data.clone();
+            }
+        }
     }
     let page = project.as_ref().map(editor::page).transpose()?;
     let seed = serde_json::to_vec(&route.seed)?;

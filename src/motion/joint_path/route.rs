@@ -53,12 +53,17 @@ fn append(
     Ok(())
 }
 
+pub(super) struct Path {
+    pub keys: Vec<(f64, Pose)>,
+    pub stops: Vec<usize>,
+}
+
 pub(super) fn plan_path(
     world: &mut World,
     stops: &[(f64, Pose)],
     r: &Request,
     report: &mut Value,
-) -> Result<Option<Vec<(f64, Pose)>>, String> {
+) -> Result<Option<Path>, String> {
     for (i, (t, q)) in stops.iter().enumerate() {
         if !world.valid(q)? {
             report["status"] = json!("blocked");
@@ -69,6 +74,7 @@ pub(super) fn plan_path(
     let mut keys = vec![stops[0].clone()];
     let bounds = world.space.bounds.clone();
     let mut detours = 0;
+    let mut indices = vec![0];
     for w in stops.windows(2) {
         let [(start, a), (end, b)] = [&w[0], &w[1]];
         let mut leg = json!({"start":start,"end":end,"direct":true});
@@ -93,13 +99,17 @@ pub(super) fn plan_path(
         leg["via"] = json!(path.len() - 2);
         legs.push(leg);
         append(&mut keys, *end, &path, &world.space)?;
+        indices.push(keys.len() - 1);
     }
     if keys.len() * r.controls.len() > 40_000 {
         return Err("joint path exceeds 40000 control keys".into());
     }
     report["status"] = json!(if detours == 0 { "direct" } else { "routed" });
     report["keyCount"] = json!(keys.len());
-    Ok(Some(keys))
+    Ok(Some(Path {
+        keys,
+        stops: indices,
+    }))
 }
 
 pub(super) fn direct(
@@ -124,6 +134,9 @@ fn program(
     keys: Vec<(f64, Pose)>,
     r: &Request,
 ) -> Result<(Value, Plan, crate::motion::Rig), String> {
+    if r.timing.is_some() {
+        raw["duration"] = json!(keys.last().unwrap().0);
+    }
     for (i, j) in plan.joints.iter().enumerate() {
         if let Some(k) = r.controls.iter().position(|id| *id == j.id) {
             let track: Vec<_> = keys.iter().map(|(time, q)| [*time, q[k]]).collect();

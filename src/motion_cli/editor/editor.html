@@ -175,6 +175,13 @@
       <canvas id="clearanceChart" tabindex="0" role="slider" aria-label="Clearance samples"
         aria-valuemin="0" title="Drag or use arrow keys to inspect samples. Hollow dots are beyond the probe."></canvas>
     </div>
+    <div id="jointTiming" hidden>
+      <div id="jointLimits">
+        <div><strong>Joint timing</strong><span id="jointDuration"></span></div>
+        <select id="rateJoint" aria-label="Joint speed and acceleration"></select>
+        <select id="arrival" aria-label="Jump to planned arrival"></select>
+      </div>
+    </div>
   </section>
   <section class="timeline" aria-label="Keyframe timeline">
     <div class="bar row">

@@ -11,6 +11,7 @@ pub(super) struct Axis {
     pub parent: Option<usize>,
     pub pivot: V,
     pub hinge: bool,
+    pub controlled: bool,
     pub direction: V,
     input: Input,
     limits: [f64; 2],
@@ -81,6 +82,7 @@ impl Space {
             roots.push(root);
             axes.push(Axis {
                 input,
+                controlled: root.is_some(),
                 limits,
                 parent: state.track.parent,
                 pivot: state.track.pivot,

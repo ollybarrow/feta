@@ -74,6 +74,7 @@ Look for **7 parts** in `inspect` and `"pass":true` in `$work/audit.json`. Open 
 | Render or convert a model | [Materials](docs/materials.md) · [4K and transparency](docs/rendering.md) · [Export formats](docs/exports.md) | Framing, scale and viewer compatibility |
 | Move an assembly around obstacles | [3D path planner](docs/motion-paths.md) | Slide and turn through waypoints, check clearances and export an animated GLB |
 | Coordinate crossing paths | [Motion coordination](docs/motion-coordination.md) | Schedule up to four moving assemblies, [coordinate turns](docs/motion-rotors.md) and [set speed and acceleration limits](docs/motion-ramps.md) |
+| Set an arm’s speed and acceleration | [Joint timing](docs/joint-timing.md) | Check deadlines, extend travel while keeping station holds and jump to peak rates in 3D |
 | Pick up, scan and deliver a crate | [Cartesian goals](docs/cartesian-goals.md) | Give an arm timed 3D positions and rotations, plan around two guards and check each stop |
 | Get a jointed arm past an obstacle | [Joint path planning](docs/joint-paths.md) | Keep pickup and delivery times, find a detour and compare the two motions in 3D |
 | Move a tool along a 3D path | [Inverse kinematics](docs/inverse-kinematics.md) | Solve hinge and slider keys from timed positions and orientations, then compare the result with the original motion |

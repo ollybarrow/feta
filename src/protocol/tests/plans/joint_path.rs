@@ -1,4 +1,5 @@
 mod goals;
+mod timing;
 use super::*;
 
 const TOOL: &str = "plan_joint_path";
@@ -24,6 +25,9 @@ fn agents_can_discover_the_read_only_planner_and_its_limits() {
         "route between Cartesian goals",
         "inverse kinematics around obstacles",
         "route tool poses",
+        "joint speed limits",
+        "joint acceleration limits",
+        "retime a robot arm",
     ] {
         let hits = operations::run(
             &mut s,

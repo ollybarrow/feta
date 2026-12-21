@@ -9,6 +9,8 @@ mod failures;
 mod goals;
 #[path = "joint_path/hinge.rs"]
 mod hinge;
+#[path = "joint_path/timing.rs"]
+mod timing;
 
 fn run(dir: &Path, args: &str, ok: bool) {
     let out = Command::new(env!("CARGO_BIN_EXE_feta"))

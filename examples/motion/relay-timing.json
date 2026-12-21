@@ -1,0 +1,9 @@
+{
+  "mode": "stretch",
+  "limits": {
+    "Swivel": {"speed": 50, "acceleration": 200},
+    "Extend": {"speed": 0.09, "acceleration": 0.25},
+    "Raise": {"speed": 35, "acceleration": 150},
+    "Level": {"speed": 19, "acceleration": 95}
+  }
+}

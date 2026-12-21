@@ -3,6 +3,7 @@ mod route;
 mod search;
 mod space;
 mod sweep;
+mod timing;
 mod world;
 
 use super::{editor, ik::goals, plan::Ease, Targets};
@@ -32,6 +33,7 @@ struct Request {
     goals: Option<goals::Goals>,
     #[serde(default)]
     ease: Ease,
+    timing: Option<timing::Timing>,
     #[serde(default = "iterations")]
     iterations: usize,
     #[serde(default = "substeps")]
@@ -60,6 +62,7 @@ fn solve(source: Targets<'_>, bytes: &[u8], request: Value) -> Result<Solution, 
     if !request.is_object() {
         return Err("expected a joint route request object".into());
     }
+    timing::check_shape(&request)?;
     let mut r: Request =
         serde_json::from_value(request).map_err(|e| format!("joint route: {e}"))?;
     if !(1..=12).contains(&r.controls.len())
@@ -70,6 +73,10 @@ fn solve(source: Targets<'_>, bytes: &[u8], request: Value) -> Result<Solution, 
     }
     let (mut seed, plan, rig) = editor::prepare(&source, r.plan.take())?;
     let space = space::Space::new(&plan, &rig, &r.controls)?;
+    if let Some(spec) = &r.timing {
+        r.ease = Ease::Smooth;
+        spec.validate(&r.controls, &rig, &space)?;
+    }
     let mut world = world::World::new(&source, bytes, &plan, &rig, space)?;
     let mut report = json!({"method":"rrt_connect","controls":r.controls,"bounds":world.space.bounds,
         "iterations":r.iterations,"substeps":r.substeps,"legs":[],
@@ -120,15 +127,36 @@ fn solve(source: Targets<'_>, bytes: &[u8], request: Value) -> Result<Solution, 
             .collect::<Vec<_>>());
         route::plan_path(&mut world, &stops, &r, &mut report)
     };
-    let motion = match plan_route() {
-        Ok(Some(keys)) => route::bake(&source, bytes, &plan, seed.clone(), keys, &r, &mut report)?,
-        Ok(None) => None,
+    let mut path = match plan_route() {
+        Ok(path) => path,
         Err(message) if world.exhausted => {
             report["status"] = json!("exhausted");
             report["reason"] = json!(message);
             None
         }
         Err(e) => return Err(e),
+    };
+    if let (Some(spec), Some(found)) = (&r.timing, &mut path) {
+        if let Some(times) = spec.schedule(found, &world.space, &rig, plan.fps, &mut report)? {
+            if let Some(goals) = &mut r.goals {
+                goals.retime(&times);
+            }
+        } else {
+            report["status"] = json!("timing_failed");
+            path = None;
+        }
+    }
+    let motion = match path {
+        Some(found) => route::bake(
+            &source,
+            bytes,
+            &plan,
+            seed.clone(),
+            found.keys,
+            &r,
+            &mut report,
+        )?,
+        None => None,
     };
     report["posesTested"] = json!(world.samples);
     report["pass"] = json!(motion.is_some());

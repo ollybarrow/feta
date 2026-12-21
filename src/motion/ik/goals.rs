@@ -151,6 +151,13 @@ impl Goals {
         Ok(Some(stops))
     }
 
+    // Only the replay clock changes. IK chose poses at the requested times.
+    pub(in crate::motion) fn retime(&mut self, arrivals: &[f64]) {
+        for (target, &time) in self.0.targets.iter_mut().zip(arrivals) {
+            target[0] = time;
+        }
+    }
+
     pub(in crate::motion) fn verify(&self, rig: &Rig) -> Result<(), String> {
         let r = &self.0;
         let owner = rig.owners[&r.part];

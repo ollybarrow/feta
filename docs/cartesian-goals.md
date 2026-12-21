@@ -75,7 +75,7 @@ Use the usual [joint planner fields](joint-paths.md#specify-the-route) with a `g
 | `orientations` | Optional world rotation from rest for each row. Feta normalizes each nonzero `[x,y,z,w]` quaternion. Identity is `[0,0,0,1]`. |
 | `angleTolerance` | Maximum angular error, greater than zero and at most 180°. Defaults to 0.5° when orientations are present. Omit it for position-only goals. |
 
-**Only the requested times constrain the tool pose.** Control keys serve as solver guesses, even at time zero. Include the current tool pose as the first goal. Repeat a pose at two times for a hold. Between stops the tool can move or turn freely. For a prescribed path throughout the move, use [inverse kinematics](inverse-kinematics.md). To fix the joint values themselves, omit `goals` and use [joint poses](joint-paths.md).
+**Only the stops constrain the tool pose.** Stops keep their requested times by default. With [joint timing](joint-timing.md) in `stretch` mode, use `scheduledTime` on each successful sample for its actual arrival. Control keys serve as solver guesses, even at time zero. Include the current tool pose as the first goal. Repeat a pose at two times for a hold. Between stops the tool can move or turn freely. For a prescribed path throughout the move, use [inverse kinematics](inverse-kinematics.md). To fix the joint values themselves, omit `goals` and use [joint poses](joint-paths.md).
 
 ## Check a plan before replaying it
 

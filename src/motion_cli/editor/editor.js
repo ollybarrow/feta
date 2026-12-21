@@ -67,7 +67,7 @@ function bindProject() {
   });
 }
 try {
-  motion=createMotion(scene,review?.schedule ? review.alternative.plan : plan);
+  motion=createMotion(scene,review?.schedule || review?.timing ? review.alternative.plan : plan);
   if (review) analysisPanel=createReview(plan,review);
   // Measure the stage with the correct inspector (new, slider or hinge) visible.
   bindInspector();

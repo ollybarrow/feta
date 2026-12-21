@@ -6,6 +6,7 @@
 
 ### Added
 
+- [Joint timing](docs/joint-timing.md) lets you check speed and acceleration limits, extend short moves while preserving holds and inspect joint peaks in the offline review.
 - [Cartesian goals](docs/cartesian-goals.md) let you route an arm between timed tool positions and optional rotations without prescribing joint angles. Compare detours and inspect each stop’s error in the offline review.
 - [Joint path planning](docs/joint-paths.md) lets an articulated arm find a detour between timed poses. Use `route-joints` or `plan_joint_path` to keep joint limits and drives, compare clearances offline and export the checked animation.
 - [Pose tracking](docs/inverse-kinematics.md#control-orientation) lets `solve-motion` and `solve_motion` control a part’s orientation along a 3D path. Compare position and angle errors in the offline review or film the six-axis camera example.
