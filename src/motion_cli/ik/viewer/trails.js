@@ -1,6 +1,6 @@
 // This canvas is aligned to the orthographic viewport. Draw through the
 // model so the user can see both paths when the target is inside a part.
-function drawPaths(canvas,view,report,samples,index) {
+function drawPaths(canvas,view,report,samples,index,paths,axes) {
   const g=canvas.getContext('2d'), w=canvas.clientWidth, h=canvas.clientHeight;
   g.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
   g.clearRect(0,0,w,h);
@@ -37,11 +37,18 @@ function drawPaths(canvas,view,report,samples,index) {
   }
   g.lineJoin=g.lineCap='round';
   const {actual,error}=samples[index], {target}=report.samples[index];
-  path(samples.map(s => s.actual),'#75e6cf77',1.5);
-  path(report.targets.map(t => t.slice(1)),amber,2,[5,6]);
-  path(samples.slice(0,index+1).map(s => s.actual),mint,2.6);
-  for (const t of report.targets) dot(t.slice(1),4,amber,ink);
-  if (error>report.tolerance) path([target,actual],red,2.2,[4,5]);
+  if (paths) {
+    path(samples.map(s => s.actual),'#75e6cf77',1.5);
+    path(report.targets.map(t => t.slice(1)),amber,2,[5,6]);
+    path(samples.slice(0,index+1).map(s => s.actual),mint,2.6);
+    for (const t of report.targets) dot(t.slice(1),4,amber,ink);
+    if (error>report.tolerance) path([target,actual],red,2.2,[4,5]);
+  }
+  if (axes) {
+    const draw=frameMarker(g,view,project,stroke);
+    draw(target,rotationAxes(report.samples[index].targetOrientation),amber,true);
+    draw(actual,samples[index].axes ?? rotationAxes(samples[index].actualOrientation),mint,false);
+  }
   dot(target,11,amber);
   dot(actual,5,'#fff',mint);
 }

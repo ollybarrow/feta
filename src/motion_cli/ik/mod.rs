@@ -14,8 +14,8 @@ const USAGE: &str = "feta solve-motion SOURCE.json|MODEL.glb REQUEST.json [--rev
 pub(super) fn run(args: &[String]) -> Result<Value, Fault> {
     if args.is_empty() || args == ["--help"] {
         return Ok(json!({"usage":USAGE,"guide":"docs/inverse-kinematics.md",
-            "request":"Literal plan, part, point in rest world metres, bounded joint IDs in controls, timed [seconds,x,y,z] targets, optional tolerance in metres and ease.",
-            "scope":"Tracks position at frame and key times. Use refine for additional playback checks. Include clearance checks in the plan for obstacles."}));
+            "request":"Literal plan, part, point in rest world metres, bounded joint IDs in controls, timed [seconds,x,y,z] targets, optional tolerance in metres and ease. To control orientation add one [x,y,z,w] quaternion per target in orientations, with angleTolerance in degrees.",
+            "scope":"Tracks position and optional world rotation from rest at frame and key times. Use refine for additional playback checks. Include clearance checks in the plan for obstacles."}));
     }
     let [file, request, flags @ .., o, out] = args else {
         return Err(USAGE.into());
@@ -78,6 +78,9 @@ pub(super) fn run(args: &[String]) -> Result<Value, Fault> {
         "motion":dest.join("motion.json"),"report":dest.join("report.json"),
         "checks":dest.join("checks.json"),"maxError":project["report"]["maxError"],
         "sampleCount":project["report"]["sampleCount"]});
+    if let Some(angle) = project["report"].get("maxAngleError") {
+        result["maxAngleError"] = angle.clone();
+    }
     if let Some(page) = html {
         let path = dest.join("review.html");
         save(&path, &page)?;

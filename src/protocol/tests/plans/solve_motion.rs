@@ -1,3 +1,4 @@
+mod orientation;
 use super::*;
 
 const TOOL: &str = "solve_motion";
@@ -18,6 +19,9 @@ fn discover_read_only_inverse_kinematics_and_its_input_contract() {
         "inverse kinematics",
         "move the end effector",
         "solve joint angles",
+        "control tool orientation",
+        "track quaternion targets",
+        "solve poses",
     ] {
         let result = operations::run(
             &mut s,

@@ -8,19 +8,20 @@ function reviewMotion(project,$) {
   }
   const geometry=createGeometry(scene,(node,pose) => pose.get(owners.get(node.name))?.matrix);
   const seedRig=compileRig(seed);
-  const seedSamples=samples.map(({time,target}) => {
+  const seedSamples=samples.map(({time,target,targetOrientation}) => {
     const m=seedRig.pose(time).get(owners.get(part)).matrix;
     const actual=[0,1,2].map(i => m[i]*point[0]+m[i+3]*point[1]+m[i+6]*point[2]+m[i+9]);
-    return {actual,error:Math.hypot(...actual.map((x,i) => x-target[i]))};
+    const sample={actual,error:Math.hypot(...actual.map((x,i) => x-target[i]))};
+    if (targetOrientation) Object.assign(sample,seedOrientation(m,targetOrientation));
+    return sample;
   });
   const tracks={seed:{rig:seedRig,samples:seedSamples},solved:{rig:compileRig(plan),samples}};
-  for (const t of Object.values(tracks)) {
-    t.worst=t.samples.reduce((j,s,i) => s.error>t.samples[j].error ? i : j,0);
-  }
   const label=(id,text) => { $(id).textContent=text; };
   const seconds=t => t.toFixed(3)+' s';
   const mm=x => Number((x*1000).toPrecision(5))+' mm';
   const gap=x => x>0 && x<1e-6 && tolerance>=1e-6 ? '<0.001 mm' : mm(x);
+  const degrees=x => x>0 && x<.001 && report.angleTolerance>=.001 ?
+    '<0.001°' : Number(x.toPrecision(5))+'°';
   const decimal=n => String(Number(n.toFixed(3)));
   const value=(id,n) => kinds.get(id)==='hinge' ? decimal(n)+'°' : mm(n);
   function element(parent,tag,text) {
@@ -45,6 +46,14 @@ function reviewMotion(project,$) {
   $('name').title=plan.name;
   label('part',part);
   label('tolerance',mm(tolerance));
+  if (report.orientations) {
+    $('angular').hidden=$('axes').hidden=false;
+    $('angular').parentElement.classList.add('oriented');
+    label('angleTolerance',degrees(report.angleTolerance));
+    label('quantity','Position error');
+    label('toolLegend','Tool');
+    label('scope','Dashed axes show the target. Solid axes show the tool. Errors are sampled.');
+  }
   label('duration',seconds(plan.duration));
   if (report.playback.length) {
     const lastCheck=report.playback.at(-1);
@@ -52,6 +61,13 @@ function reviewMotion(project,$) {
     label('before',gap(report.playback[0].maxError));
     label('after',gap(lastCheck.maxError));
     label('tested',lastCheck.samples);
+    if (report.orientations) {
+      const list=$('tested').parentElement;
+      for (const [name,row] of [['Initial angle',report.playback[0]],['Refined angle',lastCheck]]) {
+        element(list,'dt',name);
+        element(list,'dd',degrees(row.maxAngleError));
+      }
+    }
   }
   function nearest(t) {
     let lo=0,hi=last;
@@ -70,21 +86,40 @@ function reviewMotion(project,$) {
     return index;
   });
   const view=motionStage(project,$,geometry,tracks);
-  const graph=errorGraph($('graph'),report,plan.duration,t => jump(nearest(t)));
   let track=tracks.solved,index=0,request=null;
+  function metric(panel,field,limit,format) {
+    const peakIndices=new Map();
+    for (const {samples:points} of Object.values(tracks)) {
+      const peak=points.reduce((j,s,i) => s[field]>points[j][field] ? i : j,0);
+      peakIndices.set(points,peak);
+    }
+    const canvas=panel.querySelector('canvas');
+    const graph=errorGraph(canvas,samples,plan.duration,t => jump(nearest(t)),limit,field);
+    const peak=panel.querySelector('button span');
+    const readout=panel.querySelector('strong');
+    const status=panel.querySelector('.row span');
+    panel.querySelector('button').onclick=() => jump(peakIndices.get(track.samples));
+    return i => {
+      const points=track.samples;
+      const value=points[i][field], maximum=points[peakIndices.get(points)][field];
+      graph(points,i,maximum);
+      peak.classList.toggle('missed',maximum>limit);
+      panel.classList.toggle('missed',value>limit);
+      status.textContent=value>limit ? 'Above limit' : 'Within limit';
+      readout.textContent=format(value);
+      peak.textContent=format(maximum);
+    };
+  }
+  const position=metric($('tracking'),'error',tolerance,gap);
+  const angle=report.orientations && metric($('angular'),'angleError',report.angleTolerance,degrees);
   function seek(i) {
     index=i;
     time.value=i;
     const {target,time:t}=samples[i];
-    const {actual,error}=track.samples[i];
+    const {actual}=track.samples[i];
     const pose=view(track,i);
-    graph(track,i);
-    const fail=error>tolerance;
-    $('peak').classList.toggle('missed',track.samples[track.worst].error>tolerance);
-    $('tracking').classList.toggle('missed',fail);
-    label('status',fail ? 'Above limit' : 'Within limit');
-    label('distance',gap(error));
-    label('peak',gap(track.samples[track.worst].error));
+    position(i);
+    if (angle) angle(i);
     label('clock',seconds(t));
     time.setAttribute('aria-valuetext',seconds(t));
     label('count','Sample '+(i+1)+' / '+samples.length);
@@ -110,7 +145,6 @@ function reviewMotion(project,$) {
   function jump(i) { playing(false); seek(i); }
   $('prev').onclick=() => jump(stops.findLast(n => n<index) ?? 0);
   $('next').onclick=() => jump(stops.find(n => n>index) ?? last);
-  $('worst').onclick=() => jump(track.worst);
   waypoints.onchange=() => jump(Number(waypoints.value));
   time.oninput=() => jump(time.valueAsNumber);
   for (const button of $('mode').children) button.onclick=() => {

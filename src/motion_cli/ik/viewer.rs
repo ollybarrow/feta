@@ -14,6 +14,8 @@ const TEMPLATE: &str = concat!(
     "\n",
     include_str!("../editor/kinematics.js"),
     "\n",
+    include_str!("viewer/orientation.js"),
+    "\n",
     include_str!("viewer/stage.js"),
     "\n",
     include_str!("viewer/trails.js"),

@@ -4,6 +4,7 @@ function motionStage({scene,report},$,geometry,tracks) {
   const dot=(a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   let yaw=17, pitch=42, focus, width, baseWidth, drag;
   let track=tracks.solved, index=0, frame=track.rig.pose(0);
+  let paths=true, axes=!!report.orientations;
   function camera() {
     const a=yaw*Math.PI/180, b=pitch*Math.PI/180;
     const sy=Math.sin(a), cy=Math.cos(a), sp=Math.sin(b), cp=Math.cos(b);
@@ -12,7 +13,7 @@ function motionStage({scene,report},$,geometry,tracks) {
   function render() {
     const view=camera();
     draw({view,frame,aspect:model.width/model.height});
-    if (!trail.hidden) drawPaths(trail,view,report,track.samples,index);
+    if (!trail.hidden) drawPaths(trail,view,report,track.samples,index,paths,axes);
   }
   function fit() {
     const view=camera(), axes=[view.right,view.up,view.toward];
@@ -29,10 +30,24 @@ function motionStage({scene,report},$,geometry,tracks) {
     // Keep both paths in shot even when their starting poses differ.
     for (const {samples} of Object.values(tracks)) for (const s of samples) include(s.actual);
     for (const s of report.samples) include(s.target);
-    for (const part of scene.parts) {
-      const m=geometry.pose(part,frame);
-      const [x,y,z]=part.center;
-      include([0,1,2].map(i => m[i]*x+m[i+3]*y+m[i+6]*z+m[i+9]),part.half,m);
+    function includeModel(pose) {
+      for (const part of scene.parts) {
+        const m=geometry.pose(part,pose);
+        const [x,y,z]=part.center;
+        include([0,1,2].map(i => m[i]*x+m[i+3]*y+m[i+6]*z+m[i+9]),part.half,m);
+      }
+    }
+    includeModel(frame);
+    // A stationary tip can hide a wide sweep of the body. Bound the number
+    // of part projections on resize and always include the current pose.
+    if (report.orientations) {
+      const last=report.samples.length-1;
+      const steps=Math.max(1,Math.min(last,120,Math.floor(16000/scene.parts.length)));
+      for (const {rig} of Object.values(tracks)) {
+        for (let i=0;i<=steps;i++) {
+          includeModel(rig.pose(report.samples[Math.round(i*last/steps)].time));
+        }
+      }
     }
     focus=[0,1,2].map(k => axes.reduce((sum,axis,i) => sum+axis[k]*(hi[i]+lo[i])/2,0));
     baseWidth=width=1.23*Math.max(1e-12,hi[0]-lo[0],(hi[1]-lo[1])*model.width/model.height);
@@ -77,11 +92,13 @@ function motionStage({scene,report},$,geometry,tracks) {
   for (const [id,a,b] of [['top',0,90],['side',90,0],['iso',17,42]]) {
     $(id).onclick=() => { yaw=a; pitch=b; fit(); };
   }
-  $('guides').onclick=() => {
-    trail.hidden=$('legend').hidden=!trail.hidden;
-    $('guides').setAttribute('aria-pressed',!trail.hidden);
+  function toggle(id,on) {
+    trail.hidden=$('legend').hidden=!paths && !axes;
+    $(id).setAttribute('aria-pressed',on);
     render();
-  };
+  }
+  $('guides').onclick=() => toggle('guides',paths=!paths);
+  if (axes) $('axes').onclick=() => toggle('axes',axes=!axes);
   resize();
   new ResizeObserver(resize).observe(stage);
   return (next,i) => {

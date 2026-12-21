@@ -74,7 +74,7 @@ Look for **7 parts** in `inspect` and `"pass":true` in `$work/audit.json`. Open 
 | Render or convert a model | [Materials](docs/materials.md) · [4K and transparency](docs/rendering.md) · [Export formats](docs/exports.md) | Framing, scale and viewer compatibility |
 | Move an assembly around obstacles | [3D path planner](docs/motion-paths.md) | Slide and turn through waypoints, check clearances and export an animated GLB |
 | Coordinate crossing paths | [Motion coordination](docs/motion-coordination.md) | Schedule up to four moving assemblies, [coordinate turns](docs/motion-rotors.md) and [set speed and acceleration limits](docs/motion-ramps.md) |
-| Move a tool along a 3D path | [Inverse kinematics](docs/inverse-kinematics.md) | Solve hinge and slider keys from timed positions and compare the result with the original motion |
+| Move a tool along a 3D path | [Inverse kinematics](docs/inverse-kinematics.md) | Solve hinge and slider keys from timed positions and orientations, then compare the result with the original motion |
 | Reserve space around moving parts | [Motion envelopes](docs/motion-envelope.md) | Slice the swept space and reuse it as editable boxes or a static GLB |
 | Diagnose a collision | [3D clearance review](docs/motion-review.md) | Scrub to the closest parts, compare moves and export a revised plan |
 | Animate parts in 3D | [Offline motion editor](docs/motion-editor.md) | Pick pivots, keyframe hinges and sliders and export a motion plan |
@@ -284,6 +284,8 @@ To [plan a detour](docs/motion-paths.md), run `target/release/feta route-motion 
 To [turn through a narrow opening](docs/motion-turns.md), run `target/release/feta route-motion examples/motion/passage.json examples/motion/passage-route.json --editor -o out/passage`. Watch a 320 mm synthesizer turn sideways to pass through a 161 mm gate. Use **Trace point** to see how a corner swings past the scanner.
 
 To [coordinate two carriers](docs/motion-coordination.md), run `target/release/feta coordinate-motion examples/motion/junction.json examples/motion/junction-schedule.json --review -o out/junction`. Open `out/junction/review.html` and compare **Together** and **Scheduled** at 1.5 seconds.
+
+To [turn a camera around the front of its lens](docs/inverse-kinematics.md#control-orientation), run `target/release/feta solve-motion examples/video/camera.json examples/motion/ember-pose.json --review -o out/lens`. Compare position and angle errors in `review.html` or film the animation with the [four-shot storyboard](examples/motion/ember-pose-film.json).
 
 To [solve joint angles from a path](docs/inverse-kinematics.md), run `target/release/feta solve-motion examples/motion/reach.json examples/motion/reach-ik.json --review -o out/inspection`. Open `review.html` to compare the crate’s original arc with its new level pass.
 

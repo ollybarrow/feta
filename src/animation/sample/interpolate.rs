@@ -56,7 +56,7 @@ impl Sampler<'_> {
     }
 }
 
-fn slerp(a: [f64; 4], mut b: [f64; 4], t: f64) -> [f64; 4] {
+pub(crate) fn slerp(a: [f64; 4], mut b: [f64; 4], t: f64) -> [f64; 4] {
     let mut dot = a.iter().zip(b).map(|(x, y)| x * y).sum::<f64>();
     if dot < 0. {
         dot = -dot;

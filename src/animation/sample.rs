@@ -1,4 +1,4 @@
-mod interpolate;
+pub(super) mod interpolate;
 use super::{open, save, timeline, unit};
 use crate::inspect::access::idx;
 use interpolate::{Curve, Sampler};

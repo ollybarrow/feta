@@ -1,11 +1,10 @@
 // Horizontal scale follows time, even with keys between frame boundaries.
-function errorGraph(canvas,report,duration,jump) {
-  const {tolerance,samples}=report;
+function errorGraph(canvas,samples,duration,jump,tolerance,field) {
   const g=canvas.getContext('2d');
   const pad=7;
-  let track=null,index=0;
+  let points=null,index=0,peak=0;
   function paint() {
-    if (!track) return;
+    if (!points) return;
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if (!w || !h) return;
     const ratio=Math.min(devicePixelRatio,2);
@@ -16,7 +15,6 @@ function errorGraph(canvas,report,duration,jump) {
     }
     g.setTransform(width/w,0,0,height/h,0,0);
     g.clearRect(0,0,w,h);
-    const peak=track.samples[track.worst].error;
     const x=time => pad+(w-pad*2)*time/duration;
     const y=err => h-pad-(h-pad*2)*err/Math.max(tolerance,peak);
     const color=peak>tolerance ? '#ff937f' : '#75e6cf';
@@ -29,7 +27,7 @@ function errorGraph(canvas,report,duration,jump) {
     g.setLineDash([]);
     g.lineJoin='round';
     g.beginPath();
-    for (const [i,p] of track.samples.entries()) g.lineTo(x(samples[i].time),y(p.error));
+    for (const [i,p] of points.entries()) g.lineTo(x(samples[i].time),y(p[field]));
     g.strokeStyle=color;
     g.lineWidth=1.6;
     g.stroke();
@@ -42,10 +40,10 @@ function errorGraph(canvas,report,duration,jump) {
     g.fillStyle='#fff';
     g.fillRect(cursor,0,1,h);
     g.beginPath();
-    g.arc(cursor,y(track.samples[index].error),3.5,0,2*Math.PI);
+    g.arc(cursor,y(points[index][field]),3.5,0,2*Math.PI);
     g.fill();
   }
   canvas.onclick=e => jump((e.offsetX-pad)/(canvas.clientWidth-2*pad)*duration);
   new ResizeObserver(paint).observe(canvas);
-  return (next,i) => { track=next; index=i; paint(); };
+  return (next,i,max) => { points=next; index=i; peak=max; paint(); };
 }

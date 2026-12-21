@@ -1,4 +1,8 @@
-use super::{Plan, V};
+use super::{
+    pose::{normalize, Pose},
+    Plan, V,
+};
+use crate::motion::transform::{ID, Q};
 use crate::motion::{plan::Ease, timeline};
 use serde::Deserialize;
 use serde_json::Value;
@@ -12,6 +16,10 @@ pub(super) struct Request {
     pub point: V,
     pub controls: Vec<String>,
     pub targets: Vec<[f64; 4]>,
+    #[serde(default, deserialize_with = "present")]
+    pub orientations: Option<Vec<Q>>,
+    #[serde(default, rename = "angleTolerance", deserialize_with = "present")]
+    pub angle_tolerance: Option<f64>,
     #[serde(default)]
     pub ease: Ease,
     #[serde(default)]
@@ -20,12 +28,19 @@ pub(super) struct Request {
     pub tolerance: f64,
 }
 
+// Omission is allowed. Explicit null would silently discard a constraint.
+fn present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    d: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(d).map(Some)
+}
+
 fn default_tolerance() -> f64 {
     0.001
 }
 
 impl Request {
-    pub fn times(&self, plan: &Plan) -> Result<Vec<f64>, String> {
+    pub fn times(&mut self, plan: &Plan) -> Result<Vec<f64>, String> {
         let path = &self.targets;
         if !((1..=16).contains(&self.controls.len())
             && self.tolerance > 0.
@@ -41,6 +56,21 @@ impl Request {
             return Err(
                 "use 2..1024 increasing [seconds,x,y,z] targets from zero to duration".into(),
             );
+        }
+        if let Some(rotations) = &mut self.orientations {
+            if rotations.len() != path.len() {
+                return Err("provide one [x,y,z,w] orientation for each target".into());
+            }
+            let tolerance = self.angle_tolerance.get_or_insert(0.5);
+            if !(*tolerance > 0. && *tolerance <= 180.) {
+                return Err("angleTolerance must be positive and at most 180 degrees".into());
+            }
+            for rotation in rotations {
+                *rotation =
+                    normalize(*rotation).ok_or("expected a nonzero orientation quaternion")?;
+            }
+        } else if self.angle_tolerance.is_some() {
+            return Err("angleTolerance requires orientations".into());
         }
         if self
             .point
@@ -68,7 +98,7 @@ impl Request {
         Ok(times)
     }
 
-    pub fn target(&self, t: f64) -> V {
+    pub fn target(&self, t: f64) -> Pose {
         let i = self
             .targets
             .partition_point(|k| k[0] < t)
@@ -80,6 +110,12 @@ impl Request {
         } else {
             u
         };
-        from_fn(|k| a[k + 1] * (1. - w) + b[k + 1] * w)
+        Pose {
+            point: from_fn(|k| a[k + 1] * (1. - w) + b[k + 1] * w),
+            rotation: self
+                .orientations
+                .as_ref()
+                .map_or(ID, |q| crate::animation::slerp(q[i - 1], q[i], w)),
+        }
     }
 }

@@ -15,6 +15,7 @@
     <div class="toolbar">
       <strong id="name"></strong>
       <button id="guides" aria-pressed="true">Path</button>
+      <button id="axes" aria-pressed="true" hidden>Axes</button>
       <button id="iso" title="Three-quarter view">3D</button>
       <button id="top">Top</button>
       <button id="side">Side</button>
@@ -23,7 +24,7 @@
     <div id="stage">
       <canvas id="model" aria-label="Articulated assembly"></canvas>
       <canvas id="trails" aria-label="Goal and tool trajectories"></canvas>
-      <div id="legend"><span>Target</span><span>Tool path</span></div>
+      <div id="legend"><span>Target</span><span id="toolLegend">Tool path</span></div>
     </div>
     <div id="transport">
       <button id="play" aria-label="Play" title="Play">
@@ -41,14 +42,21 @@
     </div>
   </section>
   <aside aria-label="Path measurements">
-    <div id="tracking">
-      <div class="row"><h2>Tracking error</h2><span id="status"></span></div>
+    <div id="tracking" class="metric">
+      <div class="row"><h2 id="quantity">Tracking error</h2><span id="status"></span></div>
       <strong id="distance"></strong>
       <dl><dt>Tolerance</dt><dd id="tolerance"></dd></dl>
       <canvas id="graph" aria-label="Position error over time"></canvas>
       <button id="worst">Peak key error <span id="peak"></span></button>
     </div>
-    <div>
+    <div id="angular" class="metric" hidden>
+      <div class="row"><h2>Orientation error</h2><span id="angleStatus"></span></div>
+      <strong id="angle"></strong>
+      <dl><dt>Tolerance</dt><dd id="angleTolerance"></dd></dl>
+      <canvas id="angleGraph" aria-label="Angular error over time"></canvas>
+      <button id="worstAngle">Peak key error <span id="anglePeak"></span></button>
+    </div>
+    <div id="location">
       <h2 id="part"></h2>
       <table>
         <thead><tr><th>mm</th><th>Target</th><th>Actual</th></tr></thead>
@@ -66,5 +74,5 @@
 </main>
 <footer>
   Drag to orbit · Shift-drag to pan · Scroll to zoom · Select a point on the chart to jump to a sample<br>
-  Path markers show through geometry. Errors measure position at sampled poses only. Seed values use the browser preview.
+  <span id="scope">Path markers show through geometry. Errors measure position at sampled poses only.</span> Seed values use the browser preview.
 </footer>

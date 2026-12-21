@@ -8,6 +8,7 @@ mod tests;
 
 use serde_json::Value;
 
+pub(crate) use sample::interpolate::slerp;
 pub use sample::pose;
 pub(crate) use sample::{first_pose, sampler};
 

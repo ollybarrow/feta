@@ -1,5 +1,6 @@
-//! Position inverse kinematics on Feta's existing hinge and slider timelines.
+//! Point and pose inverse kinematics on Feta's existing hinge and slider timelines.
 mod chain;
+mod pose;
 mod refine;
 mod request;
 mod step;
@@ -12,6 +13,7 @@ use super::{
 };
 use crate::{inspect::import::Imported, project::Snapshot};
 use chain::Chain;
+use pose::Pose;
 use request::Request;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -48,21 +50,29 @@ fn solve(source: Targets<'_>, spec: Value) -> Result<Solution, String> {
         let mut tracks = vec![Vec::new(); r.controls.len()];
         let mut prior = None;
         let mut max_error = 0f64;
+        let mut max_angle = 0f64;
         let mut pass = true;
 
         let planned = times.len();
         for &time in &times {
             let target = r.target(time);
-            let fit = step::fit(&chain, time, target, prior.as_deref(), r.tolerance);
+            let fit = step::fit(&chain, time, target, prior.as_deref(), &r);
             work += fit.iterations * plan.joints.len();
-            if !fit.error.is_finite() || work > 5_000_000 {
+            if !fit.error.cost.is_finite() || work > 5_000_000 {
                 return Err("IK numerical or iteration budget exceeded".into());
             }
             let values: BTreeMap<_, _> = r.controls.iter().zip(&fit.q).collect();
-            samples.push(json!({"time":time,"target":target,"actual":fit.actual,
-            "error":fit.error,"values":values,"iterations":fit.iterations}));
-            max_error = max_error.max(fit.error);
-            if fit.error > r.tolerance {
+            let mut sample = json!({"time":time,"target":target.point,"actual":fit.actual.point,
+            "error":fit.error.distance,"values":values,"iterations":fit.iterations});
+            if r.orientations.is_some() {
+                sample["targetOrientation"] = json!(target.rotation);
+                sample["actualOrientation"] = json!(fit.actual.rotation);
+                sample["angleError"] = json!(fit.error.degrees);
+                max_angle = max_angle.max(fit.error.degrees);
+            }
+            samples.push(sample);
+            max_error = max_error.max(fit.error.distance);
+            if !fit.error.passes(&r) {
                 pass = false;
                 break;
             }
@@ -88,8 +98,8 @@ fn solve(source: Targets<'_>, spec: Value) -> Result<Solution, String> {
             }
             let owner = baked.owners[&r.part];
             for (i, &t) in times.iter().enumerate() {
-                let actual = baked.frame(Some(owner), i).point(r.point);
-                if len(sub(actual, r.target(t))) > r.tolerance {
+                let actual = Pose::replay(&r, &baked, owner, i);
+                if !r.target(t).residual(actual, r.weight()).passes(&r) {
                     return Err(format!("IK replay outside tolerance at {t}s"));
                 }
             }
@@ -104,11 +114,17 @@ fn solve(source: Targets<'_>, spec: Value) -> Result<Solution, String> {
             }
             motion = pass.then_some(raw);
         }
-        let report = json!({"method":"damped_least_squares","part":r.part,"point":r.point,
+        let mut report = json!({"method":"damped_least_squares","part":r.part,"point":r.point,
         "controls":r.controls,"targets":r.targets,"samples":samples,"maxError":max_error,
         "tolerance":r.tolerance,"pass":pass,"sampleCount":samples.len(),"plannedSampleCount":planned,"playback":playback,
         "ease":if r.ease==Ease::Smooth {"smooth"} else {"linear"},
         "scope":"Point tracking at sampled times in metres. Plan checks and obstacles require separate verification."});
+        if let Some(rotations) = &r.orientations {
+            report["orientations"] = json!(rotations);
+            report["angleTolerance"] = json!(r.angle_tolerance);
+            report["maxAngleError"] = json!(max_angle);
+            report["scope"] = json!("Sampled position in metres and orientation in degrees. Plan checks and obstacles require separate verification.");
+        }
         return Ok(Solution {
             seed,
             motion,

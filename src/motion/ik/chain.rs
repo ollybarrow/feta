@@ -1,7 +1,8 @@
 //! Collapse each chain of drives to one keyed input, including limits on followers.
+use super::pose::{Pose, Twist};
 use super::{Joint, Kind, Plan, Request, Rig, V};
 use crate::animation::Key;
-use crate::motion::transform::{add, cross, scale, spin, sub, unit, Frame, ID};
+use crate::motion::transform::{cross, product, scale, spin, sub, unit, Frame, ID};
 
 #[derive(Clone, Copy)]
 struct Input<'a> {
@@ -140,7 +141,8 @@ impl<'a> Chain<'a> {
     }
 
     /// Sum world-space joint velocities for all joints sharing a control.
-    pub fn evaluate(&self, time: f64, q: &[f64]) -> (V, Vec<V>) {
+    pub fn evaluate(&self, time: f64, q: &[f64], weight: f64) -> (Pose, Vec<Twist>) {
+        let mut rotation = ID;
         let mut base = Frame::REST;
         let mut axes = vec![];
         for s in &self.segments {
@@ -166,14 +168,29 @@ impl<'a> Chain<'a> {
                 rotation: if s.hinge { spin(s.axis, v) } else { ID },
                 scale: [1.; 3],
             };
+            if weight != 0. && s.hinge {
+                rotation = product(rotation, key.rotation);
+            }
             base = base.child(s.pivot, ID, key);
         }
         let actual = base.point(self.point);
-        let mut columns = vec![[0.; 3]; q.len()];
+        let mut columns = vec![[0.; 6]; q.len()];
         for (k, axis, pivot) in axes {
             let velocity = pivot.map_or(axis, |p| cross(axis, sub(actual, p)));
-            columns[k] = add(columns[k], scale(velocity, self.bounds[k].step));
+            let step = self.bounds[k].step;
+            for i in 0..3 {
+                columns[k][i] += velocity[i] * step;
+                if pivot.is_some() {
+                    columns[k][i + 3] += axis[i] * step * weight;
+                }
+            }
         }
-        (actual, columns)
+        (
+            Pose {
+                point: actual,
+                rotation,
+            },
+            columns,
+        )
     }
 }

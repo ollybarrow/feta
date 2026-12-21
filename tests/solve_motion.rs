@@ -3,8 +3,12 @@ use feta::inspect::part_bounds;
 use serde_json::{json, Value};
 use std::{fs, path::Path, process::Command};
 
+#[path = "solve_motion/ember.rs"]
+mod ember;
 #[path = "solve_motion/failures.rs"]
 mod failures;
+#[path = "solve_motion/orientation.rs"]
+mod orientation;
 #[path = "solve_motion/refine.rs"]
 mod refine;
 

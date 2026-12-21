@@ -17,7 +17,7 @@ button:not(:disabled):hover { background:#343942; color:var(--ink) }
 button:disabled { opacity:.4; cursor:default }
 #mode { margin-left:auto; border-radius:9px; border:1px solid var(--edge); padding:3px; gap:3px }
 #mode button { min-width:78px }
-#mode [aria-pressed=true],button#guides[aria-pressed=true] { color:var(--cool); background:#163934; border-color:#2d6259 }
+#mode [aria-pressed=true],.toolbar [aria-pressed=true] { color:var(--cool); background:#163934; border-color:#2d6259 }
 main { display:grid; grid-template-columns:minmax(0,1fr) 290px; gap:15px; align-items:start }
 section,aside { background:#191c20; border:1px solid var(--edge); border-radius:14px; overflow:hidden }
 .toolbar { padding:10px 12px 10px 18px; gap:2px }
@@ -45,20 +45,25 @@ input { margin:0; min-width:0; width:100%; height:25px; accent-color:var(--cool)
 #count { margin-left:auto; font-size:12px }
 select { min-width:170px; max-width:100%; padding:5px 9px }
 aside>div { padding:16px 18px; border-top:1px solid var(--edge) }
-#tracking { border:none; --tone:var(--cool) }
-#tracking.missed { --tone:#ff937f }
-.row,#worst { justify-content:space-between }
-#distance { display:block; font-size:30px; font-weight:600; letter-spacing:-.035em; margin:8px 0 2px; color:var(--tone) }
-#status { font-size:12px; color:var(--tone) }
+#tracking { border:none }
+.metric { --tone:var(--cool) }
+.metric.missed { --tone:#ff937f }
+.row,.metric button { justify-content:space-between }
+.metric>strong { display:block; font-size:30px; font-weight:600; letter-spacing:-.035em; margin:8px 0 2px; color:var(--tone) }
+.metric .row span { font-size:12px; color:var(--tone) }
 dl { margin:10px 0 0; display:grid; gap:7px 12px; grid-template-columns:1fr auto; font-size:13px }
-#tracking dl { margin:0 }
+.metric dl { margin:0 }
 dd { text-align:right; margin:0; font-weight:600 }
 dt { overflow-wrap:anywhere }
 #values { max-height:215px; overflow:auto }
-#graph { display:block; width:100%; height:74px; margin:12px 0 8px; cursor:crosshair; background:#10151c; border-radius:6px }
-#worst { width:100%; border-color:#414650; padding:6px 10px }
-#peak { color:var(--ink) }
-#peak.missed { color:#ff937f }
+.metric canvas { display:block; width:100%; height:74px; margin:12px 0 8px; cursor:crosshair; background:#10151c; border-radius:6px }
+.metric button { width:100%; border-color:#414650; padding:6px 10px }
+.metric button span { color:var(--ink) }
+.metric button .missed { color:#ff937f }
+.oriented>div { padding-block:11px }
+.oriented .metric>strong { margin-top:1px; font-size:24px }
+.oriented .metric canvas { margin:7px 0; height:52px }
+.oriented dl { row-gap:4px }
 table { width:100%; margin-top:8px; font-size:13px; text-align:right; border-spacing:0; table-layout:fixed }
 td,th { padding:3px 0; overflow-wrap:anywhere }
 th:first-child { width:30px; text-align:left }
@@ -70,7 +75,8 @@ footer { padding:14px 0; font-size:13px; line-height:1.8 }
   main { grid-template-columns:minmax(0,1fr); gap:10px }
   aside { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
   #tracking { grid-row:span 2 }
-  aside>div:nth-child(2) { border:none }
+  .oriented #tracking { grid-row:auto }
+  aside:not(.oriented) #location,.oriented #angular { border:none }
   #stage { height:clamp(285px,50svh,540px) }
 }
 @media(max-width:620px) {
@@ -84,6 +90,6 @@ footer { padding:14px 0; font-size:13px; line-height:1.8 }
   .toolbar button { padding:5px }
   aside { display:block }
   aside>div { padding:14px }
-  aside>div:nth-child(2) { border-top:1px solid var(--edge) }
+  aside:not(.oriented) #location,.oriented #angular { border-top:1px solid var(--edge) }
   #legend { font-size:11px; top:7px; left:7px }
 }
