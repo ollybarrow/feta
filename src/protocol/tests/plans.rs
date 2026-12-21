@@ -1,5 +1,6 @@
 mod animation;
 mod motion_coordination;
+mod motion_envelope;
 mod motion_path;
 mod motion_review;
 use super::*;

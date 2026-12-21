@@ -1,0 +1,72 @@
+<body>
+<script id="project" type="application/json">__FETA_ENVELOPE__</script>
+<header>
+  <span class="brand"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M2 8 17 1 30 7 15 14Zm0 3 12 6v14L2 25Zm15 6 13-7v6l-13 7Zm0 9 8-4v5l-8 4Z"/></svg>Feta</span>
+  <h1>Motion envelope</h1>
+  <div role="group" aria-label="Visible layers" id="layers">
+    <button id="onlyModel" aria-pressed="false">Model</button>
+    <button id="both" aria-pressed="true">Overlay</button>
+    <button id="onlyEnvelope" aria-pressed="false">Envelope</button>
+  </div>
+</header>
+<noscript>Enable JavaScript to explore this motion envelope.</noscript>
+<output id="error" role="alert" hidden></output>
+<main>
+  <section aria-label="3D view">
+    <div class="toolbar">
+      <strong id="name"></strong>
+      <button id="iso" title="Three-quarter view">3D</button>
+      <button id="top">Top</button>
+      <button id="side">Side</button>
+      <button id="fit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/></svg>Fit</button>
+    </div>
+    <div id="stage">
+      <canvas id="model" aria-label="Animated assembly"></canvas>
+      <canvas id="envelope" aria-label="Reserved space"></canvas>
+      <svg id="compass" viewBox="-40 -40 80 80" aria-hidden="true">
+        <g color="#ff9985"><line/><text>X</text></g>
+        <g color="#81efd1"><line/><text>Y</text></g>
+        <g color="#8fc9ff"><line/><text>Z</text></g>
+      </svg>
+    </div>
+    <div id="transport">
+      <button id="play" aria-label="Play" title="Play">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg>
+      </button>
+      <output id="clock"></output>
+      <input id="time" type="range" aria-label="Time in seconds" min="0" step="any" value="0">
+      <span id="duration"></span>
+    </div>
+  </section>
+  <aside>
+    <div class="readout">
+      <h2>Reserved volume</h2>
+      <strong id="volume"></strong>
+      <div id="counts"></div>
+      <dl>
+        <dt>Cell size</dt><dd id="cell"></dd>
+        <dt>Added margin</dt><dd id="margin"></dd>
+      </dl>
+    </div>
+    <div class="measure">
+      <h2>Outer dimensions</h2>
+      <dl>
+        <dt>X · Width</dt><dd id="x"></dd>
+        <dt>Y · Height</dt><dd id="y"></dd>
+        <dt>Z · Depth</dt><dd id="z"></dd>
+      </dl>
+    </div>
+    <div id="slice">
+      <label for="cut">Envelope cut · Y</label>
+      <output id="height"></output>
+      <input type="range" id="cut" aria-label="Envelope cut height" min="1">
+      <button id="full">Show full height</button>
+    </div>
+    <details>
+      <summary id="selection"></summary>
+      <ul id="parts"></ul>
+    </details>
+  </aside>
+</main>
+<footer>Drag to orbit · Shift-drag to pan · Scroll to zoom<br>
+The overlay shows reserved space through the model. Check actual clearances separately.</footer>

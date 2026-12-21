@@ -18,7 +18,8 @@ use crate::{
 use layers::Layers;
 use serde::Deserialize;
 use serde_json::{json, Value};
-use space::{Bounds, Budget};
+pub(super) use space::Bounds;
+use space::Budget;
 use std::collections::{BTreeMap, BTreeSet};
 use turn::{Pose, Turn};
 
@@ -93,7 +94,7 @@ pub fn native(source: &Snapshot, input: &Value) -> Result<Route, String> {
     solve(req, Targets::Native(source), native_bounds(source)?)
 }
 
-fn native_bounds(source: &Snapshot) -> Result<BTreeMap<String, Bounds>, String> {
+pub(super) fn native_bounds(source: &Snapshot) -> Result<BTreeMap<String, Bounds>, String> {
     let session = project::portable_session(source)?;
     let meshes = session.meshes();
     let mut boxes = BTreeMap::new();
@@ -114,7 +115,9 @@ pub fn imported(source: &Imported, input: &Value) -> Result<Route, String> {
     solve(req, targets, boxes)
 }
 
-fn imported_bounds(source: &Imported) -> Result<(Targets<'_>, BTreeMap<String, Bounds>), String> {
+pub(super) fn imported_bounds(
+    source: &Imported,
+) -> Result<(Targets<'_>, BTreeMap<String, Bounds>), String> {
     let mut boxes = BTreeMap::new();
     for m in &source.meshes {
         boxes.insert(m.name.clone(), Bounds::mesh(m)?);

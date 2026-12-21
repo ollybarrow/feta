@@ -1,0 +1,55 @@
+{
+  "name": "Reach 04",
+  "duration": 4,
+  "fps": 12,
+  "checks": [
+    {
+      "kind": "travel",
+      "joint": "Swivel",
+      "min": 180
+    },
+    {
+      "kind": "travel",
+      "joint": "Raise",
+      "min": 26
+    },
+    {
+      "kind": "travel",
+      "joint": "Extend",
+      "min": 0.118
+    },
+    {
+      "kind": "displacement",
+      "part": "Tool crate",
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "point": [
+        0.445,
+        0.15,
+        0
+      ],
+      "min": 0.95
+    },
+    {
+      "kind": "clearance",
+      "a": [
+        "Tool crate"
+      ],
+      "b": [
+        "Feed platform",
+        "Dock platform"
+      ],
+      "min": 0.008,
+      "probe": 0.04
+    }
+  ],
+  "joints": [
+    {"id":"Swivel","kind":"hinge","axis":[0,1,0],"pivot":[0,0,0],"parts":["Yaw *"],"limits":[-180,0],"keys":[[0,0],[0.5,0],[3.5,-180],[4,-180]],"ease":"smooth"},
+    {"id":"Raise","kind":"hinge","axis":[0,0,1],"pivot":[0,0.36,0],"parent":"Swivel","parts":["Lift *"],"limits":[0,26],"keys":[[0,0],[1.5,26],[2.5,26],[4,0]],"ease":"smooth"},
+    {"id":"Extend","kind":"slider","axis":[1,0,0],"parent":"Raise","parts":["Reach *"],"limits":[0,0.118],"keys":[[0,0],[2,0.118],[4,0.07]],"ease":"smooth"},
+    {"id":"Level","kind":"hinge","axis":[0,0,1],"pivot":[0.445,0.36,0],"parent":"Extend","parts":["Tool *"],"drive":{"joint":"Raise","ratio":-1,"offset":0},"limits":[-26,0]}
+  ]
+}

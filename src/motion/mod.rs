@@ -2,6 +2,7 @@
 mod checks;
 mod clearance;
 pub mod editor;
+pub mod envelope;
 mod plan;
 pub mod review;
 mod rig;

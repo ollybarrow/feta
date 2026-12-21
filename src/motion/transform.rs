@@ -46,7 +46,7 @@ impl Frame {
         axes: AXES,
         origin: [0.; 3],
     };
-    fn vector(self, p: V) -> V {
+    pub(super) fn vector(self, p: V) -> V {
         let [a, b, c] = self.axes;
         add(add(scale(a, p[0]), scale(b, p[1])), scale(c, p[2]))
     }

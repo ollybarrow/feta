@@ -2,6 +2,8 @@
 
 Give Feta a payload, a destination and a minimum gap. It finds a route for a rigid assembly, builds synchronized joint tracks and checks the animated mesh. By default the assembly only slides. Allow [turns](motion-turns.md) to get through a narrow opening. Start with a native scene, a semantic snapshot or a static GLB. The same planner is available to agents as `plan_motion_path`.
 
+When the obstacle can move, [reserve its entire travel](motion-envelope.md) and route around the resulting boxes.
+
 For several assemblies that follow fixed paths and need to take turns, use [motion coordination](motion-coordination.md).
 
 ![The Flux carrier following a dashed trajectory around two staggered guards in the offline motion editor](images/gallery/flux-route.png)

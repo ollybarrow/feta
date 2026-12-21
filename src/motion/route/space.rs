@@ -5,7 +5,7 @@ use crate::model::Mesh;
 use std::array::from_fn;
 
 #[derive(Clone, Copy)]
-pub(super) struct Bounds {
+pub(in crate::motion) struct Bounds {
     pub lo: V,
     pub hi: V,
 }

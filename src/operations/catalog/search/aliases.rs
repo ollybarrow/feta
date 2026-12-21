@@ -11,6 +11,7 @@ const TASKS: &[(&str, &str)] = &[
     ("simulate_motion", "simulate mechanism|moving collision|motion collision|collision animation|collision open|motion study|joint limits|range motion"),
     ("review_motion", "clearance timeline|collision timeline|contact timeline|collision between frames|clearance between frames|closest approach|clearance over time|motion clearance|when parts collide|collision window|subframe collision"),
     ("coordinate_motion", "coordinate moving assemblies|coordinate rotating assemblies|coordinate turns|schedule rotating parts|crossing arcs|synchronize rotations|acceleration limits|speed limits|motion ramp|smooth braking|quintic motion|coordinate payloads|schedule payloads|schedule motion|crossing paths|coordinate robots|motion scheduling|multi robot coordination|multi payload|insert waits|move multiple assemblies|synchronize motion|synchronise motion"),
+    ("motion_envelope", "swept volume|sweep volume|motion envelope|swept envelope|reserve space|keep out zone|keepout zone|keep out volume|space for moving parts|occupied space|travel envelope|swing clearance|voxel sweep"),
     ("plan_motion_path", "motion path|motion planning|move part around obstacles|move around obstacles|obstacle avoidance|collision free path|plan detour|route motion|rotate through gap|turn sideways|turn part sideways|turn through opening|rotate around obstacles|path rotation"),
     ("animate", "motion sequence|keyframes|animate assembly"),
     ("understand", "rig|moving parts|identify joints"),

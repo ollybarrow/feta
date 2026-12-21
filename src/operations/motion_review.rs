@@ -6,10 +6,9 @@ use crate::{
 };
 use serde_json::{json, Value};
 
-fn plan_schema() -> Value {
+pub(super) fn literal_plan_schema() -> Value {
     // Start from the animation vocabulary, but accept only literal motion.
     let mut plan = motion_schema();
-    plan["required"] = json!(["name", "duration", "fps", "joints", "checks"]);
     let fields = plan["properties"].as_object_mut().unwrap();
     fields.retain(|name, _| {
         matches!(
@@ -39,8 +38,14 @@ fn plan_schema() -> Value {
     }
     props["pivot"]["description"] = json!("Rest world point in metres, required for hinges.");
     props["keys"]["description"] = json!("Increasing [seconds, degrees for hinges or metres for sliders] pairs. Omit for driven joints.");
+    plan
+}
+
+fn plan_schema() -> Value {
+    let mut plan = literal_plan_schema();
+    plan["required"] = json!(["name", "duration", "fps", "joints", "checks"]);
     let selectors = json!({"type":"array","minItems":1,"items":{"type":"string"}});
-    let checks = &mut fields["checks"];
+    let checks = &mut plan["properties"]["checks"];
     checks["description"] = json!("Include at least one clearance check between disjoint selections. Only clearance checks produce tracks. Use simulate_motion for other checks.");
     checks["minItems"] = json!(1);
     checks["contains"] = json!({"type":"object","required":["kind","a","b","min"],"additionalProperties":false,
