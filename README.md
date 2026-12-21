@@ -60,6 +60,7 @@ Look for **7 parts** in `inspect` and `"pass":true` in `$work/audit.json`. Open 
 
 | User request | Start with | Check before delivery |
 | --- | --- | --- |
+| Fit a curved panel to measurements and verify the exported shape | [Measured surfaces](docs/spline-surfaces.md) · [MCP example](examples/agents/surface.py) |
 | Make a model or edit named parts | [Scene format](docs/model-format.md) · [Examples](examples/) · [Revision history](docs/model-history.md) | Part names, units and [measurements](docs/measurements.md) |
 | Compare concepts or build a complete design | [Ideas](#explore-rough-prototypes-with-ideas) for alternatives · [Studio](#give-a-team-a-brief) for one reviewed model | Gallery trade-offs or Studio acceptance in `status.json` |
 | Edit an STL, OBJ, GLB or STEP | [Recover a mesh](docs/reverse.md) · [Import CAD](docs/cad-import.md) | Recovered dimensions and any retained mesh sections |
@@ -110,7 +111,7 @@ target/release/feta tools --name plan_disassembly
 
 The first command ranks `plan_disassembly` and `exploded_view`. The second shows the exact input schema and example. Use `ranked` for the order across groups and `groups` for details.
 
-MCP discovery mode exposes four tools for [341 operations](docs/agent-toolkit.md#discover-capabilities). Use `check_update` for version checks. After initialization, these [MCP `tools/call` parameters](docs/agent-interfaces.md#mcp) find `inspect`, get its schema and read the scene.
+MCP discovery mode exposes four tools for [344 operations](docs/agent-toolkit.md#discover-capabilities). Use `check_update` for version checks. After initialization, these [MCP `tools/call` parameters](docs/agent-interfaces.md#mcp) find `inspect`, get its schema and read the scene.
 
 ```jsonl
 {"name":"discover_tools","arguments":{"query":"how many parts?","details":true,"limit":3}}

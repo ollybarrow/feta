@@ -43,3 +43,15 @@ pub(super) fn check_segments(n: usize) -> Result<(), String> {
         Err("segments must be between 3 and 256".into())
     }
 }
+
+/// Account for subtraction roundoff on inclusive surface tolerances, such as
+/// 501 mm - 500 mm. Zero tolerance gets no slack.
+pub(crate) fn within_tolerance(a: V, b: V, distance: f64, tolerance: f64) -> bool {
+    let magnitude = a
+        .into_iter()
+        .chain(b)
+        .map(f64::abs)
+        .fold(distance, f64::max);
+    let slack = (8. * f64::EPSILON * magnitude).min(tolerance * 1e-9);
+    distance <= tolerance + slack
+}

@@ -164,6 +164,7 @@ fn resize(shape: &mut Shape, scale: [f64; 3], pivot: [f64; 3]) -> Result<(), Str
             }
         }
         Shape::SectionLoft(loft) => loft.sections.iter_mut().flatten().for_each(position),
+        Shape::SplineSurface(surface) => surface.grid.iter_mut().flatten().for_each(position),
         _ => {
             return Err(
                 "this shape requires uniform scaling, set uniform to true in match_size".into(),

@@ -1,10 +1,12 @@
 mod animation;
+mod fit_surface;
 mod joint_path;
 mod motion_coordination;
 mod motion_envelope;
 mod motion_path;
 mod motion_review;
 mod solve_motion;
+mod surface_error;
 use super::*;
 
 fn put() -> Value {

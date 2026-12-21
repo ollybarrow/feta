@@ -129,6 +129,7 @@ pub(super) fn reduce(shape: &mut Shape, chord: f64) {
                     .collect();
             }
         }
+        Shape::SplineSurface(surface) => surface.tolerance = surface.tolerance.max(chord),
         Shape::Mesh(mesh) => super::indexed::reduce(mesh, chord),
         Shape::MeshBuffer(_) | Shape::Box { .. } => (),
     }

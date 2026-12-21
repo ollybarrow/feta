@@ -94,6 +94,12 @@ impl Linear {
                     *p = point(*p);
                 }
             }
+            Shape::SplineSurface(spec) => {
+                for p in spec.grid.iter_mut().flatten() {
+                    *p = point(*p);
+                }
+                spec.flip ^= self.reverse;
+            }
             _ => {
                 mesh::bake(part, source, baked)?;
                 let Shape::Mesh(mesh) = &mut part.shape else {

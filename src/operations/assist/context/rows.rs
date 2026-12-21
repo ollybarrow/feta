@@ -44,6 +44,7 @@ pub(in crate::operations::assist) fn kind(shape: &Shape) -> &'static str {
         Shape::Mesh(_) => "mesh",
         Shape::MeshBuffer(_) => "mesh_buffer",
         Shape::SectionLoft(_) => "section_loft",
+        Shape::SplineSurface(_) => "spline_surface",
     }
 }
 

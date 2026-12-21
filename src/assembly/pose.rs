@@ -87,6 +87,11 @@ impl Pose {
                     *p = position(*p);
                 }
             }
+            Shape::SplineSurface(spec) => {
+                for p in spec.grid.iter_mut().flatten() {
+                    *p = position(*p);
+                }
+            }
             Shape::Mesh(spec) => {
                 for p in &mut spec.positions {
                     *p = position(*p);

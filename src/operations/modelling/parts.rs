@@ -128,6 +128,7 @@ fn filter(edit: &mut Edit, a: &Value) -> Result<()> {
                 | "lathe"
                 | "loft"
                 | "section_loft"
+                | "spline_surface"
                 | "radial_pattern"
         )
     {
@@ -156,6 +157,7 @@ fn filter(edit: &mut Edit, a: &Value) -> Result<()> {
                 Shape::Loft { .. } => "loft",
                 Shape::Lathe(_) => "lathe",
                 Shape::SectionLoft(_) => "section_loft",
+                Shape::SplineSurface(_) => "spline_surface",
                 Shape::RadialPattern(_) => "radial_pattern",
             };
             let matches = p.name.contains(contains)

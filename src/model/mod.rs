@@ -15,6 +15,8 @@ mod sections;
 mod sets;
 pub(crate) use sets::Sets;
 mod shapes;
+pub(crate) mod spline;
+pub use spline::SplineSurface;
 pub(crate) mod surface;
 mod tangents;
 mod types;
@@ -94,6 +96,7 @@ pub fn generate(part: &Part) -> Result<Mesh, String> {
 
 fn generate_shape_into(mesh: &mut Mesh, shape: &Shape, depth: usize) -> Result<(), String> {
     match shape {
+        Shape::SplineSurface(spec) => spline::build(mesh, spec),
         Shape::MeshBuffer(b) => indexed::build(mesh, &b.expand()?),
         Shape::Mesh(spec) => indexed::build(mesh, spec),
         Shape::SectionLoft(spec) => sections::build(mesh, spec),

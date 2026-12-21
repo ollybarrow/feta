@@ -96,6 +96,7 @@ fn adjust(shape: &mut Shape, tol: f64) {
                     .collect();
             }
         }
+        Shape::SplineSurface(surface) => surface.tolerance = surface.tolerance.max(tol),
         Shape::Mesh(_) | Shape::MeshBuffer(_) | Shape::Box { .. } => (),
     }
 }

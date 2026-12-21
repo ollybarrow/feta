@@ -23,6 +23,8 @@ Use **Packed** by default. Plain `feta build`, native Studio, team assembly and 
 
 For [guarded edits](docs/guarded-edits.md), use `scene_context` and `select_parts` to confirm the target. Check `change_impact` with available plans and artifacts. Carry measured requirements from `review_intent` into `transaction`. Test with `dryRun:true`, then apply the same checks with the original `ifRevision` and require `committed:true`. Review `error.report.recovery` on failure. For a hidden feature, `repair_visual` can propose a move within explicit limits.
 
+For a [measured curved panel](docs/spline-surfaces.md), use `fit_surface` on an ordered XYZ grid with independent checkpoints. Require `pass` before applying its metre part with `put` and the returned revision. Use `measure_surface_error` on the delivered GLB. Report the maximum deviation, sample count and unchecked regions. Keep inferred landmarks separate from measurements.
+
 For a [visual review](docs/visual-review.md), use `visual_review` or `feta visual-review` to trace pixels to named parts. Pick coordinates on that tool's own image, keep the view, size, target and frame width fixed across revisions, and guard edits with `ifRevision`. Check final materials and transparency in the delivered render.
 
 For a [transparent PNG](docs/rendering.md#transparent-and-solid-backgrounds), use `feta render model.glb --transparent -o cutout.png` or pass `{"transparent":true}` to `preview`. Add `--keep-shadow` for a CPU studio ground shadow. Use `--background '#151F34'` for a solid sRGB backdrop.

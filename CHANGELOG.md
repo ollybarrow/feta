@@ -6,6 +6,7 @@
 
 ### Added
 
+- [Measured surfaces](docs/spline-surfaces.md) let agents fit editable curved panels to XYZ grids and check reference points against live geometry and exported GLBs. Inspect the worst offset in millimetres or compare exports with a deviation map.
 - [Joint timing](docs/joint-timing.md) lets you check speed and acceleration limits, extend short moves while preserving holds and inspect joint peaks in the offline review.
 - [Cartesian goals](docs/cartesian-goals.md) let you route an arm between timed tool positions and optional rotations without prescribing joint angles. Compare detours and inspect each stop’s error in the offline review.
 - [Joint path planning](docs/joint-paths.md) lets an articulated arm find a detour between timed poses. Use `route-joints` or `plan_joint_path` to keep joint limits and drives, compare clearances offline and export the checked animation.

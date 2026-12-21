@@ -85,6 +85,16 @@ impl Unit {
                     }
                 }
             }
+            Shape::SplineSurface(surface) => {
+                if supplied("grid") {
+                    for point in surface.grid.iter_mut().flatten() {
+                        scale(point)?;
+                    }
+                }
+                if supplied("tolerance") {
+                    scale(std::slice::from_mut(&mut surface.tolerance))?;
+                }
+            }
             Shape::Lathe(lathe) => {
                 if supplied("origin") {
                     scale(&mut lathe.origin)?;

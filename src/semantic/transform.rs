@@ -44,6 +44,12 @@ impl Transform {
                     self.position(p);
                 }
             }
+            Shape::SplineSurface(surface) => {
+                for p in surface.grid.iter_mut().flatten() {
+                    self.position(p);
+                }
+                surface.tolerance *= self.scale;
+            }
             Shape::Lathe(lathe) => {
                 self.position(&mut lathe.origin);
                 for station in &mut lathe.profile {

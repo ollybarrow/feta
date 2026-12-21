@@ -1,5 +1,7 @@
 # Modelling tools
 
+Use [`fit_surface`](spline-surfaces.md) to turn a rectangular grid of XYZ measurements into an editable curved part. Verify the delivered triangles with `measure_surface_error`.
+
 Use the 32 `scene_*` tools to try an edit before applying it. Each returns a validated `scene`, the session `revision` and a list of `bakedParts`. The live scene and undo history stay unchanged. Pass the returned `scene` to another modelling tool to continue editing, or call `load` with that scene and the original `ifRevision` to adopt the result.
 
 ## Try a layout

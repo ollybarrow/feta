@@ -10,9 +10,7 @@
     },
     "name": {
       "description": "Unique part or scene name; 1–128 UTF-8 bytes without surrounding whitespace or control characters.",
-      "maxLength": 128,
-      "minLength": 1,
-      "type": "string"
+      "type": "string", "minLength": 1, "maxLength": 128
     },
     "parts": {
       "items": {
@@ -23,16 +21,10 @@
             "description": "Unit for geometry lengths and positions. Angles, directions, counts and scale factors are unchanged.",
             "enum": ["m", "mm", "cm", "in", "meter", "meters", "metre", "metres", "millimeter", "millimeters", "millimetre", "millimetres", "centimeter", "centimeters", "centimetre", "centimetres", "inch", "inches"]
           },
-          "color": {
-            "description": "sRGB hex color.",
-            "pattern": "^#[0-9A-Fa-f]{6}$",
-            "type": "string"
-          },
+          "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "description": "sRGB hex color."},
           "name": {
             "description": "Unique part or scene name; 1–128 UTF-8 bytes without surrounding whitespace or control characters.",
-            "maxLength": 128,
-            "minLength": 1,
-            "type": "string"
+            "type": "string", "minLength": 1, "maxLength": 128
           },
           "material": {
             "description": "Optional glTF material. Presets choose an sRGB color and PBR factors. Explicit part color, numeric factors and PNGs override their defaults. Mesh vertex colors are linear RGBA multipliers.",
@@ -174,6 +166,18 @@
                   "axis": {"$ref": "#vector"},
                   "count": {"type": "integer", "minimum": 1, "maximum": 256},
                   "shape": {"$ref": "#shape"}
+                }
+              },
+              {
+                "type": "object", "additionalProperties": false, "required": ["type", "grid", "tolerance"],
+                "description": "Open bicubic surface through a rectangular grid of world XYZ points. Optional dimensionless parameters u (one per column) and v (one per row) must strictly increase and default to uniform spacing.",
+                "properties": {
+                  "type": {"const": "spline_surface"},
+                  "grid": {"type": "array", "minItems": 2, "maxItems": 64, "items": {"type": "array", "minItems": 2, "maxItems": 64, "items": {"$ref": "#xyz"}}},
+                  "tolerance": {"$ref": "#length", "description": "Tessellation tolerance in the part or scene length unit."},
+                  "u": {"type": "array", "minItems": 2, "maxItems": 64, "uniqueItems": true, "items": {"type": "number"}},
+                  "v": {"type": "array", "minItems": 2, "maxItems": 64, "uniqueItems": true, "items": {"type": "number"}},
+                  "flip": {"type": "boolean", "default": false, "description": "Reverse triangle winding and normals."}
                 }
               }
             ]

@@ -59,7 +59,7 @@ fn take<T: DeserializeOwned>(args: &mut Value, key: &str) -> Result<T, Fault> {
     optional(args, key)?.ok_or_else(|| format!("missing {key}").into())
 }
 
-fn model(s: &Session, args: &Value, standard: bool) -> Result<Vec<u8>, Fault> {
+pub(super) fn model(s: &Session, args: &Value, standard: bool) -> Result<Vec<u8>, Fault> {
     if let Some(data) = args.get("glbBase64") {
         return STANDARD
             .decode(data.as_str().ok_or("expected base64 string")?)

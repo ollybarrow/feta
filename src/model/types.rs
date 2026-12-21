@@ -140,6 +140,8 @@ pub enum Shape {
     MeshBuffer(super::MeshBuffer),
     #[serde(rename = "section_loft")]
     SectionLoft(super::shapes::Sections),
+    #[serde(rename = "spline_surface")]
+    SplineSurface(super::SplineSurface),
     Lathe(super::shapes::Lathe),
     #[serde(rename = "radial_pattern")]
     RadialPattern(super::shapes::Pattern),

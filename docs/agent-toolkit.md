@@ -50,6 +50,8 @@ Use the same requests in `feta serve` or pass each `args` object directly to `di
 | Try this query | First tool | Why |
 | --- | --- | --- |
 | `visual reasoning` | `visual_review` | Identify the part under a pixel and check what hides a required feature. |
+| `fit surface to grid` | `fit_surface` | Fit an editable spline through measured points. |
+| `point cloud deviation` | `measure_surface_error` | Find the worst miss on a live part or exported GLB. |
 | `is this watertight?` | `inspect_geometry` | Inspect welded mesh topology. |
 | `3D print this` | `print` | Estimate a job or prepare a build plate. |
 | `fit four copies on the bed` | `print_bed_layout` | Calculate a layout for the copies. |
@@ -62,7 +64,7 @@ Use `--literal` or `"mode":"literal"` for the original case-insensitive substrin
 
 ## Discover capabilities
 
-The catalogue contains 341 operations. From an empty session, try the [clearance example](../examples/agents/clearance.py) with `python3 examples/agents/clearance.py target/release/feta`. It combines a diameter stack, an editable CAD test gauge and bed layout.
+The catalogue contains 344 operations. From an empty session, try the [clearance example](../examples/agents/clearance.py) with `python3 examples/agents/clearance.py target/release/feta`. It combines a diameter stack, an editable CAD test gauge and bed layout.
 
 The [engineering example](../examples/agents/engineering.py) works from an empty session too. It diagnoses a failing beam, ranks alternative designs, selects panel stock for a vented enclosure and saves a 3MF package. See [the walkthrough](design-tools.md) for the outputs and assumptions.
 
@@ -79,14 +81,14 @@ The [engineering example](../examples/agents/engineering.py) works from an empty
 
 All 33 examples run locally without saving files or calling external workers by default. Use `learn_from_feedback` with `persist:true` to save a record, or `prepare_production` with a new ZIP path to write an archive. Setting `backend:"worker"` on a team review or benchmark can share inputs with the configured worker. These four tools have no read-only hint. Check the requested arguments and client permissions before enabling them.
 
-The following seven groups provide 218 read-only operations. Each tool in these two tables includes a complete, runnable argument object in `tool.inputSchema.examples[0]` when requested by name.
+The following seven groups provide 219 read-only operations. Each tool in these two tables includes a complete, runnable argument object in `tool.inputSchema.examples[0]` when requested by name.
 
 | Group | Count | What to try |
 | --- | ---: | --- |
 | [components](component-tools.md) | 32 | Generate a parametric hinge or bearing and edit its parameters. |
 | [profiles](profile-tools.md) | 32 | Make an extrudable structural section, cutout or gear outline. |
 | [construction](construction-tools.md) | 32 | Solve intersections, tangencies, fillets or polygon offsets. |
-| [modelling](modelling-tools.md) | 32 | Align, mate or array parts and review a proposed scene before loading it. |
+| [modelling](modelling-tools.md) | 33 | Align, mate or array parts and review a proposed scene before loading it. |
 | [mechanics](mechanical-tools.md) | 32 | Size gears, linkages, shafts and other machine elements. |
 | [electrical](electrical-tools.md) | 32 | Check power, signals, PCB geometry and wire losses. |
 | [print_design](print-design-tools.md) | 26 | Plan filament and resin jobs, calibrate fits and create test pieces. |
@@ -113,6 +115,7 @@ In compact MCP mode, `tool_schema` returns just the input schema. Nested input s
 | [Test and apply a repair](guarded-edits.md) | [`review_intent`](design-intent.md), [`change_impact`](change-impact.md), [`repair_visual`](visual-repair.md) |
 | Change multiple parts safely | `transaction`, `undo`, `redo`, [`history`](model-history.md) |
 | Build an [editable CAD design](cad-tools.md) in mm | `create_sketch`, `solve_sketch`, `extrude`, `revolve`, [`sweep`, `loft`](cad-loft.md), `shell`, `pattern`, `edit_feature`, `rollback`, `cad_history` |
+| [Reconstruct and verify curved panels](spline-surfaces.md) | `fit_surface`, `measure_surface_error` |
 | Build precision geometry or run [bounded repairs](engineering-loop.md) | `cad_build`, `cad_rebuild`, `cad_import`, `run_engineering_loop` |
 | [Understand geometry](spatial-tools.md) | `inspect_geometry`, `query_faces`, `measure_between`, `find_free_space`, `section_view`, `detect_interference`, `visual_compare`, `explain_model` |
 | [Analyse a beam](structural-tools.md) | `simulate_load`, `find_weak_points`, `suggest_material` |
