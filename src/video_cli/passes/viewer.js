@@ -1,6 +1,10 @@
 const get = id => document.getElementById(id);
-const {fps,size:[w,h],frames} = JSON.parse(get('pass-data').textContent);
+const {fps,size:[w,h],frames,layers:available} = JSON.parse(get('pass-data').textContent);
 const layers = [['beauty','Beauty','Final colour'],['depth','Depth','16-bit grayscale'],['normal','Normals','Camera space'],['parts','Part IDs','Visible surfaces'],['mask','Mask','Selection']];
+if (available.overlay) {
+  layers.splice(1,0,['clean','Clean','Without labels'],['overlay','Overlay','Callouts with alpha']);
+  get('choices').classList.add('extended');
+}
 const slider = get('slider'), play = get('play'), count = frames.length;
 const number = n => String(n).padStart(2,'0');
 let index = 0, active = 0, timer = 0;
@@ -11,6 +15,7 @@ for (const el of document.querySelectorAll('nav button,input')) el.disabled = co
 const buttons = layers.map(([key,label,caption],i) => {
   const button = document.createElement('button'), img = new Image(), text = document.createElement('span');
   img.alt = '';
+  if (key==='overlay') img.className = 'alpha';
   text.textContent = label;
   text.appendChild(document.createElement('small')).textContent = caption;
   button.append(img,text);
@@ -30,6 +35,18 @@ function legend(parts) {
   get('parts').replaceChildren(...rows);
   get('count').textContent = 'Visible parts ('+rows.length+')';
 }
+function tracking(cues) {
+  const list = get('tracking');
+  list.hidden = false;
+  list.replaceChildren();
+  if (!cues.length) list.textContent = 'No active callouts';
+  for (const cue of cues) {
+    const row = document.createElement('li');
+    row.appendChild(document.createElement('bdi')).textContent = cue.part;
+    row.appendChild(document.createElement('small')).textContent = cue.status;
+    list.append(row);
+  }
+}
 function show(n) {
   index = (n+count)%count;
   const {dir,frame,parts} = frames[index], [key,label] = layers[active];
@@ -38,6 +55,8 @@ function show(n) {
     button.firstChild.src = dir+'/'+layers[i][0]+'.png';
     button.setAttribute('aria-pressed',i===active);
   });
+  get('hero').classList.toggle('alpha',key==='overlay');
+  if (available.overlay) tracking(frames[index].callouts || []);
   get('hero').src = get('save').href = dir+'/'+key+'.png';
   get('save').download = key+'-'+dir+'.png';
   get('layer').textContent = label;

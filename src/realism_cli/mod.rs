@@ -12,6 +12,7 @@ use std::path::Path;
 
 pub const HELP:&str="--realism commercial|cinematic [--style luxury] [--finish 'PART=leather|satin|rubber|optical'] [--protect PART] [--preserve-geometry] [--reference [INDEX=]IMAGE.png ... | --enhance nano-banana-3 [--keyframe INDEX] [--save-reference NEW.png]] [--keyframes NEW_DIR]";
 const FLAGS: &[&str] = &[
+    "--callouts",
     "--realism",
     "--style",
     "--finish",

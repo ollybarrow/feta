@@ -137,7 +137,7 @@ fn discover_passes_and_reject_ambiguous_requests() {
     let props = &schema["tool"]["inputSchema"]["properties"];
     assert_eq!(
         props["pass"]["enum"],
-        json!(["beauty", "depth", "normal", "parts", "mask"])
+        json!(["beauty", "depth", "normal", "parts", "mask", "overlay", "clean"])
     );
     for invalid in [
         json!({"pass":null}),

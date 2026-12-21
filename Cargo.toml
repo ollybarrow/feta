@@ -8,6 +8,8 @@ repository = "https://github.com/ollybarrow/feta"
 license = "MIT"
 
 [dependencies]
+ab_glyph = "0.2.33"
+epaint_default_fonts = "0.32.3"
 base64 = "0.22"
 earcutr = "0.5.0"
 flate2 = "1"

@@ -1,5 +1,6 @@
 //! Render headless camera moves over static or animated geometry. Each frame sees the full
 //! mesh, material and shadow data. No window, external renderer or frame cache.
+mod callouts;
 mod framing;
 mod passes;
 pub use passes::RenderPasses;
@@ -9,6 +10,7 @@ mod realism;
 mod storyboard;
 #[cfg(test)]
 mod tests;
+mod visibility;
 
 pub use presets::preset;
 pub use storyboard::{Easing, Shot, Storyboard};
@@ -22,6 +24,7 @@ use std::path::Path;
 
 pub struct Video {
     playback: Option<Playback>,
+    callouts: Option<callouts::Plan>,
     studio: Option<realism::Studio>,
     world: World,
     lights: Lights,
@@ -64,6 +67,7 @@ impl Video {
         let shadow = Shadow::new(&world, lights.key, V::UP)?;
         Ok(Self {
             playback: None,
+            callouts: None,
             studio: None,
             world,
             lights,
@@ -84,15 +88,12 @@ impl Video {
 
     /// Opaque sRGB pixels, row by row, for a streaming video encoder.
     pub fn pixels(&self, index: usize) -> Result<Vec<[u8; 4]>, String> {
-        Ok(self.image_at(index, self.size)?.pixels)
+        Ok(self.composite(index)?.0.pixels)
     }
 
     /// Inspect a frame at its exact video dimensions before encoding.
     pub fn png(&self, index: usize) -> Result<Vec<u8>, String> {
-        let mut bytes = Vec::new();
-        self.image_at(index, self.size)?
-            .encode_png(&mut bytes, false)?;
-        Ok(bytes)
+        Ok(self.png_proof(index)?.0)
     }
 }
 

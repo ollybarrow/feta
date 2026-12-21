@@ -1,0 +1,33 @@
+{
+  "accent": "#ED4218",
+  "cues": [
+    {
+      "part": "Focusing ribs",
+      "text": "Focus ring",
+      "detail": "120° rotation",
+      "slot": "topRight",
+      "start": 0, "end": 17, "fade": 2
+    },
+    {
+      "part": "Lens glass",
+      "text": "Front element",
+      "detail": "61 mm travel",
+      "slot": "bottomLeft",
+      "start": 17, "end": 29, "fade": 1
+    },
+    {
+      "part": "Exposure dial",
+      "text": "Exposure dial",
+      "detail": "90° rotation",
+      "slot": "middleLeft",
+      "start": 29, "end": 40, "fade": 1
+    },
+    {
+      "part": "Shutter release",
+      "text": "Shutter",
+      "detail": "1.15 mm travel",
+      "slot": "topRight",
+      "start": 40, "end": 54, "fade": 2
+    }
+  ]
+}

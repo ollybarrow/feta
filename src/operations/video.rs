@@ -1,4 +1,5 @@
 //! Session-only video planning and individual PNG proofs. Encoding stays in the CLI.
+mod callouts;
 use super::{tool, Fault, Session};
 use crate::inspect::video::{preset, Storyboard, Video};
 use base64::{engine::general_purpose::STANDARD, Engine};
@@ -31,13 +32,14 @@ pub(super) fn descriptors() -> Vec<Value> {
         "easing":{"type":"string","enum":["smooth","linear"]},"focus":focus,"background":background
     }});
     let mut frame = tool("video_frame",
-        "Render a local beauty, depth, normal, part ID or mask PNG with optional joint motion and realistic keyframe preview. Pass the storyboard from plan_video, the same inline motion plan and a zero-based frame index. Request a pass to receive passInfo with camera and part metadata.",
+        "Render a local beauty, depth, normal, part ID or mask PNG with optional joint motion, realistic keyframe preview and tracked callouts. Supply the storyboard from plan_video, the same inline motion plan and a zero-based frame index. Request a pass for camera and part metadata in passInfo.",
         json!({
             "storyboard":{"type":"object","additionalProperties":false,"required":["fps","size","shots"],
                 "properties":{"fps":fps,"size":size,"shots":{"type":"array","minItems":1,"maxItems":128,"items":shot}}},
             "frame":{"type":"integer","minimum":0},
-            "pass":{"type":"string","enum":["beauty","depth","normal","parts","mask"],
-                "description":"Select a compositing pass. Omit for the usual colour proof."},
+            "pass":{"type":"string","enum":["beauty","depth","normal","parts","mask","overlay","clean"],
+                "description":"Omit for the colour proof. With callouts, overlay gives transparent graphics and clean gives the unlabelled image."},
+            "callouts":callouts::schema(),
             "mask":{"type":"array","minItems":1,"uniqueItems":true,
                 "items":{"type":"string","minLength":1},
                 "description":"Mask pass only. Exact part names. Omit to include all foreground parts."},
@@ -54,7 +56,8 @@ pub(super) fn descriptors() -> Vec<Value> {
         }), &["storyboard","frame"]);
     frame["inputSchema"]["allOf"] = json!([
         {"if":{"required":["mask"]},"then":{"required":["pass"],"properties":{"pass":{"const":"mask"}}}},
-        {"if":{"required":["depthRange"]},"then":{"required":["pass"],"properties":{"pass":{"const":"depth"}}}}
+        {"if":{"required":["depthRange"]},"then":{"required":["pass"],"properties":{"pass":{"const":"depth"}}}},
+        {"if":{"required":["pass"],"properties":{"pass":{"enum":["overlay","clean"]}}},"then":{"required":["callouts"]}}
     ]);
     frame["inputSchema"]["examples"] = json!([{"frame":12,"storyboard":{
         "fps":24,"size":[320,180],"shots":[{"frames":48,"from":[0,15,1],"to":[45,5,1.2]}]
@@ -87,6 +90,7 @@ struct Frame {
     motion: Option<Value>,
     frame: usize,
     pass: Option<String>,
+    callouts: Option<Value>,
     mask: Option<Vec<String>>,
     #[serde(rename = "depthRange")]
     depth_range: Option<f32>,
@@ -130,6 +134,7 @@ pub(super) fn run(s: &Session, op: &str, args: Value) -> Result<Value, Fault> {
                 motion,
                 frame,
                 pass,
+                callouts,
                 mask,
                 depth_range,
                 realism,
@@ -159,6 +164,9 @@ pub(super) fn run(s: &Session, op: &str, args: Value) -> Result<Value, Fault> {
                     &protect.unwrap_or_default(),
                 )?;
             }
+            if let Some(plan) = callouts {
+                video.set_callouts(&plan)?;
+            }
             let mut result = json!({"frame":frame,"frames":video.frame_count(),
                 "size":storyboard.size,"fps":storyboard.fps});
             let png = if let Some(kind) = pass {
@@ -172,7 +180,11 @@ pub(super) fn run(s: &Session, op: &str, args: Value) -> Result<Value, Fault> {
                 result["passInfo"] = info;
                 image
             } else {
-                video.png(frame)?
+                let (png, info) = video.png_proof(frame)?;
+                if let Some(info) = info {
+                    result["callouts"] = info;
+                }
+                png
             };
             result["pngBase64"] = Value::String(STANDARD.encode(png));
             if let Some(seconds) = video.playback_time(frame) {

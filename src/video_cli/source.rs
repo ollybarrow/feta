@@ -11,14 +11,22 @@ use feta::{
 };
 use std::{fs::File, io::Read, path::Path};
 
-pub(super) fn read(path: &str) -> Result<Storyboard, Fault> {
+fn sidecar(path: &str, label: &str) -> Result<Vec<u8>, Fault> {
     const LIMIT: u64 = 256 * 1024;
     let mut data = Vec::new();
     File::open(path)?.take(LIMIT + 1).read_to_end(&mut data)?;
     if data.len() as u64 > LIMIT {
-        return Err("storyboard exceeds 256 KiB".into());
+        return Err(format!("{label} exceeds 256 KiB").into());
     }
-    Ok(serde_json::from_slice(&data)?)
+    Ok(data)
+}
+
+pub(super) fn read(path: &str) -> Result<Storyboard, Fault> {
+    Ok(serde_json::from_slice(&sidecar(path, "storyboard")?)?)
+}
+
+pub(super) fn callouts(path: &str) -> Result<serde_json::Value, Fault> {
+    Ok(parse_unique(&sidecar(path, "callout plan")?)?)
 }
 
 pub(super) fn open(

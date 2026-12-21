@@ -63,6 +63,8 @@ For [3D product videos](docs/video.md), generate a storyboard with `plan_video` 
 
 For [animated films](docs/animated-films.md), pass the same inline `motion` plan to `plan_video` and `video_frame`. Keep the motion plan and storyboard separate. Check the widest pose and the cuts, then encode with `--motion PLAN.json` or replay an accepted Feta GLB with `--play`.
 
+For [tracked callouts](docs/video-callouts.md), use exact part names in `--callouts FILE.json` or inline `video_frame.callouts`. Check each cue’s `status` and `target` at the extremes of motion. Keep the callout plan with the storyboard and use the `overlay` and `clean` passes for compositing.
+
 For [compositing](docs/render-passes.md), request a `video_frame` pass such as `parts` to find visible names or `mask` to isolate them. Export all five layers with `feta video MODEL --storyboard PLAN.json --passes NEW_DIR`. Check `clippedPixels` and keep the numbered folders with the viewer and manifest.
 
 For [realistic product shots](docs/realism.md), use `video_frame` with `realism`, `style`, `finishes` and `protect`. Inspect `--keyframes` before encoding. Reuse approved images with `--reference`. The optional CLI flag `--enhance nano-banana-3` uploads a rendered frame to Google and can incur charges.

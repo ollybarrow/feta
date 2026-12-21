@@ -4,6 +4,8 @@ To change the finish on a moving lens, use its mask to limit the edit, depth to 
 
 ![Ember’s lens at frame 8 in the offline viewer, with thumbnails for colour, depth, normals, part IDs and the lens mask](images/gallery/ember-passes.png)
 
+With [tracked callouts](video-callouts.md), the viewer also shows the clean frame and transparent graphics. Labels appear on the beauty image. The four data layers still describe the geometry.
+
 ## Try it on Ember
 
 Build with `cargo build --release --locked` and run from the repository root. This [two-shot storyboard](../examples/video/ember-passes.json) films the [Ember camera](../examples/video/ember-studio.json) with its [joint motion](../examples/video/ember-motion.json). The first shot shows the mechanism extending. Frame 11 cuts to a close-up that tracks the glass as it returns.

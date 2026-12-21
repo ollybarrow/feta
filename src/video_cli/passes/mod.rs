@@ -56,6 +56,7 @@ impl Options<'_> {
         board: &Storyboard,
         look: &realism_cli::Options,
         video: &mut Video,
+        callouts: Option<Value>,
     ) -> Result<Value, Fault> {
         let dest = Path::new(dir);
         let parent = output_directory(dest)?;
@@ -101,7 +102,7 @@ impl Options<'_> {
             }
             frames.push(bundle.metadata);
         }
-        let manifest = json!({"version":1,"fps":board.fps,"size":board.size,"storyboard":board,
+        let mut manifest = json!({"version":1,"fps":board.fps,"size":board.size,"storyboard":board,
             "realism":settings,"layers":{
                 "beauty":"sRGB studio or film shading",
                 "depth":"gray16, zero background, metres toward camera = (value - 32768) * depthRange / 32767",
@@ -110,6 +111,13 @@ impl Options<'_> {
                 "mask":"gray8, 255 for selected visible surfaces, 0 elsewhere"
             },"projection":"orthographic","sampling":"Data layers use pixel centers and blended alpha >= 0.5",
             "frames":frames});
+        if let Some(plan) = callouts {
+            manifest["callouts"] = plan;
+            let layers = &mut manifest["layers"];
+            layers["beauty"] = json!("sRGB with tracked callouts");
+            layers["clean"] = json!("sRGB without callouts");
+            layers["overlay"] = json!("sRGB callouts with straight alpha, RGBA8");
+        }
         let data = serde_json::to_string(&manifest)?;
         fs::write(root.join("manifest.json"), &data)?;
         // An HTML parser recognizes closing script tags even inside JSON.

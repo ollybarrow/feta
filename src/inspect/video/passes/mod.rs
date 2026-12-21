@@ -2,11 +2,13 @@
 mod data;
 #[cfg(test)]
 mod tests;
-use super::{raster, Frame, Video, World};
+use super::{callouts::Tracker, Frame, Video, World};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashSet};
 
-const LAYERS: [&str; 5] = ["beauty", "depth", "normal", "parts", "mask"];
+const LAYERS: [&str; 7] = [
+    "beauty", "depth", "normal", "parts", "mask", "clean", "overlay",
+];
 
 /// PNGs keyed by layer name and the matching camera and ID legend.
 pub struct RenderPasses {
@@ -25,6 +27,9 @@ impl Video {
     ) -> Result<(Vec<u8>, Value), String> {
         if !LAYERS.contains(&kind) {
             return Err(format!("unknown video pass {kind:?}, expected {LAYERS:?}"));
+        }
+        if matches!(kind, "clean" | "overlay") && self.callouts.is_none() {
+            return Err("clean and overlay passes require callouts".into());
         }
         if (kind != "mask" && !mask.is_empty()) || (kind != "depth" && depth_range.is_some()) {
             return Err("use mask with the mask pass and depthRange with depth".into());
@@ -58,11 +63,35 @@ impl Video {
             return Err("depth range must be a positive finite distance in metres".into());
         }
         let mut result = self.with_frame(index, |frame| {
-            let mut bundle = data::maps(frame, self.size, kind, mask, range)?;
-            if kind.is_none() || kind == Some("beauty") {
-                let mut png = Vec::new();
-                frame.render(self.size)?.encode_png(&mut png, false)?;
-                bundle.images.insert("beauty", png);
+            let mut tracker = self.tracker(index);
+            let mut bundle = data::maps(frame, self.size, kind, mask, range, tracker.as_mut())?;
+            let overlay = tracker.map(Tracker::finish);
+            let wants = |name| kind.is_none() || kind == Some(name);
+            if wants("beauty") || wants("clean") {
+                let mut plate = frame.render(self.size)?;
+                if let Some(layer) = &overlay {
+                    if wants("clean") {
+                        let mut png = Vec::new();
+                        plate.encode_png(&mut png, false)?;
+                        bundle.images.insert("clean", png);
+                    }
+                    if wants("beauty") {
+                        layer.composite(&mut plate);
+                    }
+                }
+                if wants("beauty") {
+                    let mut png = Vec::new();
+                    plate.encode_png(&mut png, false)?;
+                    bundle.images.insert("beauty", png);
+                }
+            }
+            if let Some(layer) = overlay {
+                if wants("overlay") {
+                    let mut png = Vec::new();
+                    layer.image.encode_png(&mut png, true)?;
+                    bundle.images.insert("overlay", png);
+                }
+                bundle.metadata["callouts"] = layer.report;
             }
             Ok(bundle)
         })?;

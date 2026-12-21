@@ -1,4 +1,4 @@
-use super::{raster, selection, Frame, RenderPasses};
+use super::{selection, Frame, RenderPasses, Tracker};
 use crate::inspect::shade;
 use png::{BitDepth, ColorType};
 use serde_json::json;
@@ -34,6 +34,7 @@ pub(super) fn maps(
     kind: Option<&str>,
     mask: &[String],
     range: f32,
+    mut tracker: Option<&mut Tracker>,
 ) -> Result<RenderPasses, String> {
     let world = frame.world;
     let camera = frame.camera;
@@ -41,12 +42,7 @@ pub(super) fn maps(
         return Err("too many parts for 24-bit part IDs".into());
     }
     let selected = selection(world, mask)?;
-    let mut owner = vec![0u32; world.tris.len()];
-    for (i, mesh) in world.meshes.iter().enumerate() {
-        owner[mesh.triangles.clone()].fill(i as u32);
-    }
-    let (_, depths, hits) = raster::project(world, camera, size, None);
-    let count = hits.len();
+    let count = size[0] * size[1];
     let wants = |name| kind.is_none() || kind == Some(name);
     let mut ids = wants("parts").then(|| vec![[0; 3]; count]);
     let mut normals = wants("normal").then(|| vec![[0; 3]; count]);
@@ -54,12 +50,11 @@ pub(super) fn maps(
     let mut matte = wants("mask").then(|| vec![0; count]);
     let mut pixels = vec![0usize; world.meshes.len()];
     let (mut clipped, mut covered) = (0usize, 0usize);
-    for (i, hit) in hits.into_iter().enumerate() {
-        if hit.tri == u32::MAX {
-            continue;
+    frame.visible(size, |i, part, hit, depth| {
+        if let Some(t) = tracker.as_deref_mut() {
+            t.mark(i, part);
         }
         let tri = hit.tri as usize;
-        let part = owner[tri] as usize;
         pixels[part] += 1;
         if let Some(map) = &mut ids {
             map[i] = color(part + 1);
@@ -70,7 +65,7 @@ pub(super) fn maps(
                 map[i] = 255;
             }
         }
-        let offset = depths[i] / range;
+        let offset = depth / range;
         clipped += usize::from(offset.abs() > 1.);
         if let Some(map) = &mut depths_png {
             let code = (32768. + offset.clamp(-1., 1.) * 32767.).round() as u16;
@@ -82,8 +77,7 @@ pub(super) fn maps(
             map[i] = [camera.right, camera.up, camera.toward]
                 .map(|axis| ((n.dot(axis).clamp(-1., 1.) + 1.) * 127.5).round() as u8);
         }
-    }
-    drop(depths);
+    });
     let mut images = BTreeMap::new();
     if let Some(raw) = ids {
         images.insert(

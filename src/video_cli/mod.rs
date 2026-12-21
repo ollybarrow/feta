@@ -1,17 +1,18 @@
 //! Generate an editable camera plan, proof a single shot, or stream a complete film.
 mod encode;
 mod passes;
+mod render;
 mod source;
-use crate::realism_cli::{self, Audit, Options};
+use crate::realism_cli::{self, Options};
 
 use feta::{
     inspect::{photo::UHD_4K, video::preset as make_plan},
-    operations::{write_new, Fault},
+    operations::Fault,
 };
 use serde_json::{json, Value};
-use std::{collections::HashSet, path::Path};
+use std::collections::HashSet;
 
-const USAGE: &str = "feta video SCENE.json|MODEL.glb [--motion JOINTS.json | --play] [--preset showcase|orbit|push --seconds N --fps N | --storyboard PLAN.json] [--focus PART] [--background studio|#RRGGBB] [--size WxH | --4k] [--plan [-o NEW.json] | --frame INDEX -o NEW.png | --passes NEW_DIR [--frame INDEX | --range START:END] [--mask PART]... [--depth-range METRES] | -o NEW.mp4]";
+const USAGE: &str = "feta video SCENE.json|MODEL.glb [--motion JOINTS.json | --play] [--callouts CUES.json] [--preset showcase|orbit|push --seconds N --fps N | --storyboard PLAN.json] [--focus PART] [--background studio|#RRGGBB] [--size WxH | --4k] [--plan [-o NEW.json] | --frame INDEX -o NEW.png | --passes NEW_DIR [--frame INDEX | --range START:END] [--mask PART]... [--depth-range METRES] | -o NEW.mp4]";
 
 fn number<T: std::str::FromStr>(value: &str) -> Result<T, Fault> {
     value
@@ -34,13 +35,15 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
     if matches!(input.as_str(), "-h" | "--help") {
         return Ok(
             json!({"usage":USAGE,"guide":"docs/video.md","motionGuide":"docs/animated-films.md",
-            "passGuide":"docs/render-passes.md","realism":realism_cli::HELP,"realismGuide":"docs/realism.md",
+            "passGuide":"docs/render-passes.md","calloutGuide":"docs/video-callouts.md",
+            "realism":realism_cli::HELP,"realismGuide":"docs/realism.md",
             "defaults":{"preset":"showcase","seconds":6,"fps":24,"size":[1280,720]},
             "encoding":"MP4 requires FFmpeg with libx264. Plans and PNGs work without it."}),
         );
     }
     let mut look = Options::default();
     let mut motion = None;
+    let mut callouts = None;
     let mut layers = passes::Options::default();
     let mut seen = HashSet::new();
     let mut args = rest.iter().map(String::as_str);
@@ -66,6 +69,7 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
             "--background" => background = Some(value()?),
             "--plan" | "--play" => (),
             "--motion" => motion = Some(value()?),
+            "--callouts" => callouts = Some(value()?),
             "--frame" => frame = Some(number::<usize>(value()?)?),
             "--passes" => layers.dir = Some(value()?),
             "--mask" => layers.mask.push(value()?.to_owned()),
@@ -84,6 +88,9 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
         return Err("choose --size or --4k".into());
     }
     let plan = seen.contains("--plan");
+    if callouts.is_some() && (plan || look.keys.is_some()) {
+        return Err("use --callouts without --plan or --keyframes".into());
+    }
     if layers.dir.is_none() && layers.has_settings() {
         return Err("use --range, --mask or --depth-range with --passes NEW_DIR".into());
     }
@@ -137,8 +144,13 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
     }
     let mut video = source::open(input, &board, motion, seen.contains("--play"))?;
     look.configure(&mut video)?;
+    // Validate the complete track before invoking an optional image provider.
+    let cues = callouts.map(source::callouts).transpose()?;
+    if let Some(spec) = &cues {
+        video.set_callouts(spec)?;
+    }
     if let Some(dir) = layers.dir {
-        return layers.export(dir, frame, &board, &look, &mut video);
+        return layers.export(dir, frame, &board, &look, &mut video, cues);
     }
     if let Some(dir) = &look.keys {
         if plan || frame.is_some() || output.is_some() {
@@ -150,50 +162,18 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
         look.offline_only()?;
         return source::save(&board, output);
     }
-    let dest = output.ok_or(USAGE)?;
-    let file = Path::new(dest);
-    let frames = video.frame_count();
-    if frame.is_some_and(|i| i >= frames) {
-        return Err(format!("expected frame 0..{}", frames - 1).into());
+    let mut result = render::save(
+        output.ok_or(USAGE)?,
+        frame,
+        &board,
+        &look,
+        &mut video,
+        seen.contains("--enhance"),
+    )?;
+    if let Some(path) = callouts {
+        result["calloutPlan"] = json!(path);
     }
-    match frame {
-        Some(_) if !dest.ends_with(".png") => return Err("--frame requires a .png output".into()),
-        None if !dest.ends_with(".mp4") => return Err("video requires a .mp4 output".into()),
-        _ => (),
-    }
-    if frame.is_none() && seen.contains("--enhance") {
-        encode::preflight()?;
-    }
-    let mut metadata = look.prepare(&mut video, &board, file, frame)?;
-    let mut result = if let Some(i) = frame {
-        let png = video.png(i)?;
-        write_new(file, &png, |_| Ok(()))?;
-        json!({"path":dest,"frame":i,"frames":frames,"size":board.size,"bytes":png.len()})
-    } else {
-        let mut audit = look.enabled().then(|| Audit::new(&board));
-        let bytes = encode::mp4(
-            file,
-            board.size,
-            board.fps,
-            frames,
-            video.pose_bytes(),
-            |i| video.pixels(i),
-            |index, pixels| {
-                if let Some(a) = &mut audit {
-                    a.observe(index, pixels);
-                }
-            },
-        )?;
-        if let Some(a) = audit {
-            metadata["audit"] = a.report();
-        }
-        json!({"path":dest,"bytes":bytes,"size":board.size,"fps":board.fps,
-        "frames":frames,"seconds":frames as f64/board.fps as f64,"shots":board.shots.len()})
-    };
-    if look.enabled() {
-        result["realism"] = metadata;
-    }
-    if let Some(t) = video.playback_time(frame.unwrap_or(frames - 1)) {
+    if let Some(t) = video.playback_time(frame.unwrap_or(video.frame_count() - 1)) {
         result["motion"] = json!({"source":motion.unwrap_or(input),"timeSeconds":t});
     }
     Ok(result)

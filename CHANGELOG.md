@@ -6,6 +6,7 @@
 
 ### Added
 
+- [Tracked callouts](docs/video-callouts.md) label moving parts in stills and films. Preview them through MCP or JSON Lines and export the clean frame and transparent graphics for editing.
 - [Render passes](docs/render-passes.md) let you isolate moving parts for compositing. Export colour, 16-bit depth, normals, part IDs and masks together, scrub them offline or request individual layers through MCP and JSON Lines.
 - [Material variants](docs/looks.md) let people and agents export multiple finishes in one GLB, compare them in an offline gallery and select one for stills or films.
 - [Animated product films](docs/animated-films.md) let joints move while the camera cuts between shots. Render a motion plan or replay a Feta GLB, track moving parts in close-up and preview poses from MCP or JSON Lines.
