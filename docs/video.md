@@ -2,6 +2,8 @@
 
 Use `feta video` to film an editable scene, a model snapshot or a self-contained GLB on the CPU. The camera moves through a sequence of shots. Feta renders the geometry, lighting, shadows and visibility again at every camera pose. The model stays fixed by default. For [animated product films](animated-films.md), add `--motion PLAN.json` or use `--play` on a Feta clip. MP4 output is silent.
 
+For [visual editing](video-editor.md), use `--editor NEW.html` to pick parts, place labels and export the cue sheet in a browser.
+
 Use [tracked callouts](video-callouts.md) to label visible parts in a proof or movie. Add `--callouts FILE.json` to the same camera and motion plans.
 
 To isolate a moving part or guide an external video editor, [export render passes](render-passes.md) with `--passes NEW_DIR`. Scrub all five layers in the included viewer.

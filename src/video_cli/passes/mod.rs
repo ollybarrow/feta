@@ -22,37 +22,14 @@ const VIEWER: &str = concat!(
 pub(super) struct Options<'a> {
     pub dir: Option<&'a str>,
     pub mask: Vec<String>,
-    pub range: Option<&'a str>,
     pub depth: Option<f32>,
 }
 
 impl Options<'_> {
-    pub fn has_settings(&self) -> bool {
-        self.range.is_some() || !self.mask.is_empty() || self.depth.is_some()
-    }
-
-    fn indices(&self, frame: Option<usize>, count: usize) -> Result<Range<usize>, Fault> {
-        let indices = match (frame, self.range) {
-            (Some(_), Some(_)) => return Err("choose --range or --frame".into()),
-            (Some(i), None) => i..i.saturating_add(1),
-            (None, Some(spec)) => {
-                let (start, end) = spec.split_once(':').ok_or("expected --range START:END")?;
-                super::number(start)?..super::number(end)?
-            }
-            (None, None) => 0..count,
-        };
-        if indices.is_empty() || indices.end > count {
-            return Err(
-                format!("expected a nonempty frame range within 0:{count} (end excluded)").into(),
-            );
-        }
-        Ok(indices)
-    }
-
     pub fn export(
         &self,
         dir: &str,
-        frame: Option<usize>,
+        range: Range<usize>,
         board: &Storyboard,
         look: &realism_cli::Options,
         video: &mut Video,
@@ -60,16 +37,11 @@ impl Options<'_> {
     ) -> Result<Value, Fault> {
         let dest = Path::new(dir);
         let parent = output_directory(dest)?;
-        let range = self.indices(frame, video.frame_count())?;
-        let [w, h] = board.size;
         let count = range.len();
-        if count > 3600 || count.saturating_mul(w * h) > 256_000_000 {
-            return Err("pass export exceeds 3,600 frames or 256 megapixels. Use a shorter --range START:END".into());
-        }
         if dest.try_exists()? {
             return Err("choose a new directory for render passes".into());
         }
-        let settings = look.prepare(video, board, dest, frame)?;
+        let settings = look.prepare(video, board, dest, None)?;
         let temp = tempfile::tempdir_in(parent)?;
         let root = temp.path();
         let mut frames = Vec::new();

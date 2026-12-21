@@ -4,6 +4,8 @@ A callout links text to a named part. The card stays in its chosen screen positi
 
 ![An exploded Ember lens with a pointer on the focus ring](images/gallery/ember-callouts.png)
 
+[Open a visual editor](video-editor.md) to pick parts and adjust labels on the film. You can also write the JSON directly.
+
 ## Film the Ember camera
 
 The [cue sheet](../examples/video/ember-callouts.json) follows four parts of the [Ember model](../examples/video/ember-studio.json) through the [four shots](../examples/video/ember-action.json). Travel and rotation describe the [demonstration rig](../examples/video/ember-motion.json). Feta draws your text verbatim, so verify any dimensions or product claims before publishing.

@@ -39,6 +39,19 @@ impl Video {
         Ok((image, bundle.metadata))
     }
 
+    /// Render the unlabelled plate and picking map from one animated pose.
+    /// The editor owns the labels, so skip tracking and overlay composition here.
+    pub fn editor_frame(&self, index: usize) -> Result<RenderPasses, String> {
+        self.with_frame(index, |frame| {
+            let mut bundle =
+                data::maps(frame, self.size, Some("parts"), &[], self.world.size, None)?;
+            let mut png = Vec::new();
+            frame.render(self.size)?.encode_png(&mut png, false)?;
+            bundle.images.insert("clean", png);
+            Ok(bundle)
+        })
+    }
+
     /// Resolve camera tracking, joint motion and lighting once for all outputs.
     pub fn passes(
         &self,

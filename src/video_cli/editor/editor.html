@@ -1,0 +1,87 @@
+<body>
+<script id="film" type="application/json">__FETA_FILM__</script>
+<script id="metrics" type="application/json">__FETA_METRICS__</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const film = JSON.parse($('film').textContent);
+const metrics = JSON.parse($('metrics').textContent);
+</script>
+<svg class="library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="i-prev" viewBox="0 0 24 24"><path d="M5 5v14M19 5 9 12l10 7z"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M4 10h11a6 6 0 0 1 0 12"/></symbol>
+<symbol id="i-load" viewBox="0 0 24 24"><path d="M3 19V5h7l3 3h8v11H3Zm1 0 3-8h15l-2 8"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+<symbol id="i-add" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><circle cx="5" cy="18" r="3"/><path d="m7 16 4-8h10M14 12h7"/></symbol>
+<symbol id="i-bin" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+</svg>
+<header>
+  <div class="brand"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M2 8 17 1 30 7 15 14Zm0 3 12 6v14L2 25Zm15 6 13-7v6l-13 7Zm0 9 8-4v5l-8 4Z"/></svg>Feta</div>
+  <h1>Callout editor</h1>
+  <div class="tools">
+    <button id="undo" class="plain" aria-label="Undo" title="Undo"><svg><use href="#i-undo"/></svg></button>
+    <button id="redo" class="plain flip" aria-label="Redo" title="Redo"><svg><use href="#i-undo"/></svg></button>
+    <button id="open"><svg><use href="#i-load"/></svg>Open plan</button>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+    <button id="save" class="primary"><svg><use href="#i-save"/></svg>Export JSON</button>
+  </div>
+</header>
+<main>
+  <section class="preview" aria-label="Film preview">
+    <div class="topbar">
+      <strong id="shot"></strong><span id="spec"></span>
+      <button id="labels" class="plain" aria-pressed="true"><svg><use href="#i-pin"/></svg>Labels</button>
+    </div>
+    <div id="stage">
+      <canvas id="image" aria-label="Select a part on the frame, or use the parts list"></canvas>
+      <output id="hover" hidden></output>
+    </div>
+    <div class="transport">
+      <span id="clock"></span>
+      <div>
+        <button class="plain" id="prev" aria-label="Previous frame"><svg><use href="#i-prev"/></svg></button>
+        <button id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path id="playIcon"/></svg></button>
+        <button class="plain flip" id="next" aria-label="Next frame"><svg><use href="#i-prev"/></svg></button>
+      </div>
+      <span id="frame"></span>
+    </div>
+  </section>
+  <aside>
+    <div class="topbar"><h2>Label</h2><span id="status"></span>
+      <button class="plain" id="remove" title="Delete label" aria-label="Delete label"><svg><use href="#i-bin"/></svg></button>
+    </div>
+    <div class="fields">
+      <label for="part">Part</label>
+      <select id="part" aria-label="Choose a part"></select>
+      <p id="intro">Click a part in the preview or choose one above to label it for this shot.</p>
+      <div id="properties" hidden>
+        <label>Title<input id="title" type="text" autocomplete="off" placeholder="Label text"></label>
+        <label>Detail<input id="detail" type="text" autocomplete="off" placeholder="Optional second line"></label>
+        <fieldset><legend>Position</legend><div id="positions"></div></fieldset>
+        <div class="numbers">
+          <label>Start<input id="start" type="number" min="0" step="1"></label>
+          <label title="First frame after the label">End (excl.)<input id="end" type="number" min="1" step="1"></label>
+          <label>Fade<input id="fade" type="number" min="0" step="1"></label>
+        </div>
+      </div>
+      <label class="accent">Accent for all labels<input type="color" id="accent"></label>
+      <p id="error" role="alert" hidden></p>
+    </div>
+  </aside>
+  <section id="timeline" aria-label="Callout timeline">
+    <div class="topbar"><h2>Timeline</h2><span id="count"></span>
+      <button id="add"><svg><use href="#i-add"/></svg>New label</button>
+    </div>
+    <div class="track ruler">
+      <strong>Frame</strong>
+      <div><div id="scale"></div>
+      <input type="range" id="scrub" aria-label="Frame" step="1"></div>
+    </div>
+    <div id="tracks"></div>
+  </section>
+</main>
+<footer>
+  <span id="message" role="status">Click a part to label it. Drag the card to move it or trim the bar to change timing.</span>
+  <span>Local preview · Render with <code>--callouts</code></span>
+</footer>

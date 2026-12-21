@@ -18,7 +18,7 @@ fn check(path: &Path, violations: &mut Vec<String>) {
     let extension = path.extension().and_then(|s| s.to_str()).unwrap_or("");
     let source = matches!(
         extension,
-        "rs" | "py" | "sh" | "wgsl" | "js" | "css" | "html" | "in"
+        "rs" | "py" | "sh" | "wgsl" | "js" | "mjs" | "css" | "html" | "in"
     ) || (path.starts_with("src") && extension == "json");
     if source {
         let count = fs::read_to_string(path).unwrap().lines().count();

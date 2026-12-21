@@ -55,6 +55,7 @@ For each meaningful change, update [Unreleased](CHANGELOG.md#unreleased) in the 
 - For geometry or export changes, compare [the touring bike](benchmarks/meridian-650/) before and after. Inspect the rendered views as well as the measurement report.
 - For model history changes, [replay the scrambler](benchmarks/meridian-650/scrambler/). Check that both the old and new revisions still export correctly.
 - For agent integrations, run `FETA_UPDATE_CHECK=0 cargo test --locked --lib --bin feta --test agent_config --test update_check --test studio_agents --test team_agents`. Local fixtures exercise provider responses and version checks without credentials.
+- For the [offline callout editor](docs/video-editor.md), run `cargo test --locked --test video_editor` and `node tests/video_editor/core.mjs` with Node.js 20 or newer. With Python Playwright and Chromium, run `python3 tests/video_editor/browser.py target/debug/feta` to pick a part and render the downloaded labels. Set `CHROMIUM` to use an existing Chromium executable.
 - For Studio changes, test the default build and run `cargo test --locked --features live --bin feta --test live --test quality --test controls`. On a GPU desktop, check [timeline playback and comparison](docs/live.md) against a saved project.
 - For performance changes, run the [Rust benchmark](examples/benchmark.rs) against the same scene, hardware and toolchain on both revisions.
 

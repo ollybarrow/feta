@@ -6,6 +6,7 @@
 
 ### Added
 
+- [Offline callout editor](docs/video-editor.md) lets you click moving parts, drag labels and trim their timing in a self-contained HTML preview. Export the cue sheet for Feta or an agent to render.
 - [Tracked callouts](docs/video-callouts.md) label moving parts in stills and films. Preview them through MCP or JSON Lines and export the clean frame and transparent graphics for editing.
 - [Render passes](docs/render-passes.md) let you isolate moving parts for compositing. Export colour, 16-bit depth, normals, part IDs and masks together, scrub them offline or request individual layers through MCP and JSON Lines.
 - [Material variants](docs/looks.md) let people and agents export multiple finishes in one GLB, compare them in an offline gallery and select one for stills or films.

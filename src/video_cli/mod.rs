@@ -1,4 +1,6 @@
 //! Generate an editable camera plan, proof a single shot, or stream a complete film.
+mod clip;
+mod editor;
 mod encode;
 mod passes;
 mod render;
@@ -12,7 +14,7 @@ use feta::{
 use serde_json::{json, Value};
 use std::collections::HashSet;
 
-const USAGE: &str = "feta video SCENE.json|MODEL.glb [--motion JOINTS.json | --play] [--callouts CUES.json] [--preset showcase|orbit|push --seconds N --fps N | --storyboard PLAN.json] [--focus PART] [--background studio|#RRGGBB] [--size WxH | --4k] [--plan [-o NEW.json] | --frame INDEX -o NEW.png | --passes NEW_DIR [--frame INDEX | --range START:END] [--mask PART]... [--depth-range METRES] | -o NEW.mp4]";
+const USAGE: &str = "feta video SCENE.json|MODEL.glb [--motion JOINTS.json | --play] [--callouts CUES.json] [--preset showcase|orbit|push --seconds N --fps N | --storyboard PLAN.json] [--focus PART] [--background studio|#RRGGBB] [--size WxH | --4k] [--plan [-o NEW.json] | --frame INDEX -o NEW.png | --editor NEW.html [--frame INDEX | --range START:END] | --passes NEW_DIR [--frame INDEX | --range START:END] [--mask PART]... [--depth-range METRES] | -o NEW.mp4]";
 
 fn number<T: std::str::FromStr>(value: &str) -> Result<T, Fault> {
     value
@@ -35,6 +37,7 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
     if matches!(input.as_str(), "-h" | "--help") {
         return Ok(
             json!({"usage":USAGE,"guide":"docs/video.md","motionGuide":"docs/animated-films.md",
+            "editorGuide":"docs/video-editor.md",
             "passGuide":"docs/render-passes.md","calloutGuide":"docs/video-callouts.md",
             "realism":realism_cli::HELP,"realismGuide":"docs/realism.md",
             "defaults":{"preset":"showcase","seconds":6,"fps":24,"size":[1280,720]},
@@ -44,6 +47,7 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
     let mut look = Options::default();
     let mut motion = None;
     let mut callouts = None;
+    let (mut editor, mut range) = (None, None);
     let mut layers = passes::Options::default();
     let mut seen = HashSet::new();
     let mut args = rest.iter().map(String::as_str);
@@ -71,9 +75,10 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
             "--motion" => motion = Some(value()?),
             "--callouts" => callouts = Some(value()?),
             "--frame" => frame = Some(number::<usize>(value()?)?),
+            "--editor" => editor = Some(value()?),
             "--passes" => layers.dir = Some(value()?),
             "--mask" => layers.mask.push(value()?.to_owned()),
-            "--range" => layers.range = Some(value()?),
+            "--range" => range = Some(value()?),
             "--depth-range" => layers.depth = Some(number(value()?)?),
             "--4k" => size = Some(UHD_4K),
             "--size" => {
@@ -91,13 +96,21 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
     if callouts.is_some() && (plan || look.keys.is_some()) {
         return Err("use --callouts without --plan or --keyframes".into());
     }
-    if layers.dir.is_none() && layers.has_settings() {
-        return Err("use --range, --mask or --depth-range with --passes NEW_DIR".into());
+    if layers.dir.is_none() && (!layers.mask.is_empty() || layers.depth.is_some()) {
+        return Err("use --mask or --depth-range with --passes NEW_DIR".into());
     }
-    if layers.dir.is_some()
-        && (plan || still || look.keys.is_some() || output.is_some() || seen.contains("--enhance"))
-    {
-        return Err("use video --passes without --plan, --keyframes, --enhance or -o".into());
+    if layers.dir.is_some() && editor.is_some() {
+        return Err("choose --passes or --editor".into());
+    }
+    if layers.dir.is_some() || editor.is_some() {
+        if plan || still || look.keys.is_some() || output.is_some() || seen.contains("--enhance") {
+            return Err(
+                "use video --passes or --editor without --plan, --keyframes, --enhance or -o"
+                    .into(),
+            );
+        }
+    } else if range.is_some() {
+        return Err("use --range with --passes or --editor".into());
     }
     if plan && frame.is_some() {
         return Err("choose --frame or --plan".into());
@@ -149,8 +162,13 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
     if let Some(spec) = &cues {
         video.set_callouts(spec)?;
     }
+    if let Some(path) = editor {
+        let indices = clip::indices(frame, range, video.frame_count(), board.size)?;
+        return editor::export(path, indices, &board, &look, &mut video, cues);
+    }
     if let Some(dir) = layers.dir {
-        return layers.export(dir, frame, &board, &look, &mut video, cues);
+        let indices = clip::indices(frame, range, video.frame_count(), board.size)?;
+        return layers.export(dir, indices, &board, &look, &mut video, cues);
     }
     if let Some(dir) = &look.keys {
         if plan || frame.is_some() || output.is_some() {
