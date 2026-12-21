@@ -74,6 +74,7 @@ Look for **7 parts** in `inspect` and `"pass":true` in `$work/audit.json`. Open 
 | Render or convert a model | [Materials](docs/materials.md) · [4K and transparency](docs/rendering.md) · [Export formats](docs/exports.md) | Framing, scale and viewer compatibility |
 | Move an assembly around obstacles | [3D path planner](docs/motion-paths.md) | Slide and turn through waypoints, check clearances and export an animated GLB |
 | Coordinate crossing paths | [Motion coordination](docs/motion-coordination.md) | Schedule up to four moving assemblies, [coordinate turns](docs/motion-rotors.md) and [set speed and acceleration limits](docs/motion-ramps.md) |
+| Get a jointed arm past an obstacle | [Joint path planning](docs/joint-paths.md) | Keep pickup and delivery times, find a detour and compare the two motions in 3D |
 | Move a tool along a 3D path | [Inverse kinematics](docs/inverse-kinematics.md) | Solve hinge and slider keys from timed positions and orientations, then compare the result with the original motion |
 | Reserve space around moving parts | [Motion envelopes](docs/motion-envelope.md) | Slice the swept space and reuse it as editable boxes or a static GLB |
 | Diagnose a collision | [3D clearance review](docs/motion-review.md) | Scrub to the closest parts, compare moves and export a revised plan |
@@ -284,6 +285,8 @@ To [plan a detour](docs/motion-paths.md), run `target/release/feta route-motion 
 To [turn through a narrow opening](docs/motion-turns.md), run `target/release/feta route-motion examples/motion/passage.json examples/motion/passage-route.json --editor -o out/passage`. Watch a 320 mm synthesizer turn sideways to pass through a 161 mm gate. Use **Trace point** to see how a corner swings past the scanner.
 
 To [coordinate two carriers](docs/motion-coordination.md), run `target/release/feta coordinate-motion examples/motion/junction.json examples/motion/junction-schedule.json --review -o out/junction`. Open `out/junction/review.html` and compare **Together** and **Scheduled** at 1.5 seconds.
+
+To [lift a carriage over a stop](docs/joint-paths.md), run `target/release/feta route-joints examples/motion/scene.json examples/motion/stop-detour.json --review -o out/stop`. Open `out/stop/review.html` and switch from **Original** to **Alternative**. Try the [Reach 04 transfer](docs/joint-paths.md#carry-a-crate-over-a-barrier) for a driven wrist and three moving controls.
 
 To [turn a camera around the front of its lens](docs/inverse-kinematics.md#control-orientation), run `target/release/feta solve-motion examples/video/camera.json examples/motion/ember-pose.json --review -o out/lens`. Compare position and angle errors in `review.html` or film the animation with the [four-shot storyboard](examples/motion/ember-pose-film.json).
 

@@ -6,6 +6,7 @@
 
 ### Added
 
+- [Joint path planning](docs/joint-paths.md) lets an articulated arm find a detour between timed poses. Use `route-joints` or `plan_joint_path` to keep joint limits and drives, compare clearances offline and export the checked animation.
 - [Pose tracking](docs/inverse-kinematics.md#control-orientation) lets `solve-motion` and `solve_motion` control a part’s orientation along a 3D path. Compare position and angle errors in the offline review or film the six-axis camera example.
 - [Inverse kinematics](docs/inverse-kinematics.md) lets you give a moving part a path in 3D. Feta solves the joint keys, can refine the path between frames and compares the original and solved motions offline. Agents can call `solve_motion`.
 - [Motion envelopes](docs/motion-envelope.md) turn a moving assembly's travel into editable keep-out boxes and a static GLB. Slice the reserved space in an offline 3D review or use `motion_envelope` to route another part around it.

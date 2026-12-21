@@ -1,0 +1,17 @@
+{
+  "controls": ["feed", "lift"],
+  "ease": "smooth",
+  "plan": {
+    "name": "Over the stop",
+    "duration": 3,
+    "fps": 24,
+    "joints": [
+      {"id":"feed","kind":"slider","axis":[1,0,0],"keys":[[0,0],[3,1.35]],"limits":[0,1.35]},
+      {"id":"lift","kind":"slider","axis":[0,1,0],"parent":"feed","keys":[[0,0.03]],"limits":[0,0.48],"parts":["slide"]}
+    ],
+    "checks": [
+      {"kind":"clearance","a":["slide"],"b":["stop"],"min":0.01,"probe":0.25},
+      {"kind":"clearance","a":["slide"],"b":["rail"],"min":0.01,"probe":0.1}
+    ]
+  }
+}

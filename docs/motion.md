@@ -8,6 +8,8 @@ To keyframe a model visually, use the [3D motion editor](motion-editor.md). Choo
 
 When several moving assemblies share a workcell, [coordinate their paths](motion-coordination.md). Specify travel frames or [speed and acceleration limits](motion-ramps.md) for each route. Feta inserts waits and bakes the synchronized slides and turns.
 
+To keep the joint poses at pickup and delivery and let Feta find a way past an obstacle, use [joint path planning](joint-paths.md). Include clearance checks for each pair of surfaces that must stay apart.
+
 When you know where a tool should go and how it should turn, use [inverse kinematics](inverse-kinematics.md) to calculate the joint keys. You can refine the motion between frames and replay it here.
 
 To reserve space across the entire move, [export a motion envelope](motion-envelope.md). Use the resulting boxes as obstacles when planning another route.

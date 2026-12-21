@@ -18,6 +18,7 @@ mod feedback;
 mod files;
 mod history;
 mod intelligence;
+mod joint_path;
 mod mechanical;
 mod modelling;
 mod motion_coordination;

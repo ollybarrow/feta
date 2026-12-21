@@ -35,6 +35,14 @@ pub struct Hit {
 }
 
 impl Collider {
+    pub(crate) fn face_count(&self) -> usize {
+        self.faces.len()
+    }
+
+    pub(crate) fn bounds(&self) -> Bounds {
+        Bounds::of(self.points.iter().copied())
+    }
+
     /// Construct from a validated, indexed Feta mesh.
     pub fn new(mesh: &Mesh) -> Self {
         let points = mesh

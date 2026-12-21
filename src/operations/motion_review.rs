@@ -41,7 +41,7 @@ pub(super) fn literal_plan_schema() -> Value {
     plan
 }
 
-fn plan_schema() -> Value {
+pub(super) fn clearance_plan_schema() -> Value {
     let mut plan = literal_plan_schema();
     plan["required"] = json!(["name", "duration", "fps", "joints", "checks"]);
     let selectors = json!({"type":"array","minItems":1,"items":{"type":"string"}});
@@ -61,7 +61,7 @@ pub(super) fn descriptors() -> Vec<Value> {
     let mut descriptor = tool("review_motion",
         "Trace clearance over time on Packed triangles. Increase substeps to inspect gaps between frames. Pass a literal hinge or slider plan with clearance checks, such as motion from plan_motion_path. Read report.clearancePass and tracks by checkIndex. Each track gives the closest pair and points in metres per sample, or null beyond probe. Violation indices are zero-based offsets into times in seconds. Contacts can fall between samples.",
         json!({
-            "plan":plan_schema(),
+            "plan":clearance_plan_schema(),
             "groups":motion_groups_schema(),
             "substeps":{"type":"integer","minimum":1,"maximum":16,"default":1,
                 "description":"Subdivide each interval between frames and joint keys using baked interpolation."}

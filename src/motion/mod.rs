@@ -4,6 +4,7 @@ mod clearance;
 pub mod editor;
 pub mod envelope;
 pub mod ik;
+pub mod joint_path;
 mod plan;
 pub mod review;
 mod rig;

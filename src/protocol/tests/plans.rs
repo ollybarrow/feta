@@ -1,4 +1,5 @@
 mod animation;
+mod joint_path;
 mod motion_coordination;
 mod motion_envelope;
 mod motion_path;

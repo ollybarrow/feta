@@ -5,8 +5,8 @@ use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub struct Surfaces {
-    left: BTreeSet<String>,
-    right: BTreeSet<String>,
+    pub(super) left: BTreeSet<String>,
+    pub(super) right: BTreeSet<String>,
     pub(super) min: f64,
     pub(super) probe: f64,
     nearest: Option<Value>,
