@@ -38,8 +38,11 @@ function inspect() {
   $('create').hidden=!!j;
   $('settings').hidden=!j;
   $('remove').hidden=!j;
-  $('kind').textContent=j ? j.kind+' · '+j.parts.length+(j.parts.length===1 ? ' part' : ' parts') : 'Unassigned';
-  $('checks').textContent=plan.checks?.length ? plan.checks.length+' checks run on native export. ' : '';
+  const count = j?.parts.length;
+  const label = count ? count+(count===1 ? ' part' : ' parts') : 'Parent axis';
+  $('kind').textContent=j ? j.kind+' · '+label : 'Unassigned';
+  const checks = plan.checks?.length;
+  $('checks').textContent=checks ? checks+(checks===1 ? ' check runs' : ' checks run')+' on native export. ' : '';
   const options = plan.joints.filter(other => other!==j).map(other => new Option(other.id,other.id));
   if (!j) {
     const previous=$('target').value;

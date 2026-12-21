@@ -8,6 +8,8 @@ main { grid-template-columns:minmax(0,1fr) 326px; gap:14px }
 #fit { margin:0 }
 #stage { position:relative; min-height:clamp(330px,31.5vw,535px); flex:1 }
 #gizmo { position:absolute; inset:0; height:100%; width:100%; pointer-events:none; overflow:hidden; filter:drop-shadow(0 1px 2px #0009) }
+#trail { stroke:#81f3dc; stroke-width:2; stroke-dasharray:5 5; filter:drop-shadow(0 1px 1px #04211fe0) }
+#trailKeys { fill:#162830; stroke:#a1fce9; stroke-width:1.7 }
 #line { stroke:#ff9b5c; stroke-width:2.5 }
 #tip { stroke:#ffd0ae; fill:var(--orange) }
 #pivot { fill:#30231c; stroke:#fff; stroke-width:2.5 }

@@ -73,6 +73,15 @@ def exercise(root, page):
     get("#parent").select_option("Turn")
     get("#axis").select_option("Z")
     change("#value", "25")
+    trail = get("#trail").get_attribute("d")
+    assert trail.startswith("M") and "L" in trail
+    get("#overlays").click()
+    expect(get("#gizmo")).to_be_hidden()
+    get("#overlays").click()
+    change("#value", "30")
+    assert get("#trail").get_attribute("d") != trail
+    get("#undo").click()
+    assert get("#trail").get_attribute("d") == trail
     get("#next").click()
     get("#insert").click()
     get("#delete").click()

@@ -1,4 +1,5 @@
 mod animation;
+mod motion_path;
 use super::*;
 
 fn put() -> Value {

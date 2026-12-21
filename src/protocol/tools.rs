@@ -2,6 +2,7 @@ mod builtin;
 use builtin::full_descriptors;
 mod plans;
 use super::Mode;
+pub(crate) use plans::motion_groups_schema;
 
 use serde_json::{json, Value};
 

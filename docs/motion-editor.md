@@ -38,12 +38,18 @@ feta video out/deck/model.glb --play --storyboard examples/motion/deck-film.json
 
 Omit the plan to start a three-second clip at 24 FPS. For example, run `feta animate examples/motion/deck.json --editor out/blank.html`. You can also use a semantic snapshot or a [static GLB](mechanics.md). Keep the original source for export. The HTML contains extractable geometry, part names and the motion plan. Check it before sharing.
 
-- Drag to orbit, Shift-drag to pan and use the wheel to zoom. **Fit** frames the current pose. Click a visible part or choose it from **Selected part**.
+- Drag to orbit, Shift-drag to pan and use the wheel to zoom. **Fit** frames the current pose and the visible trajectory. Hide **Guides** to fit only the current pose. Click a visible part or choose it from **Selected part**.
 - Add a **Hinge** or **Slider**. The initial three keys move the part out and back. Set the axis with X, Y or Z or enter a direction vector. For a hinge, choose **Part centre**, type the pivot or use **Pick point** on a visible surface. The editor converts the hit back to the original model coordinates.
 - Select an unassigned part and attach it to the same joint to move several pieces together. Each piece belongs to one joint. For compound motion, set the second joint's **Parent** to the first. A child inherits the parent's movement.
 - Click a track to seek. Drag diamonds to retime by frame, or hold Shift for finer timing. At a diamond, **Key time** moves that key. Between keys, **Seek** changes the playhead. Use the previous and next frame buttons for small steps.
 - Changing **Angle** or **Travel** creates or updates a key. **Add key** holds the current value at that time. Angles use degrees. Travel and pivot inputs use millimetres, converted to metres in JSON. **Seconds** stretches the whole timeline. **FPS** changes the sample rate.
 - **Undo** and **Redo** treat a drag as one change. Use Ctrl or Command with Z to undo and add Shift to redo.
+
+## Inspect a trajectory
+
+Select a moving part. With **Guides** on, the dashed line traces the centre of its rest bounding box through the motion of its parent joints. For a parent without any parts, the editor tracks the first available descendant. Diamonds mark keys on sparse tracks. Dense paths use a limited number of samples, and a rotation about the centre can leave it stationary.
+
+Use the [path planner](motion-paths.md) to generate a route and open it here. Moving a key redraws the trail immediately. This visual guide shows one point, so check clearances with the original model before accepting a new plan.
 
 ## Exchange plans with agents
 

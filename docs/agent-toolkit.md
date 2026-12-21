@@ -62,7 +62,7 @@ Use `--literal` or `"mode":"literal"` for the original case-insensitive substrin
 
 ## Discover capabilities
 
-The catalogue contains 334 operations. From an empty session, try the [clearance example](../examples/agents/clearance.py) with `python3 examples/agents/clearance.py target/release/feta`. It combines a diameter stack, an editable CAD test gauge and bed layout.
+The catalogue contains 337 operations. From an empty session, try the [clearance example](../examples/agents/clearance.py) with `python3 examples/agents/clearance.py target/release/feta`. It combines a diameter stack, an editable CAD test gauge and bed layout.
 
 The [engineering example](../examples/agents/engineering.py) works from an empty session too. It diagnoses a failing beam, ranks alternative designs, selects panel stock for a vented enclosure and saves a 3MF package. See [the walkthrough](design-tools.md) for the outputs and assumptions.
 
@@ -121,7 +121,7 @@ In compact MCP mode, `tool_schema` returns just the input schema. Nested input s
 | [Save and resume a project](project-memory.md) | `save_project`, `list_projects`, `resume_project` |
 | [Reuse a solution](intelligence-tools.md) | `remember_solution`, `retrieve_designs` |
 | [Check XYZ spans and detect unit mistakes](check-scale.md) | `check_scale` |
-| [Mechanics and motion](motion.md) | `reverse`, `understand`, `parametric`, `animate`, `simulate_motion`, `pose` |
+| [Mechanics and motion](motion.md) | `reverse`, `understand`, `parametric`, `plan_motion_path`, `animate`, `simulate_motion`, `pose` |
 | [Assembly and fabrication](fabrication-tools.md) | `assembly`, `electronics`, `wiring`, `component_catalog`, `import_kicad`, `tolerance`, `validate_tolerances`, `print`, `inspect_print`, `manufacture` |
 | [Inspect a deliverable](exports.md) and export it | `project`, `draw`, `render`, `audit`, `simplify`, `optimize`, `lod`, `export`, `batch` |
 | Manage capabilities | `discover_tools`, `check_update`, `local_workflow` |
@@ -145,6 +145,7 @@ Undo and redo each create a new session revision. A new edit clears redo. Recent
 
 - Use Y up. [Native scene input](units.md) accepts m (default), mm, cm and in. Feta stores metres. CAD designs and fabrication dimensions use millimetres. Check the declared units on each result.
 - CAD calls pass an explicit `design`. Keep that document with formulas and constraints. Use `load` on the returned `scene` to adopt tessellated geometry. `rollback` truncates a copy of a CAD history. `undo` works on session edits.
+- [`plan_motion_path`](motion-paths.md) moves a selection through XYZ offsets around stationary obstacles. Keep the revision fixed and pass the returned `motion` as `plan` to `simulate_motion` or `animate` for sampled mesh checks.
 - `simulate_motion` shares the [animation plan](motion.md) with `animate`. It omits the clip by default. Set `includeModel` for a passing GLB or FBX. `validate_tolerances` takes the same plan as [`tolerance`](tolerance.md) and returns only the report. Inspect `pass`, measurements and warnings even when a tool call succeeds.
 - `optimise_design` compares native geometry on a bounded grid. `optimize` cleans and compresses a static GLB. A winning design only becomes the live scene after an explicit `load`.
 - Scene operations are local. Built-in specialists use independent copies. [External workers and saved solutions](intelligence-tools.md) have separate controls. Keep secrets out of task text and memory.

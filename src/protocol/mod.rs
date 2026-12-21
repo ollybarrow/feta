@@ -8,7 +8,7 @@ use std::io::{self, BufRead, Read, Write};
 
 pub use json::parse as parse_unique;
 pub use tools::schema;
-pub(crate) use tools::{catalogue, descriptor, motion_schema, tool};
+pub(crate) use tools::{catalogue, descriptor, motion_groups_schema, motion_schema, tool};
 pub const MAX_INPUT: usize = 8 << 20;
 
 pub fn serve(mcp: bool) -> Result<(), String> {

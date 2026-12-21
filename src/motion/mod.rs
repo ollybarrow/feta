@@ -4,6 +4,7 @@ mod clearance;
 pub mod editor;
 mod plan;
 mod rig;
+pub mod route;
 mod solver;
 use solver::solve;
 mod targets;

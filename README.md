@@ -72,6 +72,7 @@ Look for **7 parts** in `inspect` and `"pass":true` in `$work/audit.json`. Open 
 | Find a visual defect or identify the part under a pixel | [Visual review](docs/visual-review.md) · [Control panel example](examples/vision/panel.json) | Named blockers, visibility, edge contrast and reference differences |
 | Compare product finishes | [Switchable GLB materials and offline gallery](docs/looks.md) | Original and alternate finishes from the same camera |
 | Render or convert a model | [Materials](docs/materials.md) · [4K and transparency](docs/rendering.md) · [Export formats](docs/exports.md) | Framing, scale and viewer compatibility |
+| Move an assembly around obstacles | [3D path planner](docs/motion-paths.md) | Route a payload through waypoints, check clearances and export an animated GLB |
 | Animate parts in 3D | [Offline motion editor](docs/motion-editor.md) | Pick pivots, keyframe hinges and sliders and export a motion plan |
 | Frame a film in 3D | [Offline shot director](docs/video-director.md) | Orbit the model, track moving parts and export an editable storyboard |
 | Edit labels on a film | [Offline callout editor](docs/video-editor.md) | Click parts, drag labels and export the timing as JSON |
@@ -102,7 +103,7 @@ target/release/feta tools --name plan_disassembly
 
 The first command ranks `plan_disassembly` and `exploded_view`. The second shows the exact input schema and example. Use `ranked` for the order across groups and `groups` for details.
 
-MCP discovery mode exposes four tools for [334 operations](docs/agent-toolkit.md#discover-capabilities). Use `check_update` for version checks. After initialization, these [MCP `tools/call` parameters](docs/agent-interfaces.md#mcp) find `inspect`, get its schema and read the scene.
+MCP discovery mode exposes four tools for [337 operations](docs/agent-toolkit.md#discover-capabilities). Use `check_update` for version checks. After initialization, these [MCP `tools/call` parameters](docs/agent-interfaces.md#mcp) find `inspect`, get its schema and read the scene.
 
 ```jsonl
 {"name":"discover_tools","arguments":{"query":"how many parts?","details":true,"limit":3}}
@@ -273,6 +274,8 @@ To frame shots visually, run `target/release/feta video examples/video/camera.js
 Use `--preset orbit` for a loop or `--plan` for an editable shot list. In MCP or JSON Lines, call `plan_video` and preview cuts with `video_frame`. See [video direction](docs/video.md) for portrait formats, 4K and framing by part name.
 
 Try the [realism pass](docs/realism.md) on the [detailed Ember camera](examples/video/ember-studio.json). Preview a close-up, match an approved reference and check the finished film for flicker.
+
+To [plan a detour](docs/motion-paths.md), run `target/release/feta route-motion examples/motion/transfer.json examples/motion/transfer-route.json --editor -o out/transfer`. Open `out/transfer/editor.html` to follow an 11-part carrier between two guards. The output includes a checked GLB and the editable keys.
 
 To animate the model itself, run `target/release/feta animate examples/motion/deck.json examples/motion/deck-motion.json --editor out/deck.html`. Open the [motion editor](docs/motion-editor.md) to switch the record player to 45 RPM, then export the motion plan for native checks and rendering. Omit the plan to start with a static scene or GLB.
 

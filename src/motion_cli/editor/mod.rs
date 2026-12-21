@@ -23,6 +23,8 @@ const TEMPLATE: &str = concat!(
     "\n",
     include_str!("state.js"),
     "\n",
+    include_str!("trail.js"),
+    "\n",
     include_str!("viewport.js"),
     "\n",
     include_str!("timeline.js"),
@@ -58,12 +60,7 @@ pub(super) fn run(args: &[String]) -> Result<Value, Fault> {
         editor::native(&files::initial(source)?, spec)?
     };
 
-    // A name or check containing </script> must remain part of the JSON.
-    let data = serde_json::to_string(&project)?.replace('<', "\\u003c");
-    if TEMPLATE.len() - SLOT.len() + data.len() > 64 << 20 {
-        return Err("motion editor exceeds 64 MiB. Use a smaller source or plan".into());
-    }
-    let html = TEMPLATE.replacen(SLOT, &data, 1);
+    let html = page(&project)?;
     let parts = project.scene["parts"].as_array().ok_or("missing parts")?;
     let plan = &project.plan;
     let joints = plan["joints"].as_array().ok_or("missing joints")?;
@@ -72,4 +69,13 @@ pub(super) fn run(args: &[String]) -> Result<Value, Fault> {
         "editor": out, "bytes": html.len(), "parts": parts.len(), "joints": joints.len(),
         "duration": plan["duration"], "fps": plan["fps"]
     }))
+}
+
+pub(super) fn page(project: &editor::Project) -> Result<String, Fault> {
+    // A name or check containing </script> must remain part of the JSON.
+    let data = serde_json::to_string(project)?.replace('<', "\\u003c");
+    if TEMPLATE.len() - SLOT.len() + data.len() > 64 << 20 {
+        return Err("motion editor exceeds 64 MiB. Use a smaller source or plan".into());
+    }
+    Ok(TEMPLATE.replacen(SLOT, &data, 1))
 }

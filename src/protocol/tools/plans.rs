@@ -1,5 +1,16 @@
 use super::{json, tool, Value};
 
+pub(crate) fn motion_groups_schema() -> Value {
+    json!({"type":"object","description":"Optional group map from history checkout.",
+        "additionalProperties":{"type":"object","required":["role"],"additionalProperties":false,
+            "properties":{
+                "role":{"type":"string"},"members":{"type":"array","items":{"type":"string"}},
+                "parent":{"type":["string","null"]},"locked":{"type":"boolean"}
+            }
+        }
+    })
+}
+
 fn inputs(revision: &Value) -> Value {
     let axis = json!({"enum":["x","y","z"]});
     let anchor = json!({"enum":["min","center","max"]});
@@ -8,14 +19,7 @@ fn inputs(revision: &Value) -> Value {
         "ifRevision": revision,
         "overrides":{"type":"object","additionalProperties":{"type":"number"},
             "description":"Override numeric inputs. Derived values update automatically."},
-        "groups":{"type":"object","description":"Optional group map from history checkout.",
-            "additionalProperties":{"type":"object","required":["role"],"additionalProperties":false,
-                "properties":{
-                    "role":{"type":"string"},"members":{"type":"array","items":{"type":"string"}},
-                    "parent":{"type":["string","null"]},"locked":{"type":"boolean"}
-                }
-            }
-        },
+        "groups": motion_groups_schema(),
         "plan":{"type":"object","additionalProperties":false,"properties":{
             "parameters":{"type":"object",
                 "description":"Named numbers and formulas. Use $name or e.g. {\"$mul\":[2,\"$name\"]} anywhere a number belongs."},

@@ -29,12 +29,13 @@
   <section class="preview" aria-label="Motion preview">
     <div class="row bar">
       <i class="dot"></i><strong id="model"></strong><span id="spec"></span>
-      <button id="overlays" class="plain" aria-pressed="true"><svg><use href="#i-axis"/></svg>Guides</button>
+      <button id="overlays" class="plain" title="Show the joint axis and part trajectory" aria-pressed="true"><svg><use href="#i-axis"/></svg>Guides</button>
       <button id="fit" class="plain"><svg><use href="#i-fit"/></svg>Fit</button>
     </div>
     <div id="stage" class="studio">
       <canvas id="image" aria-label="Animated model. Click a part to select it, drag to orbit and scroll to zoom."></canvas>
       <svg id="gizmo" aria-hidden="true">
+        <path id="trail"/><path id="trailKeys"/>
         <path id="line"/><circle id="tip" r="4"/><circle id="pivot" r="6"/>
       </svg>
       <output id="prompt" hidden>Click the surface for the pivot · Esc to cancel</output>
@@ -55,7 +56,7 @@
     </div>
     <div class="fields">
       <div class="row">
-        <label>Selected part<select id="part"></select></label>
+        <label>Selected part<select id="part"><option value="" hidden disabled>Parts on child joint</option></select></label>
         <button id="detach" title="Remove this part from the joint">Detach</button>
       </div>
       <div id="create">

@@ -30,6 +30,7 @@ function makeViewport(scene,motion) {
   const canvas = $('image');
   const geometry = createGeometry(scene,(part,pose) => pose.get(motion.state.owners.get(part.name))?.matrix);
   const draw = createRenderer(canvas,scene,geometry);
+  const trail = createTrail(motion);
   let yaw=-23, pitch=32, focus=scene.center, width, drag, guides=true, picking=false;
   const size = Math.max(...scene.half)*2;
   const dot = (a,b) => a.reduce((sum,v,i) => sum+v*b[i],0);
@@ -48,21 +49,25 @@ function makeViewport(scene,motion) {
   }
   function fit() {
     const {view,frame,aspect} = sample();
-    // Fit posed boxes once so scrubbing does not resize the model.
+    // Frame the current assembly and the tracked part along the visible trail.
     const axes = [view.right,view.up,view.toward];
     const lo = [Infinity,Infinity,Infinity], hi = [-Infinity,-Infinity,-Infinity];
-    for (const part of scene.parts) {
-      const m = geometry.pose(part,frame);
+    function include(center,half,m) {
       axes.forEach((axis,i) => {
-        let r=0, c=dot(axis,m.subarray(9));
-        for (let k=0;k<3;k++) {
-          const f = dot(axis,m.subarray(3*k));
-          c += part.center[k]*f;
-          r += Math.abs(part.half[k]*f);
-        }
+        const c=dot(axis,center);
+        let r=0;
+        for (let k=0;k<3;k++) r+=Math.abs(half[k]*dot(axis,m.subarray(3*k)));
         lo[i] = Math.min(lo[i],c-r);
         hi[i] = Math.max(hi[i],c+r);
       });
+    }
+    for (const part of scene.parts) {
+      const m = geometry.pose(part,frame);
+      include(transformed(part.center,m),part.half,m);
+    }
+    if (guides && motion.joint) {
+      const {mesh,samples} = trail.trace();
+      for (const {point,matrix} of samples) include(point,mesh.half,matrix);
     }
     focus = [0,1,2].map(k => axes.reduce((sum,axis,i) => sum+axis[k]*(hi[i]+lo[i])/2,0));
     width = 1.18*Math.max(hi[0]-lo[0],(hi[1]-lo[1])*aspect,size*.001);
@@ -75,15 +80,17 @@ function makeViewport(scene,motion) {
     $('gizmo').style.display = guides && j ? '' : 'none';
     if (!j || !guides) return;
     const {view,frame} = shot;
-    const p = j.kind === 'hinge' ? j.pivot : motion.parts.get(motion.state.part)?.center ?? scene.center;
-    const matrix = frame.get(j.kind === 'hinge' ? j.parent : j.id)?.matrix;
+    const w = canvas.clientWidth, h = canvas.clientHeight, span=w/width;
     const project = point => {
-      const d = point.map((n,k) => (matrix ?
-        matrix[k]*point[0]+matrix[k+3]*point[1]+matrix[k+6]*point[2]+matrix[k+9] : n)-focus[k]);
-      const span = canvas.clientWidth/width;
-      return [canvas.clientWidth/2+span*dot(view.right,d),canvas.clientHeight/2-span*dot(view.up,d)];
+      const d = point.map((n,k) => n-focus[k]);
+      return [w/2+span*dot(view.right,d),h/2-span*dot(view.up,d)];
     };
-    const line = t => project(p.map((v,i) => v+t*.12*width*j.axis[i]/Math.hypot(...j.axis)));
+    const mesh = trail.draw(project,[yaw,pitch,...focus,width,w,h].join());
+    const parent = frame.get(j.parent)?.matrix;
+    const p = j.kind==='hinge' ? transformed(j.pivot,parent) :
+      transformed(mesh.center,geometry.pose(mesh,frame));
+    const axis = transformed(j.axis,parent,0);
+    const line = t => project(p.map((v,i) => v+t*.12*width*axis[i]/Math.hypot(...axis)));
     const circle = (name,[x,y]) => { $(name).setAttribute('cx',x); $(name).setAttribute('cy',y); };
     $('line').setAttribute('d','M'+line(-1)+'L'+line(1));
     circle('tip',line(1));
