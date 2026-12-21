@@ -154,6 +154,8 @@ fn optimal_wait_avoids_a_collision_between_frames_and_replays() {
 mod oracle;
 #[path = "coordinate_motion/rejections.rs"]
 mod rejections;
+#[path = "coordinate_motion/turns.rs"]
+mod turns;
 
 #[test]
 fn four_loaded_stations_exchange_places_twice_without_a_free_spot() {

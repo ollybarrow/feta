@@ -3,6 +3,11 @@ use super::{plans::snapshot, tool, Fault, Session};
 use crate::{motion::route::coordinate, protocol::motion_groups_schema};
 use serde_json::{json, Value};
 
+fn xyz(description: &str) -> Value {
+    json!({"type":"array","minItems":3,"maxItems":3,
+        "items":{"type":"number","minimum":-1e9,"maximum":1e9},"description":description})
+}
+
 fn request_schema() -> Value {
     let selectors = json!({"type":"array","maxItems":1024,"items":{"type":"string","minLength":1}});
     let mut parts = selectors.clone();
@@ -10,14 +15,24 @@ fn request_schema() -> Value {
     parts["description"] = json!("Move this selection as one rigid body. Use part names, prefix*, @group or role:ROLE. Payloads must be disjoint.");
     let mut obstacles = selectors;
     obstacles["description"] = json!("Stationary selectors to avoid. Omit for all stationary parts or pass [] to ignore them. Moving payloads always avoid each other.");
+    let mut axis = xyz("Nonzero XYZ direction for right-handed turns. Feta normalizes it.");
+    axis["not"] = json!({"const":[0,0,0]});
+    let turn = json!({
+        "type":"object","additionalProperties":false,"required":["axis","pivot"],
+        "description":"Rotate in place or while translating. Set angle on every waypoint for this payload.",
+        "properties":{
+            "axis":axis,
+            "pivot":xyz("World XYZ point in metres at rest. The pivot moves with the payload.")
+        }
+    });
     let waypoint = json!({
         "type":"object","additionalProperties":false,"required":["offset","frames"],
         "properties":{
-            "offset":{"type":"array","minItems":3,"maxItems":3,
-                "items":{"type":"number","minimum":-1e9,"maximum":1e9},
-                "description":"Destination XYZ offset in metres from rest. Zero is the implicit start. Each offset must differ from the previous one."},
+            "offset":xyz("Destination XYZ offset in metres from rest. Start at zero. Repeat an offset only to change the angle."),
+            "angle":{"type":"number","minimum":-3600,"maximum":3600,
+                "description":"Signed degrees from rest, starting at zero. Change by at most 90 degrees per travel frame. Omit for payloads without turn."},
             "frames":{"type":"integer","minimum":1,"maximum":240,
-                "description":"Travel frames from the previous offset, excluding waits."}
+                "description":"Travel frames from the previous pose, excluding waits."}
         }
     });
     let payload = json!({
@@ -25,10 +40,13 @@ fn request_schema() -> Value {
         "properties":{
             "id":{"type":"string","minLength":1,"maxLength":100,
                 "description":"Unique payload name of at most 100 UTF-8 bytes without outer whitespace or control characters."},
-            "parts":parts,
+            "parts":parts,"turn":turn,
             "waypoints":{"type":"array","minItems":1,"maxItems":16,"items":waypoint,
-                "description":"Straight translations in order, totalling at most 240 travel frames for this payload."}
-        }
+                "description":"Ordered poses totalling at most 240 travel frames for this payload."}
+        },
+        "if":{"required":["turn"]},
+        "then":{"properties":{"waypoints":{"items":{"required":["angle"]}}}},
+        "else":{"properties":{"waypoints":{"items":{"not":{"required":["angle"]}}}}}
     });
     json!({
         "type":"object","additionalProperties":false,"required":["payloads","clearance"],
@@ -46,13 +64,21 @@ fn request_schema() -> Value {
 
 pub(super) fn descriptors() -> Vec<Value> {
     let mut descriptor = tool("coordinate_motion",
-        "Minimize completion time for two to four payloads on fixed translation paths. Insert whole-frame waits to avoid collisions using conservative swept boxes for up to 32,768 part pairs. Read schedule for timing and compare baseline (simultaneous starts, may collide) with motion (scheduled). Pass motion as plan to simulate_motion or animate for mesh checks.",
+        "Minimize completion time for two to four payloads on fixed paths with translations and optional turns. Insert whole-frame waits to avoid collisions using conservative swept boxes for up to 32,768 part pairs. Read schedule for timing and compare baseline (simultaneous starts, may collide) with motion (scheduled). Pass motion as plan to simulate_motion or animate for mesh checks.",
         json!({"request":request_schema(),"groups":motion_groups_schema()}),
         &["request"]);
     descriptor["inputSchema"]["examples"] = json!([{"request":{
         "payloads":[
             {"id":"Red","parts":["Red *"],"waypoints":[{"offset":[0.6,0,0],"frames":12}]},
             {"id":"Blue","parts":["Blue *"],"waypoints":[{"offset":[0,0,0.6],"frames":12}]}
+        ],
+        "clearance":0.008,"fps":12,"probe":0.05
+    }},{"request":{
+        "payloads":[
+            {"id":"Red","parts":["Red *"],"turn":{"axis":[0,1,0],"pivot":[-0.15,0,0]},
+                "waypoints":[{"offset":[0,0.03,0],"angle":-360,"frames":24}]},
+            {"id":"Blue","parts":["Blue *"],"turn":{"axis":[0,1,0],"pivot":[0,0,-0.15]},
+                "waypoints":[{"offset":[0,0.03,0],"angle":360,"frames":24}]}
         ],
         "clearance":0.008,"fps":12,"probe":0.05
     }}]);

@@ -20,9 +20,18 @@
 #scheduleRows input { position:absolute; top:-9px; height:27px; width:calc(100% + 16px); left:-8px;
   margin:0; padding:0; cursor:ew-resize; opacity:0 }
 #scheduleRows > div > div:focus-within { outline:1px solid white; outline-offset:4px }
+#waypoint { width:auto; max-width:min(260px,100%); height:28px; padding-block:3px; font-size:12px }
+#scheduleRows.turns > div { grid-template-columns:112px 64px 72px minmax(20px,1fr) 120px }
+#scheduleRows .turnAngle { font-variant-numeric:tabular-nums; color:var(--text) }
+#scheduleRows .waypointMark { position:absolute; top:1px; width:7px; height:7px; border-radius:50%;
+  background:#162830; transform:translateX(-50%); border:1px solid white; pointer-events:none }
 @media(max-width:600px) {
   #scheduleRows { padding:5px 9px }
   #scheduleRows > div { grid-template-columns:minmax(40px,1fr) 52px 1.3fr 85px }
   #scheduleRows .plain:last-child { font-size:11px }
   #schedule .bar { padding:6px 10px }
+  #scheduleRows.turns > div { grid-template-columns:minmax(0,1fr) 53px 64px 90px; row-gap:1px }
+  #scheduleRows.turns > div > div { grid-area:2/1/3/-1; margin:4px 8px 8px }
+  #scheduleRows.turns > div .plain:last-child { grid-column:4; grid-row:1 }
+  #waypoint { max-width:100%; flex:1; min-width:min(180px,100%) }
 }

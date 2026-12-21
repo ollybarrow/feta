@@ -53,15 +53,23 @@ fn analytic_box_matches_dense_quaternion_poses_for_oblique_pivots() {
         hi: [0.75, 1.3, 2.4],
     };
     for axis in [[2., -1., 5.], [-1., 3., -2.], [0., -1., 0.]].map(|v| unit(v).unwrap()) {
-        for (a, b) in [(-171., -52.), (179., 18.), (63., -146.), (19., 19.)] {
+        for (a, b) in [
+            (-171., -52.),
+            (179., 18.),
+            (63., -146.),
+            (19., 19.),
+            (349., 422.),
+            (-1050., -1125.),
+            (1860., 2250.),
+        ] {
             let arc = swept(bounds, pivot, axis, a, b);
             let mut sampled = Bounds {
                 lo: [f64::INFINITY; 3],
                 hi: [f64::NEG_INFINITY; 3],
             };
             // Compare against the rig's quaternion path, including both ends.
-            for j in 0..=1024 {
-                let q = spin(axis, a + (b - a) * f64::from(j) / 1024.);
+            for j in 0..=2048 {
+                let q = spin(axis, a + (b - a) * f64::from(j) / 2048.);
                 for corner in corners(bounds) {
                     sampled.include(add(pivot, rotate(q, sub(corner, pivot))));
                 }

@@ -1,5 +1,5 @@
 //! All offsets are absolute from rest. One step advances one frame of travel.
-use super::{select, Bounds, Targets, V};
+use super::{select, Bounds, Pose, Targets, V};
 use crate::model::valid_name;
 use serde::Deserialize;
 use serde_json::Value;
@@ -21,20 +21,42 @@ pub(super) struct Request {
 struct Payload {
     id: String,
     parts: Vec<String>,
+    turn: Option<Turn>,
     waypoints: Vec<Waypoint>,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Waypoint {
+    angle: Option<f64>,
     offset: V,
     frames: u32,
+}
+
+#[derive(Clone, Copy, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Turn {
+    pub pivot: V,
+    pub axis: V,
+}
+
+impl Turn {
+    fn normalized(mut self) -> Result<Self, String> {
+        let size = self.axis.into_iter().map(f64::abs).fold(0., f64::max);
+        if size == 0. || size > 1e9 || self.pivot.iter().any(|v| v.abs() > 1e9) {
+            return Err("expected a nonzero turn axis and coordinates within ±1e9".into());
+        }
+        self.axis =
+            crate::model::math::unit(self.axis.map(|x| x / size)).ok_or("invalid turn axis")?;
+        Ok(self)
+    }
 }
 
 pub(super) struct Path {
     pub id: String,
     pub parts: BTreeSet<String>,
-    pub points: Vec<V>,
+    pub points: Vec<Pose>,
+    pub turn: Option<Turn>,
     pub stops: Vec<usize>,
     pub magnitude: f64,
 }
@@ -49,9 +71,12 @@ impl Request {
             || input["payloads"].as_array().is_some_and(|ps| {
                 ps.iter().any(|p| {
                     !p.is_object()
-                        || p["waypoints"]
-                            .as_array()
-                            .is_some_and(|ws| ws.iter().any(|w| !w.is_object()))
+                        || p.get("turn").is_some_and(|t| !t.is_object())
+                        || p["waypoints"].as_array().is_some_and(|ws| {
+                            ws.iter().any(|w| {
+                                !w.is_object() || w.get("angle").is_some_and(Value::is_null)
+                            })
+                        })
                 })
             })
         {
@@ -112,25 +137,41 @@ impl Request {
 
 impl Payload {
     fn path(&self, parts: BTreeSet<String>) -> Result<Path, String> {
-        let mut points = vec![[0.; 3]];
+        let turn = self.turn.map(Turn::normalized).transpose()?;
+        let mut points = vec![Pose::START];
         let mut stops = Vec::new();
-        let mut magnitude = 0_f64;
+        let mut magnitude =
+            turn.map_or(0., |t| t.pivot.into_iter().map(f64::abs).fold(0., f64::max));
         for (i, w) in self.waypoints.iter().enumerate() {
             let from = *points.last().unwrap();
+            let angle = w.angle.unwrap_or(0.);
+            // Keep the signed hinge arc unambiguous between baked quaternion samples.
+            if turn.is_some() != w.angle.is_some()
+                || angle.abs() > 3600.
+                || (angle - from.angle).abs() > 90. * f64::from(w.frames)
+            {
+                return Err(format!("{} waypoint {} needs an angle exactly when turn is set, within ±3600° and at most 90° per frame",self.id,i+1));
+            }
             if !(1..=240).contains(&w.frames)
                 || points.len() + w.frames as usize > 241
-                || w.offset == from
+                || (w.offset == from.offset && angle == from.angle)
                 || w.offset.iter().any(|v| v.abs() > 1e9)
             {
-                return Err(format!("{} waypoint {} needs a distinct offset within ±1e9 m and positive travel frames (240 total maximum)",self.id,i+1));
+                return Err(format!("{} waypoint {} needs a distinct pose within ±1e9 m and positive travel frames (240 total maximum)",self.id,i+1));
             }
             for k in 1..w.frames {
                 let f = f64::from(k) / f64::from(w.frames);
-                points.push(std::array::from_fn(|a| {
-                    from[a] + (w.offset[a] - from[a]) * f
-                }));
+                points.push(Pose {
+                    offset: std::array::from_fn(|a| {
+                        from.offset[a] + (w.offset[a] - from.offset[a]) * f
+                    }),
+                    angle: from.angle + (angle - from.angle) * f,
+                });
             }
-            points.push(w.offset);
+            points.push(Pose {
+                offset: w.offset,
+                angle,
+            });
             stops.push(points.len() - 1);
             magnitude = w.offset.into_iter().map(f64::abs).fold(magnitude, f64::max);
         }
@@ -138,6 +179,7 @@ impl Payload {
             id: self.id.clone(),
             parts,
             points,
+            turn,
             stops,
             magnitude,
         })

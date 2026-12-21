@@ -46,7 +46,43 @@ function schedulePanel(schedule,original,scheduled) {
   };
   $('releaseWait').onclick=() => seek(activeWait().endFrame/fps);
 
-  function row(p,coordinated) {
+  const turning=payloads.some(p => p.turn);
+  function degrees(value) {
+    const n=+value.toFixed(2);
+    return (n>0 ? '+' : '')+n+'°';
+  }
+  // Simultaneous starts reach each waypoint after just its travel frames.
+  // Reading progress at the scheduled arrival also handles mid-leg waits.
+  const arrival=(coordinated,frame,i) => coordinated ? frame : schedule.progress[frame][i];
+  const jump=make('select');
+  if (turning) {
+    $('scheduleRows').classList.add('turns');
+    jump.id='waypoint';
+    jump.setAttribute('aria-label','Jump to waypoint');
+    $('timingResult').after(jump);
+  }
+  let stops=[];
+  function waypoints(coordinated) {
+    stops=payloads.flatMap((p,i) => p.arrivals.map((frame,k) => {
+      const time=arrival(coordinated,frame,i);
+      const angle=p.turn ? degrees(p.turn.angles[k])+' · ' : '';
+      return {time,p,label:p.id+' · '+(k+1)+' · '+angle+seconds(time)};
+    })).sort((a,b) => a.time-b.time);
+    jump.replaceChildren(new Option('Jump to waypoint',''));
+    jump.options[0].disabled=true;
+    for (const [i,stop] of stops.entries()) jump.add(new Option(stop.label,String(i)));
+    jump.selectedIndex=0;
+    jump.onchange=() => {
+      const stop=stops[jump.selectedIndex-1];
+      if (!stop) return;
+      update(() => {
+        motion.select(stop.p.parts[0]);
+        motion.seek(stop.time/fps);
+      });
+    };
+  }
+
+  function row(p,coordinated,i) {
     const line=make('div');
     const label=make('button',p.id);
     label.className='plain';
@@ -59,6 +95,18 @@ function schedulePanel(schedule,original,scheduled) {
     finish.className='plain';
     finish.onclick=() => seek(end/fps);
     line.append(label,status,bar,finish);
+    const angle=make('span');
+    if (turning) {
+      angle.className='turnAngle';
+      angle.title='Rotation from rest in degrees';
+      status.after(angle);
+      for (const frame of p.arrivals.slice(0,-1)) {
+        const mark=make('span');
+        mark.className='waypointMark';
+        mark.style.left=pct(arrival(coordinated,frame,i));
+        bar.append(mark);
+      }
+    }
     const segments=[];
     let at=0;
     function span(to,color) {
@@ -78,7 +126,8 @@ function schedulePanel(schedule,original,scheduled) {
     scrub.oninput=() => seek(scrub.valueAsNumber/fps);
     bar.append(scrub);
     bar.title='Travel in green · Waiting in orange · Arrived in grey';
-    return {line,paint(t) {
+    return {line,paint(t,pose) {
+      if (p.turn) angle.textContent=degrees(pose.get('Turn '+p.id).value);
       const waiting=coordinated && p.waits.some(w => w.startFrame<=t && w.endFrame>t);
       status.textContent=t>=end ? 'Arrived' : waiting ? 'Waiting' : 'Moving';
       status.className=t>=end ? '' : waiting ? 'waiting' : 'moving';
@@ -94,7 +143,8 @@ function schedulePanel(schedule,original,scheduled) {
     if (panel.hidden) return;
     if (plan!==displayed) {
       displayed=plan;
-      rows=payloads.map(p => row(p,coordinated));
+      if (turning) waypoints(coordinated);
+      rows=payloads.map((p,i) => row(p,coordinated,i));
       $('scheduleRows').replaceChildren(...rows.map(r => r.line));
       $('nextWait').hidden=$('releaseWait').hidden=!coordinated || !waits.length;
       $('firstConflict').hidden=coordinated || !first;
@@ -103,7 +153,11 @@ function schedulePanel(schedule,original,scheduled) {
       summary.textContent=coordinated ? seconds(frames)+' · '+delayFrames+' added frames' :
         first ? 'Swept boxes conflict at '+seconds(first.frame) : 'No swept conflicts';
     }
-    for (const r of rows) r.paint(+cursor().toFixed(7));
+    const waypoint=stops[jump.selectedIndex-1];
+    if (waypoint && (Math.abs(cursor()-waypoint.time)>1e-6 || motion.state.part!==waypoint.p.parts[0]))
+      jump.selectedIndex=0;
+    const pose=turning && motion.state.rig.pose(motion.state.time);
+    for (const r of rows) r.paint(+cursor().toFixed(7),pose);
     if (coordinated && waits.length) {
       const w=activeWait();
       $('releaseWait').textContent='Resume at '+seconds(w.endFrame);

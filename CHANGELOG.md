@@ -6,6 +6,7 @@
 
 ### Added
 
+- [Coordinated turns](docs/motion-rotors.md) let assemblies rotate around moving pivots, wait for other parts and resume on cue. Inspect signed angles and jump to waypoints in the offline review.
 - [Motion coordination](docs/motion-coordination.md) schedules two to four assemblies on crossing paths. Compare simultaneous starts with the scheduled move offline, inspect waits and export a checked animation. Agents can call `coordinate_motion`.
 - [3D clearance review](docs/motion-review.md) lets you scrub through collisions, inspect the closest points and compare a proposed fix offline. Agents can use `review_motion` to find violations between frames.
 - [Automatic turns](docs/motion-turns.md) let assemblies rotate through narrow openings, hold a required orientation at waypoints and return to their starting angle. Trace any moving surface point in the offline editor to inspect the swing.

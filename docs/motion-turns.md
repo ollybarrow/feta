@@ -6,6 +6,8 @@ The [request](../examples/motion/passage-route.json) gives Feta one destination,
 
 ![Tracing a point on the instrument through the gate in the offline motion editor](images/gallery/pulse-turn.png)
 
+For several assemblies turning on prescribed paths at once, use [coordinated turns](motion-rotors.md).
+
 ## Try the transfer
 
 From the repository root, build Feta and choose new output paths. Only the final movie command needs FFmpeg with libx264.

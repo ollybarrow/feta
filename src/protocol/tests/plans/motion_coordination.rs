@@ -1,3 +1,4 @@
+mod turn;
 use super::*;
 
 const TOOL: &str = "coordinate_motion";
@@ -18,6 +19,8 @@ fn find_the_scheduler_and_inspect_its_input_contract() {
     let mut s = Session::default();
     for query in [
         "coordinate moving assemblies",
+        "coordinate rotating assemblies",
+        "crossing arcs",
         "crossing paths",
         "schedule payloads",
     ] {

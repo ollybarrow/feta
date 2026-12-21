@@ -1,0 +1,25 @@
+{
+  "payloads": [
+    {
+      "id": "Ruby",
+      "parts": ["Ruby *"],
+      "turn": {"pivot": [-0.225, 0, 0], "axis": [0, 1, 0]},
+      "waypoints": [
+        {"offset": [0, 0, 0], "angle": 90, "frames": 12},
+        {"offset": [0, 0, 0], "angle": 180, "frames": 12}
+      ]
+    },
+    {
+      "id": "Azure",
+      "parts": ["Azure *"],
+      "turn": {"pivot": [0.225, 0, 0], "axis": [0, 1, 0]},
+      "waypoints": [
+        {"offset": [0, 0, 0], "angle": -90, "frames": 12},
+        {"offset": [0, 0, 0], "angle": -180, "frames": 12}
+      ]
+    }
+  ],
+  "clearance": 0.008,
+  "fps": 12,
+  "probe": 0.1
+}

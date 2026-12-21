@@ -1,11 +1,12 @@
-//! Synchronize fixed translation paths by inserting whole-frame waits.
+//! Synchronize prescribed rigid paths by inserting whole-frame waits.
+mod contact;
 mod input;
 mod keys;
 mod search;
 mod sweep;
 
-use super::{select, Bounds, Imported, Snapshot, Targets, V};
-use input::{Path, Request};
+use super::{arc, select, turn::Pose, Bounds, Imported, Snapshot, Targets, V};
+use input::{Path, Request, Turn};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
