@@ -49,6 +49,8 @@ Omit the plan to start a three-second clip at 24 FPS. For example, run `feta ani
 
 Select a moving part. With **Guides** on, the dashed line traces the centre of its rest bounding box through the motion of its parent joints. For a parent without any parts, the editor tracks the first available descendant. Diamonds mark keys on sparse tracks. Dense paths use a limited number of samples, and a rotation about the centre can leave it stationary.
 
+To inspect a [turn through a gap](motion-turns.md), choose **Trace point** and click a spot on a moving part at any pose. The mint dot follows that surface point through the clip, including parent motion. Pick another spot or choose **Reset trace** to restore centre tracking. Changing parts clears the point. This visual aid stays in the editor and leaves the pivot and exported plan unchanged.
+
 Use the [path planner](motion-paths.md) to generate a route and open it here. Moving a key redraws the trail immediately. This visual guide shows one point, so check clearances with the original model before accepting a new plan.
 
 ## Exchange plans with agents

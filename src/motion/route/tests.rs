@@ -1,4 +1,5 @@
 use super::*;
+use space::Wall;
 
 #[test]
 fn slab_intersection_handles_parallel_tangent_reverse_and_near_miss_segments() {
@@ -55,11 +56,33 @@ fn a_detour_can_encounter_a_second_wall_that_the_original_leg_missed() {
         probes: 0,
         expanded: 0,
     };
-    let attempted = search::leg(start, end, limits, &walls[..1], 0.01, &mut budget).unwrap();
+    let solve = |walls: &[Wall], budget: &mut Budget| {
+        let layers = Layers {
+            slides: vec![walls.to_vec()],
+            angles: vec![0.],
+            turns: vec![],
+            limits,
+            pad: 0.01,
+            max_guard: 0.,
+            radius: 0.,
+        };
+        search::leg(
+            layers.node(start, 0.),
+            layers.node(end, 0.),
+            &layers,
+            budget,
+        )
+        .unwrap()
+        .path
+        .iter()
+        .map(|n| n.offset)
+        .collect::<Vec<_>>()
+    };
+    let attempted = solve(&walls[..1], &mut budget);
     assert!(attempted
         .windows(2)
         .any(|p| walls[1].bounds.entry(p[0], p[1]).is_some()));
-    let path = search::leg(start, end, limits, &walls, 0.01, &mut budget).unwrap();
+    let path = solve(&walls, &mut budget);
     assert_eq!(path[0], start);
     assert_eq!(path.last(), Some(&end));
     assert!(path.len() >= 4);
@@ -69,10 +92,7 @@ fn a_detour_can_encounter_a_second_wall_that_the_original_leg_missed() {
             assert!(w.bounds.entry(segment[0], segment[1]).is_none());
         }
     }
-    assert_eq!(
-        path,
-        search::leg(start, end, limits, &walls, 0.01, &mut budget).unwrap()
-    );
+    assert_eq!(path, solve(&walls, &mut budget));
 }
 
 #[test]
@@ -151,4 +171,12 @@ fn a_far_station_does_not_inflate_the_guard_for_nearby_parts() {
     let input = json!({"parts":["Pod"],"waypoints":[[0.2,0,0]],"clearance":0.002});
     let route = solve(Request::parse(&input).unwrap(), targets, boxes).unwrap();
     assert_eq!(route.report["direct"], true);
+}
+
+#[test]
+fn orientation_controls_must_be_named() {
+    for value in [Value::Null, json!([[0, 0, 0], [0, 1, 0], [90], null])] {
+        let input = json!({"parts":["part"],"waypoints":[[1,0,0]],"turn":value,"clearance":0.});
+        assert!(Request::parse(&input).is_err());
+    }
 }

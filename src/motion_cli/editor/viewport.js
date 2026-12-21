@@ -78,7 +78,10 @@ function makeViewport(scene,motion) {
     draw(shot);
     const j = motion.joint;
     $('gizmo').style.display = guides && j ? '' : 'none';
-    if (!j || !guides) return;
+    if (!j || !guides) {
+      if (!j) trail.pin();
+      return;
+    }
     const {view,frame} = shot;
     const w = canvas.clientWidth, h = canvas.clientHeight, span=w/width;
     const project = point => {
@@ -95,6 +98,9 @@ function makeViewport(scene,motion) {
     $('line').setAttribute('d','M'+line(-1)+'L'+line(1));
     circle('tip',line(1));
     circle('pivot',project(p));
+    $('resetTrace').disabled=!trail.anchor;
+    $('traceDot').style.display=trail.anchor ? '' : 'none';
+    if (trail.anchor) circle('traceDot',project(transformed(trail.anchor,geometry.pose(mesh,frame))));
   }
   function resize() {
     const ratio = Math.min(devicePixelRatio,2,2048/Math.max(1,canvas.clientWidth));
@@ -107,7 +113,10 @@ function makeViewport(scene,motion) {
   function pick(enabled=false) {
     picking = enabled;
     $('prompt').hidden = !enabled;
-    $('pick').setAttribute('aria-pressed',enabled);
+    $('prompt').textContent=enabled==='trace' ? 'Pick a point on a moving part · Esc to cancel' :
+      'Click the surface for the pivot · Esc to cancel';
+    $('pick').setAttribute('aria-pressed',enabled==='pivot');
+    $('trace').setAttribute('aria-pressed',enabled==='trace');
     canvas.style.cursor = enabled ? 'crosshair' : '';
   }
   canvas.onpointerdown = e => {
@@ -137,7 +146,13 @@ function makeViewport(scene,motion) {
     const hit = {x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};
     const part = draw(shot,null,hit);
     if (!part) return;
-    if (picking) update(() => motion.edit(j => {
+    if (picking==='trace') update(() => {
+      if (!motion.state.owners.has(part.name)) throw Error('Choose a part assigned to a joint.');
+      const point=surfacePoint(geometry,part,shot.frame,shot.view,shot.aspect,hit);
+      motion.select(part.name);
+      trail.pin(point);
+    });
+    else if (picking) update(() => motion.edit(j => {
       j.pivot = surfacePoint(geometry,part,shot.frame,shot.view,shot.aspect,hit);
     }));
     else update(() => motion.select(part.name));
@@ -149,7 +164,13 @@ function makeViewport(scene,motion) {
   },{passive:false});
   $('overlays').onclick = () => { guides = !guides; $('overlays').setAttribute('aria-pressed',guides); paint(); };
   $('fit').onclick = fit;
-  $('pick').onclick = () => { pause(); pick(!picking); };
+  $('pick').onclick = () => { pause(); pick(picking!=='pivot' && 'pivot'); };
+  $('trace').onclick = () => {
+    pause();
+    if (!guides) $('overlays').onclick();
+    pick(picking!=='trace' && 'trace');
+  };
+  $('resetTrace').onclick = () => update(() => trail.pin());
   resize();
   new ResizeObserver(resize).observe($('stage'));
   return {paint,pick};

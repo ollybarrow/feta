@@ -1,4 +1,4 @@
-use super::{Request, Route, V};
+use super::{Layers, Pose, Request, Route};
 use crate::motion::{
     plan::Plan,
     transform::{len, sub},
@@ -12,24 +12,28 @@ fn selectors(parts: &BTreeSet<String>) -> Vec<String> {
 
 pub(super) fn build(
     req: &Request,
-    path: &[V],
+    path: &[Pose],
     moving: &BTreeSet<String>,
     obstacles: &BTreeSet<String>,
-    pad: f64,
+    layers: &Layers,
     mut report: Value,
 ) -> Result<Route, String> {
-    // A single arc-length clock keeps all axes on the tested segments.
+    // Synchronize sliders and hinge. Charge each turn by the arc length
+    // at the payload's outermost box corner, in the same units as travel.
     let mut length = 0.;
+    let mut degrees = 0.;
     let mut times = vec![0.];
     for pair in path.windows(2) {
-        length += len(sub(pair[1], pair[0]));
-        times.push(length);
+        length += len(sub(pair[1].offset, pair[0].offset));
+        degrees += (pair[1].angle - pair[0].angle).abs();
+        times.push(length + layers.radius * degrees.to_radians());
     }
-    if length == 0. {
+    let travel = *times.last().unwrap();
+    if travel == 0. {
         return Err("route has no travel".into());
     }
     for t in &mut times {
-        *t = (*t / length) * req.duration;
+        *t = (*t / travel) * req.duration;
     }
     if times.windows(2).any(|s| (s[0] as f32) >= (s[1] as f32)) {
         return Err(
@@ -37,7 +41,7 @@ pub(super) fn build(
         );
     }
     let axes: Vec<_> = (0..3)
-        .filter(|&i| path.iter().any(|p| p[i] != 0.))
+        .filter(|&i| path.iter().any(|p| p.offset[i] != 0.))
         .collect();
     let mut joints = Vec::new();
     let mut parent: Option<String> = None;
@@ -48,7 +52,7 @@ pub(super) fn build(
         let keys = path
             .iter()
             .zip(&times)
-            .map(|(p, &t)| [t, p[i]])
+            .map(|(p, &t)| [t, p.offset[i]])
             .collect::<Vec<_>>();
         let mut joint = json!({"kind":"slider","id":id,"axis":axis,"keys":keys,"parts":[]});
         if let Some([lo, hi]) = req.bounds {
@@ -60,6 +64,24 @@ pub(super) fn build(
         parent = Some(id);
         joints.push(joint);
     }
+    if let Some(turn) = &req.turn {
+        report["turn"] = json!({"axis":turn.axis,"pivot":turn.pivot,
+            "orientations":turn.angles,"radius":layers.radius});
+        report["rotationDegrees"] = json!(degrees);
+        if degrees > 0. {
+            let keys = path
+                .iter()
+                .zip(&times)
+                .map(|(p, &t)| [t, p.angle])
+                .collect::<Vec<_>>();
+            let mut hinge = json!({"kind":"hinge","id":"Turn","axis":turn.axis,"pivot":turn.pivot,
+                "limits":[turn.angles[0],turn.angles.last().unwrap()],"keys":keys});
+            if let Some(prev) = parent {
+                hinge["parent"] = json!(prev);
+            }
+            joints.push(hinge);
+        }
+    }
     let parts = selectors(moving);
     joints.last_mut().ok_or("expected moving axes")?["parts"] = json!(parts);
     // Open the editor on the joint that owns the moving parts. Rig evaluation
@@ -69,7 +91,7 @@ pub(super) fn build(
     if !obstacles.is_empty() {
         checks.push(
             json!({"kind":"clearance","a":parts,"b":selectors(obstacles),
-            "min":req.clearance,"probe":req.clearance + (4.*pad).max(req.clearance*0.1)}),
+            "min":req.clearance,"probe":req.clearance + (4.*layers.pad).max(req.clearance*0.1)}),
         );
     }
     let motion = json!({"name":"Assembly transfer","duration":req.duration,"fps":req.fps,
@@ -84,7 +106,13 @@ pub(super) fn build(
     report["path"] = Value::Array(
         path.iter()
             .zip(times)
-            .map(|(offset, time)| json!({"offset":offset,"time":time}))
+            .map(|(pose, time)| {
+                let mut point = json!({"offset":pose.offset,"time":time});
+                if req.turn.is_some() {
+                    point["angle"] = json!(pose.angle);
+                }
+                point
+            })
             .collect(),
     );
     Ok(Route { motion, report })

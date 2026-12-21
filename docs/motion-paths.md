@@ -1,6 +1,6 @@
 # Route a moving assembly around obstacles
 
-Give Feta a payload, a destination and a minimum gap. It finds a path for a rigid translation, builds synchronized slider tracks and checks the animated mesh. Start with a native scene, a semantic snapshot or a static GLB. The same planner is available to agents as `plan_motion_path`.
+Give Feta a payload, a destination and a minimum gap. It finds a route for a rigid assembly, builds synchronized joint tracks and checks the animated mesh. By default the assembly only slides. Allow [turns](motion-turns.md) to get through a narrow opening. Start with a native scene, a semantic snapshot or a static GLB. The same planner is available to agents as `plan_motion_path`.
 
 ![The Flux carrier following a dashed trajectory around two staggered guards in the offline motion editor](images/gallery/flux-route.png)
 
@@ -39,9 +39,9 @@ For a three-axis move, substitute [transfer-lift.json](../examples/motion/transf
 
 | Output | What to check |
 | --- | --- |
-| `route.json` | The moving and stationary selections, requested gap, largest per-pair numerical margin (`maxGuard`), path length in metres and each offset with its time. `direct` means every requested leg needed no detour. `blockedLegs` lists the first blocking pair per affected leg. `waypointIndices` locates the required destinations in the path, counting from zero. |
+| `route.json` | The moving and stationary selections, requested gap, largest per-pair numerical margin (`maxGuard`), path length in metres and each offset with its time. `direct` means every requested leg needed no detour. `blockedLegs` lists a blocking pair per affected leg. `waypointIndices` locates the required destinations in the path, counting from zero. |
 | `report.json` | Native motion checks. Inspect the sample count, pair count, closest surfaces and witness points. A null nearest result means the gap exceeded the probe radius at every sample. |
-| `motion.json` | An editable [motion plan](motion.md) with one linear slider per used axis. The innermost slider owns all moving parts. |
+| `motion.json` | An editable [motion plan](motion.md) with one linear slider per used axis. A turn adds a hinge. The innermost joint owns all moving parts. |
 | `model.glb` | The accepted animated clip. Native sources use Packed geometry. Imported models retain the input profile. |
 | `editor.html` | Optional [offline motion editor](motion-editor.md) with embedded geometry. Keep the original source and check the contents before sharing. |
 
@@ -64,7 +64,8 @@ feta route-motion SOURCE.json|MODEL.glb REQUEST.json [--editor] -o NEW_DIR
 
 - `parts` selects the payload. Use literal names, `part:name` or `prefix*`. Snapshots also support `@group` and `role:roleName`. Use separate named meshes for moving pieces and fixed obstacles.
 - Omit `obstacles` to avoid every other part. An explicit nonempty list limits the checks to those stationary parts. Excluded parts can be crossed. Account for intentional contact, such as a guide rail, before choosing the selection.
-- `waypoints` contains 1–16 ordered XYZ translations **from rest**, in metres, with Y up. The initial offset is zero. Adjacent offsets must differ. Feta preserves each waypoint and divides the duration in proportion to segment length. Corners change direction immediately.
+- `waypoints` contains 1–16 ordered XYZ translations **from rest**, in metres, with Y up. The initial offset is zero. Adjacent poses must differ. Feta preserves each waypoint and divides the duration in proportion to translation and rotational arc length. Corners change direction immediately.
+- Optional [`turn`](motion-turns.md) specifies the pivot, axis and extra angles at which translation is allowed. Feta checks complete turns between angles. Set `turn.atWaypoints` to require an orientation at each destination.
 - Optional `bounds` limits the translation of the entire group. Both the origin and every requested offset must lie within these limits. The generated sliders retain explicit travel limits. Set the minimum and maximum to zero on any axis to lock it. Coordinates are limited to ±10⁹ m.
 - `clearance` is a required nonnegative distance in metres. Contact blocks a route even at zero. `duration` defaults to 3 seconds (0.001–120) and `fps` to 24 (1–120).
 
@@ -76,8 +77,8 @@ Load the model in a live [MCP or JSON Lines session](agent-interfaces.md). Call 
 
 Feta expands each fixed box by the reflected moving box and the requested clearance on all axes. The planner intersects **whole segments** with these forbidden offsets, including between video frames. Native bounds include both the input and decoded Packed geometry. A small additional margin accounts for floating-point precision. Each part keeps its own box so space between separate payload pieces can remain usable.
 
-When a direct move is blocked, A* searches along axes just outside the faces of encountered obstacles. Feta tries the farthest visible shortcut first and tests the result against every selected pair. It replans when a new blocker appears. This is a bounded search for a feasible translation. A hollow part, diagonal gap or tight channel may be blocked by its enclosing box. A search failure does not prove the real assembly is trapped.
+When a direct move is blocked, A* searches along axes just outside the faces of encountered obstacles. Feta tries the farthest visible shortcut first and tests the result against every selected pair. It replans when a new blocker appears. This is a bounded search for a feasible sequence of slides and optional turns. A hollow part, diagonal gap or tight channel may be blocked by its enclosing box. A search failure does not prove the real assembly is trapped.
 
-Use up to 1,024 selectors per selection and 32,768 moving–fixed part pairs. The search stops at 128 encountered obstacles per leg, 100,000 expanded nodes or 12 million box probes. Native checks allow 10 million pair samples. Narrow the selection or supply intermediate offsets for difficult moves. The native check measures triangle surface gaps at frame times and authored keys. Neither check models force, acceleration, flexible bodies or a rotating payload.
+Use up to 1,024 selectors per selection and 32,768 moving–fixed part pairs. The search stops at 128 encountered blocking boxes per leg, 100,000 expanded nodes or 12 million box probes. Native checks allow 10 million pair samples. Narrow the selection or supply intermediate offsets for difficult moves. The native check measures triangle surface gaps at frame times and authored keys. Neither check models force, acceleration, flexible bodies or moving obstacles.
 
 The translation construction follows the [CGAL 3D Minkowski sum example](https://github.com/CGAL/cgal/blob/v6.2.1/Minkowski_sum_3/doc/Minkowski_sum_3/Minkowski_sum_3.txt#L16-L30) from [6.2.1, 4 September 2026](https://github.com/CGAL/cgal/releases/tag/v6.2.1). The shortcut order follows [OMPL PathSimplifier](https://github.com/ompl/ompl/blob/2.0.3/src/ompl/geometric/src/PathSimplifier.cpp#L225-L253) from [2.0.3, 9 December 2026](https://github.com/ompl/ompl/releases/tag/2.0.3). Feta implements both steps locally in Rust.

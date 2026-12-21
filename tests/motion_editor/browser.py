@@ -54,6 +54,16 @@ def exercise(root, page):
     assert any(abs(float(get("#pivot"+str(i)).input_value())-p) > 1 for i, p in enumerate([250, 0, 0]))
     get("#centre").click()
     change("#value", "40")
+    expect(get("#resetTrace")).to_be_disabled()
+    get("#trace").click()
+    expect(get("#prompt")).to_be_visible()
+    get("#image").click()
+    expect(get("#traceDot")).to_be_visible()
+    assert get("#trail").get_attribute("d").startswith("M")
+    expect(get("#pivot0")).to_have_value("250")
+    get("#resetTrace").click()
+    expect(get("#traceDot")).to_be_hidden()
+    assert get("#trail").get_attribute("d") == ""
     # Move the middle diamond across several pointer events, then undo together.
     lane = get(".lane canvas").bounding_box()
     x, y = lane["x"]+lane["width"]/2, lane["y"]+lane["height"]/2

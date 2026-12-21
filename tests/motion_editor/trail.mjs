@@ -18,9 +18,9 @@ function fixture(plan=route) {
   const {createMotion,createTrail}=runInNewContext(source+'\n({createMotion,createTrail})',
     {Blob,structuredClone,$});
   const motion=createMotion(scene,plan);
-  const {draw}=createTrail(motion);
+  const {draw,pin}=createTrail(motion);
   const project=([x,y]) => [10*x,10*y];
-  return {motion,paths,draw,project};
+  return {motion,paths,draw,project,pin};
 }
 
 test('virtual parent follows its first child part and includes off-frame corners',() => {
@@ -107,4 +107,28 @@ test('Fit covers the full guide on a small moving model and preserves the static
   assert.ok(guided.width>10);
   assert.ok(Math.abs(guided.focus[0]-5)<1e-6);
   assert.equal(current.width,restView.width);
+});
+
+test('surface traces follow an off-axis point through a slide and turn without changing the plan',()=>{
+  const {motion,paths,draw,project,pin}=fixture({...route,joints:[
+    {id:'Turn',kind:'hinge',parent:'Rail',axis:[0,0,1],pivot:[0,0,0],
+     parts:['part:Body','part:Mark'],keys:[[0,0],[.5,90],[1,90]]},
+    {id:'Rail',kind:'slider',axis:[1,0,0],parts:[],keys:[[0,0],[.5,0],[1,2]]}
+  ]});
+  const before=JSON.stringify(motion.state.plan);
+  draw(project,'front');
+  const original=paths.trail;
+  pin([1,0,0]);
+  draw(project,'front');
+  assert.match(paths.trail,/^M10.00,0.00L/);
+  assert.match(paths.trail,/L7.07,7.07L/);
+  assert.match(paths.trail,/L20.00,10.00$/);
+  pin();
+  draw(project,'front');
+  assert.equal(paths.trail,original);
+  pin([0,1,0]);
+  motion.select('Mark');
+  draw(project,'front');
+  assert.match(paths.trail,/^M10.00,0.00L/);
+  assert.equal(JSON.stringify(motion.state.plan),before);
 });

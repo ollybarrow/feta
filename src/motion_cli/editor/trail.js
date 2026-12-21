@@ -65,11 +65,17 @@ function trailSamples({rig,owners,plan},mesh) {
 }
 
 function createTrail(motion) {
-  let rig,active,part,mesh,samples,camera;
+  let rig,active,part,mesh,samples,camera,anchor;
+  function pin(point) {
+    if (point) trace();
+    anchor=point;
+    camera=undefined;
+  }
   function trace() {
     const current=motion.state;
     // A rig is replaced by edits and by undo. Scrubbing only changes its time.
     if (rig!==current.rig || active!==current.active || part!==current.part) {
+      if (part!==current.part) pin();
       ({rig,active,part}=current);
       mesh=trailPart(motion);
       samples=trailSamples(current,mesh);
@@ -81,18 +87,19 @@ function createTrail(motion) {
     trace();
     if (camera!==viewKey) {
       camera=viewKey;
-      const [u,v]=project(samples[0].point);
+      const screen = s => project(anchor ? transformed(anchor,s.matrix) : s.point);
+      const [u,v]=screen(samples[0]);
       let d='', marks='', visible=false;
-      for (const {point,key} of samples) {
-        const [x,y]=project(point);
+      for (const sample of samples) {
+        const [x,y]=screen(sample);
         visible ||= Math.hypot(x-u,y-v)>3;
         d+=(d ? 'L' : 'M')+x.toFixed(2)+','+y.toFixed(2);
-        if (key) marks+='M'+x.toFixed(2)+','+(y-3).toFixed(2)+'l3 3-3 3-3-3Z';
+        if (sample.key) marks+='M'+x.toFixed(2)+','+(y-3).toFixed(2)+'l3 3-3 3-3-3Z';
       }
       $('trail').setAttribute('d',visible ? d : '');
       $('trailKeys').setAttribute('d',visible ? marks : '');
     }
     return mesh;
   }
-  return {trace,draw};
+  return {trace,draw,pin,get anchor() {return anchor;}};
 }

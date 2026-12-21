@@ -35,7 +35,7 @@
     <div id="stage" class="studio">
       <canvas id="image" aria-label="Animated model. Click a part to select it, drag to orbit and scroll to zoom."></canvas>
       <svg id="gizmo" aria-hidden="true">
-        <path id="trail"/><path id="trailKeys"/>
+        <path id="trail"/><path id="trailKeys"/><circle id="traceDot" r="5"/>
         <path id="line"/><circle id="tip" r="4"/><circle id="pivot" r="6"/>
       </svg>
       <output id="prompt" hidden>Click the surface for the pivot · Esc to cancel</output>
@@ -102,6 +102,12 @@
             <button id="insert"><svg><use href="#i-key"/></svg>Add key</button>
             <button id="delete">Delete key</button>
           </div>
+        </div>
+        <div class="row" id="traceTools">
+          <button id="trace" aria-pressed="false" title="Follow a point on a moving part through each turn">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v7m0 8v7M1 12h7m8 0h7"/></svg>Trace point
+          </button>
+          <button id="resetTrace" title="Follow the part centre">Reset trace</button>
         </div>
       </div>
     </div>

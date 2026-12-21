@@ -1,3 +1,4 @@
+mod turn;
 use super::*;
 
 const TOOL: &str = "plan_motion_path";
@@ -20,6 +21,8 @@ fn motion_paths_are_discoverable_and_distinct_from_collision_tests() {
         "move the part around obstacles",
         "collision-free path",
         "motion planning",
+        "rotate a part through a narrow gap",
+        "turn the part sideways to fit",
     ] {
         let hits = operations::run(
             &mut s,

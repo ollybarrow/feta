@@ -2,7 +2,7 @@
 
 Feta builds one named glTF or FBX clip from a native scene or a semantic snapshot. Give the agent the original source, an animation brief and the Feta executable. Keep the plan beside the source. All motion, geometry, export and pose sampling run locally in Rust.
 
-To find an obstacle-avoiding translation from a destination and required gap, use the [3D path planner](motion-paths.md). The resulting slider plan replays here.
+Use the [3D path planner](motion-paths.md) to find a route from a destination and required gap. Enable [turns](motion-turns.md) to fit through narrow openings. Replay the resulting sliders and hinge here.
 
 To keyframe a model visually, use the [3D motion editor](motion-editor.md). Choose a scene, snapshot or static GLB and optionally a hinge and slider plan. Export the edited JSON and run the native checks below.
 

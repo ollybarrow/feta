@@ -6,6 +6,7 @@
 
 ### Added
 
+- [Automatic turns](docs/motion-turns.md) let assemblies rotate through narrow openings, hold a required orientation at waypoints and return to their starting angle. Trace any moving surface point in the offline editor to inspect the swing.
 - [3D motion planning](docs/motion-paths.md) finds detours for moving assemblies around fixed obstacles. Use `route-motion` or `plan_motion_path`, inspect the trajectory in the offline editor and export a checked animation.
 - The [3D motion editor](docs/motion-editor.md) lets you pick parts, set pivots and animate hinges and sliders on a timeline offline. Export a motion plan for Feta to check, bake into a GLB and film.
 - The [offline shot director](docs/video-director.md) lets you frame moving parts in 3D, preview camera moves and rearrange cuts. Export the storyboard for Feta or an agent to render.

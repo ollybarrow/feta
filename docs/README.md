@@ -19,7 +19,7 @@ Start with [a desk lamp from a prompt](first-model.md) or [replay a complete mot
 
 - The [product film guide](video.md) covers camera plans, close-ups of named parts, frame previews and headless MP4 export.
 - [Animated films](animated-films.md) pair motion plans or animated Feta GLBs with a camera storyboard and track moving parts.
-- The [3D path planner](motion-paths.md) routes a moving part or assembly through waypoints around obstacles.
+- The [3D path planner](motion-paths.md) routes an assembly around obstacles and [turns it through narrow openings](motion-turns.md).
 - The [3D motion editor](motion-editor.md) lets you animate parts on a timeline and turn a static model into a moving assembly.
 - The [3D shot director](video-director.md) lets you orbit a model, track moving parts and arrange cuts offline.
 - [Offline callout editor](video-editor.md) lets you pick parts and edit their labels and timing on a product film.

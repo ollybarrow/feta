@@ -15,7 +15,9 @@ pub(super) fn run(args: &[String]) -> Result<Value, Fault> {
     if args.is_empty() || args == ["--help"] {
         return Ok(json!({"usage":USAGE,"guide":"docs/motion-paths.md",
             "request":{"parts":["carriage"],"waypoints":[[0.4,0,0]],"clearance":0.002},
-            "units":"offsets and clearance in metres, duration in seconds"}));
+            "turnRequest":{"parts":["carriage"],"waypoints":[[0.4,0,0]],"clearance":0.002,
+                "turn":{"axis":[0,1,0],"pivot":[0,0,0],"angles":[90],"atWaypoints":[0]}},
+            "units":"offsets, pivot and clearance in metres, angles in degrees, duration in seconds"}));
     }
     let [file, request, flags @ .., o, out] = args else {
         return Err(USAGE.into());
