@@ -40,7 +40,7 @@ fn default_tolerance() -> f64 {
 }
 
 impl Request {
-    pub fn times(&mut self, plan: &Plan) -> Result<Vec<f64>, String> {
+    pub fn validate(&mut self, plan: &Plan) -> Result<(), String> {
         let path = &self.targets;
         if !((1..=16).contains(&self.controls.len())
             && self.tolerance > 0.
@@ -80,6 +80,12 @@ impl Request {
         {
             return Err("coordinates must be within 1e9 metres of the origin".into());
         }
+        Ok(())
+    }
+
+    pub fn times(&mut self, plan: &Plan) -> Result<Vec<f64>, String> {
+        self.validate(plan)?;
+        let path = &self.targets;
         // Rebuild from authored times so a target can supersede a coincident
         // video frame. Distinct authored times still need distinct glTF ticks.
         let keys = plan

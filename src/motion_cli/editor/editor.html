@@ -38,12 +38,24 @@
         <path id="trail"/><path id="trailKeys"/><circle id="traceDot" r="5"/>
         <path id="line"/><circle id="tip" r="4"/><circle id="pivot" r="6"/>
       </svg>
+      <svg id="goalMarker" aria-hidden="true" style="display:none">
+        <path id="goalTarget" d="M0 -12 12 0 0 12 -12 0Z"/>
+        <path id="goalOffset"/><circle id="goalActual" r="3.5"/>
+      </svg>
       <svg id="witness" aria-hidden="true" style="display:none">
         <path id="bridge"/><circle id="pinA" r="5"/><circle id="pinB" r="5"/>
         <circle id="halo" r="13"/><path id="reticle" d="M-19 0h9M10 0h9M0 -19v9M0 10v9"/>
       </svg>
       <div id="reading" hidden><strong id="gap"></strong><span id="pair"></span></div>
       <output id="prompt" hidden>Click the surface for the pivot · Esc to cancel</output>
+    </div>
+    <div id="goalBar" class="row" hidden>
+      <div class="row">
+        <button id="previousGoal" class="plain" aria-label="Previous goal" title="Previous goal"><svg><use href="#i-prev"/></svg></button>
+        <select id="goal" aria-label="Jump to tool goal"><option disabled>Jump to goal</option></select>
+        <button id="nextGoal" class="plain flip" aria-label="Next goal" title="Next goal"><svg><use href="#i-prev"/></svg></button>
+      </div>
+      <span id="goalPart"></span><output id="goalError" hidden></output>
     </div>
     <div class="row transport">
       <span id="clock"></span>

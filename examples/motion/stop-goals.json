@@ -1,0 +1,21 @@
+{
+  "controls": ["feed", "lift"],
+  "goals": {
+    "part": "slide",
+    "point": [0, 0, 0],
+    "targets": [[0, 0, 0.03, 0], [2.5, 1.35, 0.03, 0], [3, 1.35, 0.03, 0]]
+  },
+  "plan": {
+    "name": "Deliver above the rail",
+    "duration": 3,
+    "fps": 24,
+    "joints": [
+      {"id":"feed","kind":"slider","axis":[1,0,0],"keys":[[0,0]],"limits":[0,1.35]},
+      {"id":"lift","kind":"slider","axis":[0,1,0],"parent":"feed","parts":["slide"],"keys":[[0,0]],"limits":[0,0.48]}
+    ],
+    "checks": [
+      {"kind":"clearance","a":["slide"],"b":["stop"],"min":0.01,"probe":0.25},
+      {"kind":"clearance","a":["slide"],"b":["rail"],"min":0.01,"probe":0.1}
+    ]
+  }
+}

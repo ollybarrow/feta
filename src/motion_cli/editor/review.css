@@ -36,3 +36,22 @@
   #reading { top:7px; left:7px; padding:5px 7px; gap:6px; font-size:12px }
   #pair { font-size:11px }
 }
+#goalBar { border-top:1px solid var(--edge); gap:10px; padding:7px 12px; font-size:12px; color:var(--quiet) }
+#goalBar .row { gap:3px; flex:none }
+#goalBar button { height:30px; padding:0 6px }
+#goal { height:30px; width:auto; max-width:175px; color:#ffdf91; font-size:12px }
+#goalPart { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#goalError { flex:none; margin-left:auto; font-variant-numeric:tabular-nums; color:var(--text) }
+#goalMarker { position:absolute; inset:0; width:100%; height:100%; stroke:#ffda76;
+  filter:drop-shadow(0 1px 2px #000b); pointer-events:none }
+#goalTarget { fill:#30251866; stroke-width:2.3 }
+#goalActual { fill:#fff; stroke:#312514; stroke-width:1 }
+@media(max-width:940px) {
+  #goalBar { padding:6px 8px; gap:4px; flex-wrap:wrap }
+  #goalBar button { padding:0 3px }
+}
+@media(max-width:550px) {
+  #goalPart { display:none }
+  #goalBar { min-height:57px; justify-content:center; padding:5px 7px; gap:2px }
+  #goalError { width:100%; text-align:center; font-size:11px }
+}

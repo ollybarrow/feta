@@ -5,7 +5,7 @@ mod space;
 mod sweep;
 mod world;
 
-use super::{editor, plan::Ease, Targets};
+use super::{editor, ik::goals, plan::Ease, Targets};
 use crate::{
     glb,
     inspect::import::Imported,
@@ -28,6 +28,8 @@ pub struct Solution {
 struct Request {
     plan: Value,
     controls: Vec<String>,
+    #[serde(default, deserialize_with = "goals::read")]
+    goals: Option<goals::Goals>,
     #[serde(default)]
     ease: Ease,
     #[serde(default = "iterations")]
@@ -66,15 +68,59 @@ fn solve(source: Targets<'_>, bytes: &[u8], request: Value) -> Result<Solution, 
     {
         return Err("use 1..12 controls, 1..4096 iterations and 1..16 substeps".into());
     }
-    let (seed, plan, rig) = editor::prepare(&source, r.plan.take())?;
+    let (mut seed, plan, rig) = editor::prepare(&source, r.plan.take())?;
     let space = space::Space::new(&plan, &rig, &r.controls)?;
-    let stops = space::stops(&plan, &r.controls)?;
     let mut world = world::World::new(&source, bytes, &plan, &rig, space)?;
     let mut report = json!({"method":"rrt_connect","controls":r.controls,"bounds":world.space.bounds,
         "iterations":r.iterations,"substeps":r.substeps,"legs":[],
-        "stops":stops.iter().map(|(t,q)|json!({"time":t,"values":q})).collect::<Vec<_>>(),
+        "stops":[],
         "scope":"Declared surface pairs only. Joint-space motion bounds and sampled playback do not certify physical safety."});
-    let motion = match route::plan_path(&mut world, &stops, &r, &mut report) {
+    let mut plan_route = || {
+        let stops = if let Some(goals) = &mut r.goals {
+            let bounds = &world.space.bounds;
+            let mut guesses = vec![bounds.iter().map(|[a, b]| (a + b) * 0.5).collect()];
+            // Opposite limit combinations help redundant actuators share a stroke.
+            for parity in [0, 1] {
+                guesses.push(
+                    bounds
+                        .iter()
+                        .enumerate()
+                        .map(|(i, b)| b[(i + parity) % 2])
+                        .collect(),
+                );
+            }
+            guesses.extend((1..=8).map(|i| search::sample(i, bounds)));
+            // Prefer a directly reachable IK branch. Keep the first valid
+            // endpoint as a fallback for RRT-Connect when all require detours.
+            let access = |prev: Option<&Pose>, q: &Pose| {
+                use goals::Access;
+                if !world.valid(q)? {
+                    return Ok(Access::Blocked(world.witness.clone()));
+                }
+                if let Some(p) = prev {
+                    if !world.edge(p, q)? {
+                        return Ok(Access::NeedsRoute);
+                    }
+                }
+                Ok(Access::Direct)
+            };
+            let Some(stops) =
+                goals.solve(&plan, &rig, &r.controls, &guesses, &mut report, access)?
+            else {
+                return Ok(None);
+            };
+            seed = route::direct(&source, &plan, seed.clone(), &stops, &world.space, &r)?;
+            stops
+        } else {
+            space::stops(&plan, &r.controls)?
+        };
+        report["stops"] = json!(stops
+            .iter()
+            .map(|(t, q)| json!({"time":t,"values":q}))
+            .collect::<Vec<_>>());
+        route::plan_path(&mut world, &stops, &r, &mut report)
+    };
+    let motion = match plan_route() {
         Ok(Some(keys)) => route::bake(&source, bytes, &plan, seed.clone(), keys, &r, &mut report)?,
         Ok(None) => None,
         Err(message) if world.exhausted => {

@@ -5,6 +5,8 @@ use std::{fs, path::Path, process::Command};
 
 #[path = "joint_path/failures.rs"]
 mod failures;
+#[path = "joint_path/goals.rs"]
+mod goals;
 #[path = "joint_path/hinge.rs"]
 mod hinge;
 

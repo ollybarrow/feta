@@ -16,8 +16,9 @@ pub(super) fn run(args: &[String]) -> Result<Value, Fault> {
         return Ok(json!({
             "usage":USAGE, "guide":"docs/joint-paths.md",
             "request":"Literal hinge and slider plan with clearance checks and 1 to 12 bounded joint IDs in controls. Other joints must be driven or constant. Optional ease (linear or smooth), iterations (1 to 4096, default 512 per leg) and substeps (1 to 16, default 4).",
-            "scope":"Preserve the joint poses at control key times. Plan coordinated moves between poses. Only specified clearance pairs are checked.",
-            "review":"Compare the seed and routed plans offline. If routing fails, inspect the seed and report."
+            "scope":"By default preserve the joint poses at control key times. Only specified clearance pairs are checked.",
+            "goals":"Optional object with part (exact name), point (rest world XYZ in metres) and 2 to 256 increasing targets [seconds,x,y,z] in world metres from zero to duration. Control keys become guesses. Feta routes freely between goals. Set tolerance in metres (default 0.001). For orientation at each goal add orientations as [x,y,z,w] rotations from rest and optional angleTolerance in degrees (default 0.5).",
+            "review":"Compare the seed and routed plans offline. For solved goals the seed moves directly between the solved joint poses. Inspect report.goals for target errors."
         }));
     }
     let [file, request, flags @ .., o, out] = args else {
@@ -34,7 +35,7 @@ pub(super) fn run(args: &[String]) -> Result<Value, Fault> {
     let req = parse_unique(&files::input(request)?)?;
     let compare = !flags.is_empty();
     let bindings = Bindings::new();
-    let (route, clip, project) = if file.to_ascii_lowercase().ends_with(".glb") {
+    let (route, clip, mut project) = if file.to_ascii_lowercase().ends_with(".glb") {
         let input = import::glb(&mechanical_cli::read(file)?)?;
         let route = joint_path::imported(&input, req)?;
         let plan = route.motion.as_ref();
@@ -59,6 +60,11 @@ pub(super) fn run(args: &[String]) -> Result<Value, Fault> {
             .transpose()?;
         (route, clip, project)
     };
+    if let (Some(page), Some(_), Some(goals)) =
+        (&mut project, &route.motion, route.report.get("goals"))
+    {
+        page["review"]["goals"] = goals.clone();
+    }
     let page = project.as_ref().map(editor::page).transpose()?;
     let seed = serde_json::to_vec(&route.seed)?;
     let motion = route.motion.as_ref().map(serde_json::to_vec).transpose()?;

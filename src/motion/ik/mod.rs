@@ -1,5 +1,6 @@
 //! Point and pose inverse kinematics on Feta's existing hinge and slider timelines.
 mod chain;
+pub(super) mod goals;
 mod pose;
 mod refine;
 mod request;

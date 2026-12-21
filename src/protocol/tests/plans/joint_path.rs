@@ -1,3 +1,4 @@
+mod goals;
 use super::*;
 
 const TOOL: &str = "plan_joint_path";
@@ -20,6 +21,9 @@ fn agents_can_discover_the_read_only_planner_and_its_limits() {
         "route joints",
         "route a robot arm around obstacles",
         "joint space planning",
+        "route between Cartesian goals",
+        "inverse kinematics around obstacles",
+        "route tool poses",
     ] {
         let hits = operations::run(
             &mut s,
@@ -43,6 +47,15 @@ fn agents_can_discover_the_read_only_planner_and_its_limits() {
     assert_eq!(props["controls"]["uniqueItems"], true);
     assert_eq!(props["iterations"]["default"], 512);
     assert_eq!(props["substeps"]["default"], 4);
+    let goals = &props["goals"];
+    assert_eq!(goals["required"], json!(["part", "point", "targets"]));
+    assert_eq!(goals["properties"]["targets"]["maxItems"], 256);
+    assert_eq!(goals["properties"]["orientations"]["maxItems"], 256);
+    assert_eq!(
+        goals["dependentRequired"]["angleTolerance"],
+        json!(["orientations"])
+    );
+    assert_eq!(goals["additionalProperties"], false);
     let fields = &props["plan"]["properties"];
     assert_eq!(
         fields["checks"]["contains"]["properties"]["kind"]["const"],

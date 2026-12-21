@@ -1,6 +1,6 @@
 // Only the immutable, measured plans carry evidence. An edit or external
 // import always creates a fresh object. Undo restores the original reference.
-function createReview(original,{report,alternative,schedule}) {
+function createReview(original,{report,alternative,schedule,goals}) {
   const chart=$('clearanceChart'), menu=$('track');
   const results=new Map([[original,report]]);
   const mm=x => +(1000*x).toPrecision(4)+' mm';
@@ -13,7 +13,9 @@ function createReview(original,{report,alternative,schedule}) {
     return times[i]===time ? i : -1;
   }
   const current=() => track()?.samples[index()];
+  const stops=goals && goalPanel(goals,data);
   function mark(project) {
+    stops?.mark(project);
     const hit=current(), svg=$('witness');
     svg.style.display=hit ? '' : 'none';
     if (!hit) return;
@@ -37,6 +39,7 @@ function createReview(original,{report,alternative,schedule}) {
   let displayed,timing;
   function render() {
     timing?.render();
+    stops?.render();
     const r=data(), tr=track();
     $('stale').hidden=!!r;
     $('overall').hidden=$('measurements').hidden=$('reading').hidden=$('required').hidden=!r;
@@ -132,7 +135,8 @@ function createReview(original,{report,alternative,schedule}) {
     timing=schedulePanel(schedule,original,alternative.plan);
     $('stale').textContent='Motion edited. Export and recheck clearance. Rerun coordinate-motion on the request to recompute timing.';
   }
+  if (goals) $('stale').textContent='Motion edited. Rerun route-joints to check goals and clearance.';
   $('review').hidden=false;
   new ResizeObserver(render).observe(chart);
-  return {render,current,mark,snap};
+  return {render,current,mark,snap,stops};
 }

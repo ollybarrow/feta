@@ -66,20 +66,21 @@ Use a native scene, a semantic snapshot or a static GLB. Agents can send the sam
 | --- | --- |
 | `plan` | A literal hinge and slider plan with at least one [clearance check](motion-review.md). Include each pair of surfaces that must stay apart. The two selections within a check must be disjoint. Both can move. |
 | `controls` | One to twelve distinct keyed joint IDs with explicit limits and nonzero ranges. Give an available lift a constant key to let Feta use it. All other joints must be constant or driven. Driven limits also restrict the controls. |
+| `goals` | Optional [timed tool positions and rotations](cartesian-goals.md). When supplied, control keys are initial guesses and the goal times define the required stops. |
 | `ease` | Shared timing on each output segment. Choose `linear` (default) or `smooth` to ease into and out of each key. |
 | `iterations` | Search attempts per obstructed leg, 1 to 4,096. Defaults to 512. |
 | `substeps` | Divisions of each baked interval for a second playback check, 1 to 16. Defaults to 4. This setting is separate from the search. |
 
-**Every control key time fixes a pose for the entire arm.** Feta samples all controls at those times using the original easing, plus the start and end. A repeated pose creates a hold. Remove unnecessary intermediate keys before planning, especially keys that force the tool into an obstacle. Between required poses Feta replaces the original control tracks, including easing. It divides the available time in proportion to the length of each segment after scaling each control by its available range.
+**By default every control key time fixes a pose for the entire arm.** Feta samples all controls at those times using the original easing, plus the start and end. A repeated pose creates a hold. Remove unnecessary intermediate keys before planning, especially keys that force the tool into an obstacle. Between required poses Feta replaces the original control tracks, including easing. It divides the available time in proportion to the length of each segment after scaling each control by its available range.
 
 Use [inverse kinematics](inverse-kinematics.md) to follow a specific world path, [rigid assembly routing](motion-paths.md) to slide or turn one payload or [motion coordination](motion-coordination.md) to schedule multiple fixed routes.
 
 ## Read the results
 
-- `seed.json` contains the original plan. `report.json` records control order, effective bounds, required stops, search effort and each leg. A `direct` route uses straight joint moves. A `routed` result adds a detour. Each leg's `via` counts intermediate route points before large rotations are split for playback.
+- `seed.json` contains the original plan or the direct move between solved Cartesian goals. `report.json` records control order, effective bounds, required stops, search effort and each leg. A `direct` route uses straight joint moves. A `routed` result adds a detour. Each leg's `via` counts intermediate route points before large rotations are split for playback.
 - A leg's `obstruction` identifies the pair, closest points, measured distance and requested minimum on the direct segment. The `fraction` is progress along the straight line in joint space. Easing can change the corresponding clock time. An `unresolved` segment ran out of subdivision depth without establishing a sufficient gap.
 - On success, `motion.json` replays against the same source. `checks.json` records the checks on `model.glb`. The report's `playback` includes the additional samples. Replan after changing geometry, checks, limits or keys.
-- On a failed search or check, the CLI exits nonzero with a report. With `--review` you can inspect the seed. Agents get `motion: null`. For `blocked`, inspect the required pose and its obstacle. The planner cannot skip a required pose. For `exhausted`, inspect the search budget, available travel and obstacles. A path may still exist. For `checks_failed`, compare `bakedChecks` with `playback.checks`. Only clearance checks guide the search. The final animation must pass all checks.
+- On a failed search or check, the CLI exits nonzero with a report. With `--review` you can inspect the seed. Agents get `motion: null`. For `unreachable`, inspect the goal errors and joint limits. For `blocked`, inspect the required pose and its obstacle. The planner cannot skip a required pose. For `exhausted`, inspect the search budget, available travel and obstacles. A path may still exist. For `checks_failed`, compare `bakedChecks` with `playback.checks`. Only clearance checks guide the search. The final animation must pass all checks.
 
 ## How it works and where it stops
 

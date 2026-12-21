@@ -20,7 +20,7 @@ pub(super) fn distance(a: &Pose, b: &Pose, bounds: &[[f64; 2]]) -> f64 {
         .sqrt()
 }
 
-fn sample(i: usize, bounds: &[[f64; 2]]) -> Pose {
+pub(super) fn sample(i: usize, bounds: &[[f64; 2]]) -> Pose {
     // Each tree sees every other Halton point. Odd bases keep both subsequences
     // spread over the full interval even on the first axis.
     let primes = [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41];

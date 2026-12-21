@@ -102,15 +102,28 @@ pub(super) fn plan_path(
     Ok(Some(keys))
 }
 
-pub(super) fn bake(
+pub(super) fn direct(
     source: &Targets,
-    bytes: &[u8],
+    plan: &Plan,
+    raw: Value,
+    stops: &[(f64, Pose)],
+    space: &Space,
+    r: &Request,
+) -> Result<Value, String> {
+    let mut keys = vec![stops[0].clone()];
+    for w in stops.windows(2) {
+        append(&mut keys, w[1].0, &[w[0].1.clone(), w[1].1.clone()], space)?;
+    }
+    Ok(program(source, plan, raw, keys, r)?.0)
+}
+
+fn program(
+    source: &Targets,
     plan: &Plan,
     mut raw: Value,
     keys: Vec<(f64, Pose)>,
     r: &Request,
-    report: &mut Value,
-) -> Result<Option<Value>, String> {
+) -> Result<(Value, Plan, crate::motion::Rig), String> {
     for (i, j) in plan.joints.iter().enumerate() {
         if let Some(k) = r.controls.iter().position(|id| *id == j.id) {
             let track: Vec<_> = keys.iter().map(|(time, q)| [*time, q[k]]).collect();
@@ -131,6 +144,22 @@ pub(super) fn bake(
             return Err("joint route key lost at glTF time precision".into());
         }
     }
+    if let Some(goals) = &r.goals {
+        goals.verify(&rig)?;
+    }
+    Ok((raw, applied, rig))
+}
+
+pub(super) fn bake(
+    source: &Targets,
+    bytes: &[u8],
+    plan: &Plan,
+    raw: Value,
+    keys: Vec<(f64, Pose)>,
+    r: &Request,
+    report: &mut Value,
+) -> Result<Option<Value>, String> {
+    let (raw, applied, rig) = program(source, plan, raw, keys, r)?;
     let check = |rig: &crate::motion::Rig| checks::run(source, bytes, rig, &applied.checks);
     let original = check(&rig)?;
     let playback = samples::refine(&applied, rig, r.substeps)?;

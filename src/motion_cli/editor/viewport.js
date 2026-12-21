@@ -69,6 +69,13 @@ function makeViewport(scene,motion,panel) {
       const m = geometry.pose(part,frame);
       include(transformed(part.center,m),part.half,m);
     }
+    for (const {target} of panel?.stops?.visible() ?? []) {
+      axes.forEach((axis,i) => {
+        const p=dot(axis,target);
+        lo[i]=Math.min(lo[i],p);
+        hi[i]=Math.max(hi[i],p);
+      });
+    }
     if (guides && motion.joint) {
       const {mesh,samples} = trail.trace();
       for (const {point,matrix} of samples) include(point,mesh.half,matrix);
@@ -183,5 +190,5 @@ function makeViewport(scene,motion,panel) {
     width=Math.max(.26*size,distance*3)*Math.max(1,canvas.width/canvas.height);
     paint();
   }
-  return {paint,pick,zoom};
+  return {paint,pick,zoom,fit};
 }
