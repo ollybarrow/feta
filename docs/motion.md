@@ -2,6 +2,8 @@
 
 Feta builds one named glTF or FBX clip from a native scene or a semantic snapshot. Give the agent the original source, an animation brief and the Feta executable. Keep the plan beside the source. All motion, geometry, export and pose sampling run locally in Rust.
 
+To keyframe a model visually, use the [3D motion editor](motion-editor.md). Choose a scene, snapshot or static GLB and optionally a hinge and slider plan. Export the edited JSON and run the native checks below.
+
 Use [animated product films](animated-films.md) to preview a motion plan at a camera cut or turn an accepted GLB into an MP4.
 
 ## Try a repair
@@ -21,6 +23,7 @@ The first stroke hits the stop. Read the witness points in `out/slide/report.jso
 ## Plan and replay
 
 ```sh
+feta animate SOURCE.json|MODEL.glb [PLAN.json] --editor NEW.html
 feta animate SOURCE.json PLAN.json [--set name=value]... [--repair] [--standard | --fbx] -o NEW_DIR
 feta pose NEW_DIR/model.glb --time 0.5 -o frame.glb
 feta render frame.glb -o views --camera camera.json

@@ -1,3 +1,4 @@
+mod editor;
 use crate::versioning::files;
 use feta::{
     animation,
@@ -11,6 +12,7 @@ use std::{fs, path::Path};
 pub const COMMANDS: &[&str] = &["motion", "parametric", "animate", "pose"];
 const HELP: &str = "feta parametric SOURCE.json PLAN.json [--set name=value]... -o NEW.json
 feta animate SOURCE.json|MODEL.glb PLAN.json [--set name=value]... [--repair] [--standard | --fbx] -o NEW_DIR
+feta animate SOURCE.json|MODEL.glb [PLAN.json] --editor NEW.html
 Use --fbx on a native scene or snapshot to create an animated FBX.
 feta pose ANIMATED.glb --time SECONDS -o NEW.glb
 Pass a scene or semantic snapshot as SOURCE. See docs/motion.md and docs/parameters.md.";
@@ -31,7 +33,7 @@ fn pose(file: &str, time: &str, out: &str) -> Result<Value, Fault> {
 pub fn run(cmd: &str, args: &[String]) -> Result<Value, Fault> {
     if cmd == "motion" || args == ["--help"] {
         return Ok(
-            json!({"usage":HELP,"joints":["hinge","slider","link"],"checks":["travel","displacement","attachment","clearance","loop"],"units":"seconds, degrees, metres"}),
+            json!({"usage":HELP,"editorGuide":"docs/motion-editor.md","joints":["hinge","slider","link"],"checks":["travel","displacement","attachment","clearance","loop"],"units":"seconds, degrees, metres"}),
         );
     }
     if cmd == "pose" {
@@ -41,6 +43,9 @@ pub fn run(cmd: &str, args: &[String]) -> Result<Value, Fault> {
             }
         }
         return Err(HELP.into());
+    }
+    if cmd == "animate" && args.iter().any(|s| s == "--editor") {
+        return editor::run(args);
     }
     let [file, plan, mut_flags @ .., o, out] = args else {
         return Err(HELP.into());

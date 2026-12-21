@@ -99,6 +99,8 @@ For [intelligent disassembly and exploded views](docs/disassembly.md), start fro
 
 For a static file, try `feta understand model.glb -o NEW_DIR` first. Review the [assembly evidence](docs/mechanics.md), warnings and proposed joints. If `recognized` is false, keep it static or author a plan from verified information. For a disconnected single mesh, try `--split`. Replay accepted motion against the generated `source.glb` because node handles may have changed. Treat the inferred ranges as demonstration settings.
 
+For hands-on joint and keyframe editing, run `feta animate SOURCE [PLAN.json] --editor NEW.html`. The [motion editor](docs/motion-editor.md) embeds the geometry and expands selectors to explicit parts. Use a scene, snapshot or static GLB and a literal hinge and slider plan. Replay the returned JSON against that same source with `feta animate SOURCE motion.json -o NEW_DIR` and check the report before filming.
+
 Keep the original scene or semantic snapshot. Bind [dimensions](docs/parameters.md) and [motion](docs/motion.md) in a separate plan. Identify moving islands, pivots and attachment points from the actual geometry. Use nested joints and disjoint part selections. Include travel, attachment, clearance and loop checks appropriate to the brief. Run `feta animate snapshot.json plan.json --repair -o NEW_DIR`. Inspect the attempts in `report.json` and use `feta pose NEW_DIR/model.glb --time SECONDS -o pose.glb` to render extreme poses. Deliver the accepted GLB, original source, effective motion plan and report. Disclose sampled checks and any unresolved motion issues.
 
 ## Reusable modeling skills

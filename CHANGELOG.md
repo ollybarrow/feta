@@ -6,6 +6,7 @@
 
 ### Added
 
+- The [3D motion editor](docs/motion-editor.md) lets you pick parts, set pivots and animate hinges and sliders on a timeline offline. Export a motion plan for Feta to check, bake into a GLB and film.
 - The [offline shot director](docs/video-director.md) lets you frame moving parts in 3D, preview camera moves and rearrange cuts. Export the storyboard for Feta or an agent to render.
 - [Offline callout editor](docs/video-editor.md) lets you click moving parts, drag labels and trim their timing in a self-contained HTML preview. Export the cue sheet for Feta or an agent to render.
 - [Tracked callouts](docs/video-callouts.md) label moving parts in stills and films. Preview them through MCP or JSON Lines and export the clean frame and transparent graphics for editing.

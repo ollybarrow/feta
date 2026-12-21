@@ -1,0 +1,45 @@
+.timeline { grid-column:1/-1; overflow:hidden; --title:clamp(135px,16vw,235px) }
+.timeline .bar { min-height:51px; padding-top:7px; padding-bottom:7px }
+.timeline .actions { gap:15px }
+.timeline label { align-items:center; flex-direction:row; gap:8px; font-size:12px }
+.timeline input[type=number] { height:30px; width:76px }
+#fps[type=number] { width:62px }
+.ruler { padding-right:16px; gap:0; height:30px; background:#151719; position:relative; border-bottom:1px solid var(--edge) }
+.ruler span { padding-left:17px; width:var(--title); color:var(--quiet); font-size:12px }
+#ruler { flex:1 }
+#scrub { margin:0; padding:0; width:100%; display:block; height:16px; appearance:none; background:none;
+  border:none; --thumb:var(--orange) }
+#scrub::-webkit-slider-runnable-track { height:2px; background:#4c5054 }
+#scrub::-webkit-slider-thumb { appearance:none; width:18px; height:18px; margin-top:-7px;
+  clip-path:polygon(15% 0,85% 0,85% 60%,50% 100%,15% 60%); background:var(--thumb) }
+#scrub::-moz-range-thumb { border:none; width:18px; height:16px; background:var(--thumb) }
+#scrub::-moz-range-track { height:2px; background:#4c5054 }
+#lanes { --cursor:0%; max-height:228px; overflow-y:auto; scrollbar-width:thin }
+.lane { display:grid; grid-template-columns:var(--title) minmax(0,1fr); align-items:center; height:42px;
+  padding-right:16px; border-bottom:1px solid #303338; background:#17191c }
+.lane:last-child { border-bottom:none }
+.lane > button { height:100%; width:100%; border-radius:0; justify-content:start; padding:0 15px;
+  text-align:left; border-right:1px solid var(--edge); font-size:13px }
+.lane > button::before { content:""; width:7px; height:7px; background:#657485; transform:rotate(45deg); flex-shrink:0 }
+.lane > button span { overflow:hidden; text-overflow:ellipsis }
+.lane > button[aria-pressed=true] { background:#372721; color:var(--active) }
+.lane > button[aria-pressed=true]::before { background:var(--orange) }
+.lane > div { position:relative; height:100%; margin:0 9px;
+  background:repeating-linear-gradient(90deg,#ffffff0c 0 1px,transparent 1px 5%) }
+.lane > div::after { content:""; position:absolute; top:0; bottom:0; left:var(--cursor); width:1px; background:var(--orange); pointer-events:none }
+.lane canvas { position:absolute; left:-9px; top:0; width:calc(100% + 18px); height:100%; cursor:crosshair; touch-action:none }
+.lane canvas:active { cursor:ew-resize }
+#empty { text-align:center; color:var(--quiet); margin:0; padding:25px 10px }
+@media(max-width:620px) {
+  .timeline { --title:99px }
+  .timeline label { font-size:11px; gap:4px }
+  .timeline .actions { gap:6px }
+  .timeline input[type=number],#fps[type=number] { font-size:12px; width:49px; padding:5px }
+  .timeline .bar { min-height:42px; padding:5px 8px }
+  .timeline h2 { font-size:14px }
+  .ruler span { padding-left:9px }
+  .lane, .ruler { padding-right:8px }
+  .lane { height:36px }
+  .lane > button { padding:0 7px; font-size:12px; gap:6px }
+  .lane > button::before { width:5px; height:5px }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "Signal 33 cue",
+  "duration": 4,
+  "fps": 15,
+  "joints": [
+    {
+      "id": "platter",
+      "kind": "hinge",
+      "parts": ["Rotor *"],
+      "pivot": [-0.055, 0, -0.004],
+      "axis": [0, 1, 0],
+      "keys": [[0.2, 0], [0.4, -10], [0.6, -40], [4, -720]]
+    },
+    {
+      "id": "start",
+      "kind": "slider",
+      "parts": ["Start *"],
+      "axis": [0, -1, 0],
+      "limits": [0, 0.004],
+      "ease": "smooth",
+      "keys": [[0, 0], [0.2, 0.0036], [0.33, 0.0036], [0.56, 0]]
+    },
+    {
+      "id": "swing",
+      "kind": "hinge",
+      "parts": ["Yaw *"],
+      "pivot": [0.151, 0.047, -0.092],
+      "axis": [0, 1, 0],
+      "limits": [-42, 0],
+      "ease": "smooth",
+      "keys": [[0.6, 0], [1.8, -27], [2.4, -27], [4, -27.2]]
+    },
+    {
+      "id": "cue",
+      "kind": "hinge",
+      "parent": "swing",
+      "parts": ["Arm *"],
+      "pivot": [0.151, 0.047, -0.092],
+      "axis": [1, 0, 0],
+      "limits": [-2, 2.48],
+      "ease": "smooth",
+      "keys": [[0.33, 0], [0.6, -1.5], [1.8, -1.5], [2.4, 2.47745]]
+    }
+  ],
+  "checks": [
+    {"kind": "travel", "joint": "start", "min": 0.003, "max": 0.004},
+    {"kind": "travel", "joint": "platter", "min": 360},
+    {"kind": "travel", "joint": "swing", "min": 26},
+    {"kind": "travel", "joint": "cue", "min": 3},
+    {"kind": "attachment", "a": "Yaw pin", "b": "Arm hub", "anchor": [0.151, 0.047, -0.092], "max": 0.000001}
+  ]
+}

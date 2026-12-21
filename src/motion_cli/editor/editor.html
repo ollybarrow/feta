@@ -1,0 +1,121 @@
+<body>
+<script id="project" type="application/json">__FETA_MOTION__</script>
+<svg style="display:none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M5 5v14M19 5 9 12l10 7z"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M4 10h11a6 6 0 0 1 0 12"/></symbol>
+  <symbol id="i-load" viewBox="0 0 24 24"><path d="M3 19V5h7l3 3h8v11H3Zm1 0 3-8h15l-2 8"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+  <symbol id="i-bin" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+  <symbol id="i-axis" viewBox="0 0 24 24"><path d="M5 3v16h16M5 19 19 5m-6 0h6v6"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><path d="M12 2 22 12 12 22 2 12Z"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/></symbol>
+  <symbol id="i-shift" viewBox="0 0 24 24"><path d="M2 12h20M7 7l-5 5 5 5m10-10 5 5-5 5"/></symbol>
+</svg>
+<header>
+  <div class="brand"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M2 8 17 1 30 7 15 14Zm0 3 12 6v14L2 25Zm15 6 13-7v6l-13 7Zm0 9 8-4v5l-8 4Z"/></svg>Feta</div>
+  <h1>Motion editor</h1>
+  <div class="row actions">
+    <button id="undo" class="plain" aria-label="Undo" title="Undo"><svg><use href="#i-undo"/></svg></button>
+    <button id="redo" class="plain flip" aria-label="Redo" title="Redo"><svg><use href="#i-undo"/></svg></button>
+    <button id="open" aria-label="Open motion JSON" title="Open motion JSON"><svg><use href="#i-load"/></svg><span>Open JSON</span></button>
+    <input type="file" id="file" hidden accept=".json,application/json">
+    <button id="save" class="primary" disabled><svg><use href="#i-save"/></svg>Export motion</button>
+  </div>
+</header>
+<noscript>Enable JavaScript to edit motion.</noscript>
+<output id="error" role="alert" hidden></output>
+<main>
+  <section class="preview" aria-label="Motion preview">
+    <div class="row bar">
+      <i class="dot"></i><strong id="model"></strong><span id="spec"></span>
+      <button id="overlays" class="plain" aria-pressed="true"><svg><use href="#i-axis"/></svg>Guides</button>
+      <button id="fit" class="plain"><svg><use href="#i-fit"/></svg>Fit</button>
+    </div>
+    <div id="stage" class="studio">
+      <canvas id="image" aria-label="Animated model. Click a part to select it, drag to orbit and scroll to zoom."></canvas>
+      <svg id="gizmo" aria-hidden="true">
+        <path id="line"/><circle id="tip" r="4"/><circle id="pivot" r="6"/>
+      </svg>
+      <output id="prompt" hidden>Click the surface for the pivot · Esc to cancel</output>
+    </div>
+    <div class="row transport">
+      <span id="clock"></span>
+      <div class="row">
+        <button id="prev" class="plain" aria-label="Previous frame" title="Previous frame (←)"><svg><use href="#i-prev"/></svg></button>
+        <button id="play" aria-label="Play" title="Play or pause (Space)"><svg viewBox="0 0 24 24"><path id="playIcon" d="M6 3v18l15-9Z"/></svg></button>
+        <button id="next" class="plain flip" aria-label="Next frame" title="Next frame (→)"><svg><use href="#i-prev"/></svg></button>
+      </div>
+      <span id="frame"></span>
+    </div>
+  </section>
+  <aside aria-label="Joint properties">
+    <div class="row bar"><svg><use href="#i-axis"/></svg><h2>Joint</h2>
+      <span id="kind"></span><button class="plain" id="remove" aria-label="Delete joint" title="Delete joint"><svg><use href="#i-bin"/></svg></button>
+    </div>
+    <div class="fields">
+      <div class="row">
+        <label>Selected part<select id="part"></select></label>
+        <button id="detach" title="Remove this part from the joint">Detach</button>
+      </div>
+      <div id="create">
+        <h3>Animate this part</h3>
+        <p>Pick a moving part on the model. Add a joint to create its first three keys.</p>
+        <div class="row">
+          <button id="hinge"><svg><use href="#i-rotate"/></svg>Hinge</button>
+          <button id="slider"><svg><use href="#i-shift"/></svg>Slider</button>
+        </div>
+        <div class="row" id="assignment">
+          <label>Join an existing joint<select id="target"></select></label>
+          <button id="attach">Attach</button>
+        </div>
+      </div>
+      <div id="settings">
+        <div class="row">
+          <label>Joint name<input id="joint" autocomplete="off"></label>
+          <label>Parent<select id="parent"></select></label>
+        </div>
+        <div class="row">
+          <label>Axis X<input type="number" id="axis0" step="any"></label>
+          <label>Y<input type="number" id="axis1" step="any"></label>
+          <label>Z<input type="number" id="axis2" step="any"></label>
+          <select id="axis" aria-label="Axis preset"><option value="">XYZ</option><option>X</option><option>Y</option><option>Z</option></select>
+        </div>
+        <div id="origin">
+          <div class="row"><span>Pivot · mm</span><button id="centre">Part centre</button><button id="pick" aria-pressed="false">Pick point</button></div>
+          <div class="row">
+            <input type="number" aria-label="Pivot X" id="pivot0" step="any">
+            <input type="number" aria-label="Pivot Y" id="pivot1" step="any">
+            <input type="number" aria-label="Pivot Z" id="pivot2" step="any">
+          </div>
+        </div>
+        <div id="drive" hidden></div>
+        <div id="keyFields">
+          <div class="row">
+            <label><span id="unit"></span><input type="number" id="value" step="any"></label>
+            <label><span id="timing">Time · s</span><input type="number" id="time" min="0" step="any"></label>
+            <label>Ease<select id="ease"><option value="linear">Linear</option><option value="smooth">Smooth</option></select></label>
+          </div>
+          <input id="travel" type="range" aria-label="Set key value">
+          <div class="row">
+            <button id="insert"><svg><use href="#i-key"/></svg>Add key</button>
+            <button id="delete">Delete key</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <section class="timeline" aria-label="Keyframe timeline">
+    <div class="bar row">
+      <h2>Timeline</h2><span id="count"></span>
+      <div class="row actions">
+        <label title="Stretch the whole clip">Seconds<input type="number" id="duration" step="any" min=".001" max="120"></label>
+        <label>FPS<input type="number" id="fps" min="1" max="120"></label>
+      </div>
+    </div>
+    <div class="row ruler"><span>Joint</span><div id="ruler"><input type="range" id="scrub" min="0" step="any" aria-label="Clip time"></div></div>
+    <div id="lanes"></div>
+    <p id="empty">Click a part above and add a hinge or slider to begin.</p>
+  </section>
+  <footer><span id="checks"></span>Drag to orbit <b>·</b> Shift-drag to pan <b>·</b> Drag a diamond to retime a key</footer>
+</main>

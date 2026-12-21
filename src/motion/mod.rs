@@ -1,6 +1,7 @@
 //! Deterministic rest-space articulation and sampled motion tests.
 mod checks;
 mod clearance;
+pub mod editor;
 mod plan;
 mod rig;
 mod solver;

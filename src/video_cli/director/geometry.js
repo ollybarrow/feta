@@ -1,5 +1,5 @@
 // Float32 positions and normals followed by eight material bytes, little endian.
-function createGeometry(scene) {
+function createGeometry(scene, livePose) {
   function decode(text) {
     const raw = atob(text);
     const bytes = new Uint8Array(raw.length);
@@ -14,6 +14,7 @@ function createGeometry(scene) {
   });
   const rest = new Float32Array([1,0,0,0,1,0,0,0,1,0,0,0]);
   function pose(part, frame) {
+    if (livePose) return livePose(part,frame) ?? rest;
     const track = tracks.get(part);
     if (!track || !frame) return rest;
     const start = 12 * Math.min(frame,scene.motion.frames-1);

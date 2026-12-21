@@ -1,7 +1,7 @@
-//! Compact, read-only first pose for an offline WebGL shot editor.
+//! Compact, read-only geometry for the offline shot and motion editors.
 mod motion;
 
-use super::{framing, Video, World, V};
+use super::{framing, Document, Video, World, V};
 use crate::inspect::{material::Alpha, sampling::srgb};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Value};
@@ -10,7 +10,17 @@ impl Video {
     /// Share native framing bounds, indexed geometry and optional pose tracks.
     /// Only the storyboard is editable. Source paths and GLB extras stay private.
     pub fn director_scene(&self) -> Result<Value, String> {
-        let world = &self.world;
+        let mut scene = Self::geometry(&self.world)?;
+        scene["motion"] = motion::tracks(self)?.unwrap_or_default();
+        Ok(scene)
+    }
+
+    /// Keep flattened GLB instance names identical to native motion playback.
+    pub(crate) fn director_rest(bytes: Vec<u8>) -> Result<Value, String> {
+        Self::geometry(&World::from_doc(Document::from_bytes(bytes)?)?)
+    }
+
+    fn geometry(world: &World) -> Result<Value, String> {
         let bytes = world.verts.len() * 32 + world.tris.len() * 12;
         if bytes > 48 << 20 || world.meshes.len() > 16_384 {
             return Err("director supports 48 MiB of geometry and 16384 mesh instances".into());
@@ -45,7 +55,7 @@ impl Video {
         scene["parts"] = Value::Array(parts);
         scene["indices"] = Value::String(STANDARD.encode(indices));
         scene["vertices"] = Value::String(vertices(world, materials));
-        scene["motion"] = motion::tracks(self)?.unwrap_or_default();
+        scene["motion"] = Value::Null;
         Ok(scene)
     }
 }

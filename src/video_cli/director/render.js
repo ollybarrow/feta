@@ -34,6 +34,7 @@ function createRenderer(canvas, scene, geometry) {
     in vec4 color;
     in vec2 mr;
     uniform vec3 pick;
+    uniform float accent;
     out vec4 pixel;
     void main() {
       if (color.a < .02) discard;
@@ -53,7 +54,7 @@ function createRenderer(canvas, scene, geometry) {
       vec3 shine = mix(vec3(1.),color.rgb,metal*.7) *
         (highlight*(.09+.38*gloss) + strip*(.05+.48*gloss*metal));
       vec3 base = color.rgb * light + vec3(.63,.81,1.)*(.025+rim*.22);
-      pixel = vec4(base + shine,1.);
+      pixel = vec4(mix(base + shine,vec3(1.,.55,.24),accent),1.);
     }`);
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
@@ -70,7 +71,7 @@ function createRenderer(canvas, scene, geometry) {
     gl.enableVertexAttribArray(i);
     gl.vertexAttribPointer(i,count,i<2 ? gl.FLOAT : gl.UNSIGNED_BYTE,i>=2,32,offset);
   });
-  const loc = Object.fromEntries(['axes','focus','scale','model','offset','pick']
+  const loc = Object.fromEntries(['axes','focus','scale','model','offset','pick','accent']
     .map(k => [k,gl.getUniformLocation(program,k)]));
   // A one-pixel, single-sample target avoids blending IDs at triangle edges.
   const target = gl.createFramebuffer();
@@ -82,7 +83,7 @@ function createRenderer(canvas, scene, geometry) {
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER,point,gl.RENDERBUFFER,buffer);
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-  function draw({view,frame,aspect}, thumbnail, hit) {
+  function draw({view,frame,aspect,highlight}, thumbnail, hit) {
     const {right, up, toward, width, focus} = view;
     const w = thumbnail?.width ?? canvas.width, h = thumbnail?.height ?? canvas.height;
     if (hit) gl.bindFramebuffer(gl.FRAMEBUFFER,target);
@@ -96,9 +97,11 @@ function createRenderer(canvas, scene, geometry) {
       const m = geometry.pose(part,frame);
       gl.uniformMatrix3fv(loc.model,false,m,0,9);
       gl.uniform3fv(loc.offset,m,9,3);
+      if (highlight) gl.uniform1f(loc.accent,highlight(part));
       if (hit) gl.uniform3f(loc.pick,((i+1)&255)/255,((i+1)>>8)/255,1);
       gl.drawElements(gl.TRIANGLES,part.count,gl.UNSIGNED_INT,4*part.start);
     });
+    if (highlight) gl.uniform1f(loc.accent,0);
     if (hit) {
       const id = new Uint8Array(4);
       gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,id);

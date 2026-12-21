@@ -1,0 +1,87 @@
+body { padding:0 clamp(14px,3.3vw,60px) }
+header { padding:16px 0 }
+main { grid-template-columns:minmax(0,1fr) 326px; gap:14px }
+.bar { min-height:48px; padding:6px 16px }
+#model { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#spec { flex-shrink:0 }
+#overlays[aria-pressed=true],#pick[aria-pressed=true] { color:var(--orange) }
+#fit { margin:0 }
+#stage { position:relative; min-height:clamp(330px,31.5vw,535px); flex:1 }
+#gizmo { position:absolute; inset:0; height:100%; width:100%; pointer-events:none; overflow:hidden; filter:drop-shadow(0 1px 2px #0009) }
+#line { stroke:#ff9b5c; stroke-width:2.5 }
+#tip { stroke:#ffd0ae; fill:var(--orange) }
+#pivot { fill:#30231c; stroke:#fff; stroke-width:2.5 }
+#prompt { position:absolute; left:50%; transform:translateX(-50%); bottom:12px; width:max-content; max-width:100%;
+  padding:7px 12px; border-radius:8px; background:#161719ea; color:var(--active); font-size:12px; pointer-events:none }
+.transport { padding:10px 18px; border-top:1px solid var(--edge) }
+aside .bar > span { margin-left:auto; text-transform:capitalize; color:var(--active) }
+#remove { margin-left:0; padding:0 6px }
+#remove:hover { color:#ff9981 }
+label { display:flex; flex:1; min-width:0; flex-direction:column; gap:5px; font-size:12px; color:var(--quiet) }
+.fields, #settings, #keyFields { display:grid; min-width:0; grid-template-columns:minmax(0,1fr); gap:13px }
+.fields { padding:16px }
+.fields .row { align-items:end; gap:8px }
+input,select { padding:6px 8px; height:34px; background:var(--field); color:var(--text); font-size:13px;
+  font-variant-numeric:tabular-nums; min-width:0; width:100% }
+.fields button { height:34px; font-size:12px; padding:0 10px }
+.fields label, #origin, .moves { color:var(--quiet); font-size:12px }
+#origin .row:first-child { align-items:center; margin:0 0 6px }
+#origin span { margin-right:auto }
+#origin button { background:transparent; height:26px; color:var(--text); padding:0 8px; font-size:11px }
+#origin button:hover:not(:disabled) { background:#363b40 }
+#axis { max-width:58px; font-size:12px; padding:5px }
+#keyFields,#drive { border-top:1px solid var(--edge); padding-top:13px }
+#keyFields .row>* { flex:1 }
+#travel { height:18px; width:100%; border:none; margin:0; accent-color:var(--orange); cursor:pointer; padding:0 }
+#insert:not(:disabled) { border-color:#81533f; background:#402b23; color:var(--active) }
+#drive { color:var(--active); font-size:13px }
+#create h3 { font-size:17px; margin:10px 0 4px }
+#create p { color:var(--quiet); margin:0 0 14px; font-size:13px; line-height:1.55 }
+#create .row:first-of-type button { flex:1; color:var(--active); background:#342720; border-color:#674332 }
+#assignment { border-top:1px solid var(--edge); margin-top:20px; padding-top:16px }
+#error { z-index:3; position:sticky; top:6px; overflow-wrap:anywhere }
+@media(max-width:1050px) {
+  body { padding:0 14px }
+  main { grid-template-columns:minmax(0,1fr) 304px; gap:10px }
+  .fields { padding:13px }
+  .bar { padding:5px 11px; gap:6px }
+  #spec { padding-left:7px }
+  .bar button { padding:0 6px }
+}
+@media(max-width:830px) {
+  main { display:flex; flex-direction:column }
+  aside { order:2 }
+  .timeline { order:1 }
+  footer { order:3 }
+  #stage { min-height:clamp(265px,51vw,450px) }
+  header { padding:13px 0; gap:10px }
+  h1 { padding-left:10px }
+  .fields, #settings, #keyFields { gap:10px }
+}
+@media(max-width:620px) {
+  body { padding:0 9px }
+  header { flex-wrap:wrap; gap:4px }
+  .brand { font-size:20px; gap:5px }
+  .brand svg { width:25px; height:25px }
+  h1 { font-size:13px; padding-left:7px }
+  .bar { padding:4px 10px; min-height:42px }
+  .bar button,header button,header .plain { padding:0 6px; gap:4px; font-size:12px; height:32px }
+  .actions { gap:3px }
+  #open span,#spec,#count { display:none }
+  #redo { margin:0 }
+  .transport { padding:7px 11px; font-size:11px }
+  .transport .row { gap:0 }
+  .transport button.plain { padding:0 6px }
+  .fields input,.fields select { font-size:16px }
+  #prompt { font-size:11px }
+}
+@media(max-width:440px) {
+  header { justify-content:space-between }
+  header .actions { width:100%; margin-top:5px }
+  #open { margin-left:auto; margin-right:5px }
+  #open span { display:inline }
+  h1 { border:none; font-size:15px; padding:0 }
+  #stage { min-height:240px }
+  #model { font-size:12px }
+  #origin button { padding:0 5px }
+}
