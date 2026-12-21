@@ -9,6 +9,7 @@ const TASKS: &[(&str, &str)] = &[
     ("scene_mate", "mate faces|mate parts"),
     ("detect_interference", "collision|interference|touching|overlap|clipping|crash|clash|intersect parts|interfering|interfere|clearance|parts touching"),
     ("simulate_motion", "simulate mechanism|moving collision|motion collision|collision animation|collision open|motion study|joint limits|range motion"),
+    ("review_motion", "clearance timeline|collision timeline|contact timeline|collision between frames|clearance between frames|closest approach|clearance over time|motion clearance|when parts collide|collision window|subframe collision"),
     ("plan_motion_path", "motion path|motion planning|move part around obstacles|move around obstacles|obstacle avoidance|collision free path|plan detour|route motion|rotate through gap|turn sideways|turn part sideways|turn through opening|rotate around obstacles|path rotation"),
     ("animate", "motion sequence|keyframes|animate assembly"),
     ("understand", "rig|moving parts|identify joints"),

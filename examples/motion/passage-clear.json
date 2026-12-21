@@ -1,0 +1,13 @@
+{
+  "name": "Pulse 25 · Quarter turn",
+  "duration": 4,
+  "fps": 12,
+  "joints": [
+    {"id":"Rotate", "kind":"hinge", "parent":"Transfer", "parts":["Pulse *"],
+     "pivot":[-0.31,0,0], "axis":[0,1,0], "keys":[[0,0],[1,90],[3,90],[4,0]], "ease":"smooth"},
+    {"id":"Transfer", "kind":"slider", "axis":[1,0,0], "keys":[[0,0],[1,0],[3,0.62],[4,0.62]]}
+  ],
+  "checks": [
+    {"kind":"clearance", "a":["Pulse *"], "b":["Near *","Far *"], "min":0.008, "probe":0.06}
+  ]
+}

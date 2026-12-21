@@ -6,23 +6,18 @@ use crate::{
     mechanics,
     motion::{self, Bindings, ClipFormat},
     params,
-    project::{Group, Snapshot},
+    project::Snapshot,
     session::Session,
 };
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
-use std::{
-    collections::BTreeMap,
-    hash::{DefaultHasher, Hasher},
-};
+use std::hash::{DefaultHasher, Hasher};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Request {
     plan: Value,
-    #[serde(default)]
-    groups: BTreeMap<String, Group>,
     #[serde(default)]
     overrides: Bindings,
     #[serde(default)]
@@ -42,17 +37,35 @@ pub(super) fn simulate(
 ) -> Result<Value, Fault> {
     variant(s, "animate", args, include)
 }
-fn variant(s: &Session, op: &str, args: Map<String, Value>, include: bool) -> Result<Value, Fault> {
-    if let Some(groups) = args.get("groups").and_then(Value::as_object) {
-        if groups.values().any(|group| !group.is_object()) {
-            return Err("expected an object for each group".into());
+
+/// All plans accept the same optional checkout groups on the current scene.
+pub(super) fn snapshot(s: &Session, groups: Option<Value>) -> Result<Snapshot, Fault> {
+    let groups = match groups {
+        Some(value) => {
+            if value
+                .as_object()
+                .is_none_or(|g| g.values().any(|v| !v.is_object()))
+            {
+                return Err("expected an object for each group".into());
+            }
+            serde_json::from_value(value)?
         }
-    }
-    let req: Request = serde_json::from_value(Value::Object(args))?;
-    let source = Snapshot {
-        scene: s.scene(),
-        groups: req.groups,
+        None => Default::default(),
     };
+    Ok(Snapshot {
+        scene: s.scene(),
+        groups,
+    })
+}
+
+fn variant(
+    s: &Session,
+    op: &str,
+    mut args: Map<String, Value>,
+    include: bool,
+) -> Result<Value, Fault> {
+    let source = snapshot(s, args.remove("groups"))?;
+    let req: Request = serde_json::from_value(Value::Object(args))?;
     if op == "parametric" {
         let (model, values) = params::variant(&source, &req.plan, &req.overrides)?;
         return Ok(json!({"revision":s.revision,"parameters":values,

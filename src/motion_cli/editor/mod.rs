@@ -12,6 +12,8 @@ const TEMPLATE: &str = concat!(
     include_str!("editor.css"),
     "\n",
     include_str!("tracks.css"),
+    "\n",
+    include_str!("review.css"),
     "</style></head>",
     include_str!("editor.html"),
     "<script>\n'use strict';\n",
@@ -30,6 +32,10 @@ const TEMPLATE: &str = concat!(
     include_str!("timeline.js"),
     "\n",
     include_str!("inspector.js"),
+    "\n",
+    include_str!("chart.js"),
+    "\n",
+    include_str!("review.js"),
     "\n",
     include_str!("editor.js"),
     "\n</script></body></html>",
@@ -71,7 +77,7 @@ pub(super) fn run(args: &[String]) -> Result<Value, Fault> {
     }))
 }
 
-pub(super) fn page(project: &editor::Project) -> Result<String, Fault> {
+pub(super) fn page(project: &impl serde::Serialize) -> Result<String, Fault> {
     // A name or check containing </script> must remain part of the JSON.
     let data = serde_json::to_string(project)?.replace('<', "\\u003c");
     if TEMPLATE.len() - SLOT.len() + data.len() > 64 << 20 {

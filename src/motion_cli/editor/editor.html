@@ -38,6 +38,11 @@
         <path id="trail"/><path id="trailKeys"/><circle id="traceDot" r="5"/>
         <path id="line"/><circle id="tip" r="4"/><circle id="pivot" r="6"/>
       </svg>
+      <svg id="witness" aria-hidden="true" style="display:none">
+        <path id="bridge"/><circle id="pinA" r="5"/><circle id="pinB" r="5"/>
+        <circle id="halo" r="13"/><path id="reticle" d="M-19 0h9M10 0h9M0 -19v9M0 10v9"/>
+      </svg>
+      <div id="reading" hidden><strong id="gap"></strong><span id="pair"></span></div>
       <output id="prompt" hidden>Click the surface for the pivot · Esc to cancel</output>
     </div>
     <div class="row transport">
@@ -112,6 +117,34 @@
       </div>
     </div>
   </aside>
+  <section id="review" hidden aria-label="Sampled clearance">
+    <div class="bar row">
+      <h2>Clearance</h2>
+      <select id="track" aria-label="Clearance check"></select>
+      <span id="required"></span><span id="overall" hidden></span>
+      <div class="row actions">
+        <button id="original">Original</button>
+        <button id="alternative" hidden>Alternative</button>
+      </div>
+    </div>
+    <p id="stale" hidden>Motion edited. Export motion and run review-motion again to measure this plan.</p>
+    <div id="measurements">
+      <div id="summary">
+        <div class="row"><strong id="verdict"></strong><span id="density"></span></div>
+        <div class="row">
+          <button id="closest">Closest</button>
+          <button id="focus">Zoom to pair</button>
+        </div>
+        <div class="row" id="events">
+          <button id="before" class="plain" aria-label="Previous violation"><svg><use href="#i-prev"/></svg></button>
+          <span id="interval"></span>
+          <button id="after" class="plain flip" aria-label="Next violation"><svg><use href="#i-prev"/></svg></button>
+        </div>
+      </div>
+      <canvas id="clearanceChart" tabindex="0" role="slider" aria-label="Clearance samples"
+        aria-valuemin="0" title="Drag or use arrow keys to inspect samples. Hollow dots are beyond the probe."></canvas>
+    </div>
+  </section>
   <section class="timeline" aria-label="Keyframe timeline">
     <div class="bar row">
       <h2>Timeline</h2><span id="count"></span>

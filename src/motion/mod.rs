@@ -3,6 +3,7 @@ mod checks;
 mod clearance;
 pub mod editor;
 mod plan;
+pub mod review;
 mod rig;
 pub mod route;
 mod solver;

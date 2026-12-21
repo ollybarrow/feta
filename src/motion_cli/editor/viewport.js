@@ -26,12 +26,13 @@ function surfacePoint(geometry,part,pose,view,aspect,hit) {
   return point;
 }
 
-function makeViewport(scene,motion) {
+function makeViewport(scene,motion,panel) {
   const canvas = $('image');
   const geometry = createGeometry(scene,(part,pose) => pose.get(motion.state.owners.get(part.name))?.matrix);
   const draw = createRenderer(canvas,scene,geometry);
   const trail = createTrail(motion);
-  let yaw=-23, pitch=32, focus=scene.center, width, drag, guides=true, picking=false;
+  let yaw=-23, pitch=32, focus=scene.center, width, drag, guides=!panel, picking=false;
+  if (panel) $('overlays').setAttribute('aria-pressed',false);
   const size = Math.max(...scene.half)*2;
   const dot = (a,b) => a.reduce((sum,v,i) => sum+v*b[i],0);
   function camera() {
@@ -41,7 +42,10 @@ function makeViewport(scene,motion) {
   }
   function sample() {
     const {rig,time,part,active,owners} = motion.state;
-    const highlight = guides ? mesh => {
+    const pair = panel?.current();
+    const highlight = guides || pair ? mesh => {
+      if (pair && (mesh.name===pair.a || mesh.name===pair.b)) return .38;
+      if (!guides) return 0;
       if (mesh.name === part) return .42;
       return active && owners.get(mesh.name) === active ? .17 : 0;
     } : null;
@@ -78,16 +82,17 @@ function makeViewport(scene,motion) {
     draw(shot);
     const j = motion.joint;
     $('gizmo').style.display = guides && j ? '' : 'none';
-    if (!j || !guides) {
-      if (!j) trail.pin();
-      return;
-    }
     const {view,frame} = shot;
     const w = canvas.clientWidth, h = canvas.clientHeight, span=w/width;
     const project = point => {
       const d = point.map((n,k) => n-focus[k]);
       return [w/2+span*dot(view.right,d),h/2-span*dot(view.up,d)];
     };
+    panel?.mark(project);
+    if (!j || !guides) {
+      if (!j) trail.pin();
+      return;
+    }
     const mesh = trail.draw(project,[yaw,pitch,...focus,width,w,h].join());
     const parent = frame.get(j.parent)?.matrix;
     const p = j.kind==='hinge' ? transformed(j.pivot,parent) :
@@ -173,5 +178,10 @@ function makeViewport(scene,motion) {
   $('resetTrace').onclick = () => update(() => trail.pin());
   resize();
   new ResizeObserver(resize).observe($('stage'));
-  return {paint,pick};
+  function zoom({points:[a,b],distance}) {
+    focus=a.map((v,i) => (v+b[i])/2);
+    width=Math.max(.26*size,distance*3)*Math.max(1,canvas.width/canvas.height);
+    paint();
+  }
+  return {paint,pick,zoom};
 }

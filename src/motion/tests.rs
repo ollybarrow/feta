@@ -129,3 +129,46 @@ fn constraints_set_native_rest_geometry_and_replay_under_the_same_repair_policy(
         .unwrap()
         .contains("repair 1"));
 }
+
+#[test]
+fn review_keeps_baked_drive_witnesses_and_reports_each_selection() {
+    let plan = json!({"name":"drive","duration":1,"fps":1,
+    "joints":[
+        {"id":"payload","kind":"slider","parts":["slide"],"axis":[1,0,0],
+            "drive":{"joint":"drive","ratio":1,"offset":0.1}},
+        {"id":"drive","kind":"slider","parts":["pin"],"axis":[1,0,0],"keys":[[0,-2],[1,0]]}],
+    "checks":[
+        {"kind":"clearance","a":["slide"],"b":["stop"],"min":0.75,"probe":3},
+        {"kind":"clearance","a":["pin"],"b":["stop"],"min":0.1,"probe":0.2}
+    ]});
+    let coarse = review::native(&scene(), &plan, 1).unwrap();
+    let fine = review::native(&scene(), &plan, 4).unwrap();
+    assert_eq!(fine["clearancePass"], false);
+    assert_eq!(fine["tracks"][0]["pass"], false);
+    assert_eq!(fine["tracks"][1]["pass"], true);
+    assert_eq!(fine["tracks"][1]["closestIndex"], Value::Null);
+    for i in 0..2 {
+        let sample = &coarse["tracks"][0]["samples"][i];
+        assert!(!sample.is_null());
+        assert_eq!(sample, &fine["tracks"][0]["samples"][i * 4]);
+    }
+    let d = fine["tracks"][0]["samples"][2]["distance"]
+        .as_f64()
+        .unwrap();
+    assert!((d - 1.7).abs() < 1e-5);
+}
+
+#[test]
+fn review_rejects_excess_or_indistinguishable_substeps() {
+    let mut plan = json!({"name":"dense","duration":120,"fps":120,
+        "joints":[{"id":"slide","kind":"slider","parts":["slide"],"axis":[1,0,0],"keys":[[0,0],[120,1]]}],
+        "checks":[{"kind":"clearance","a":["slide"],"b":["stop"],"min":0.01}]});
+    assert!(review::native(&scene(), &plan, 2)
+        .unwrap_err()
+        .contains("budget"));
+    plan["fps"] = json!(1);
+    plan["joints"][0]["keys"][1] = json!([119.99999, 1]);
+    assert!(review::native(&scene(), &plan, 4)
+        .unwrap_err()
+        .contains("precision"));
+}

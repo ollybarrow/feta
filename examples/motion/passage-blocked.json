@@ -1,0 +1,11 @@
+{
+  "name": "Pulse 25 · Straight transfer",
+  "duration": 4,
+  "fps": 12,
+  "joints": [
+    {"id":"Transfer", "kind":"slider", "parts":["Pulse *"], "axis":[1,0,0], "keys":[[0,0],[4,0.62]]}
+  ],
+  "checks": [
+    {"kind":"clearance", "a":["Pulse *"], "b":["Near *","Far *"], "min":0.008, "probe":0.06}
+  ]
+}

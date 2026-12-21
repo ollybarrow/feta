@@ -1,4 +1,5 @@
 mod editor;
+mod review;
 mod route;
 use crate::versioning::files;
 use feta::{
@@ -10,11 +11,19 @@ use feta::{
 };
 use serde_json::{json, Value};
 use std::{fs, path::Path};
-pub const COMMANDS: &[&str] = &["motion", "parametric", "animate", "pose", "route-motion"];
+pub const COMMANDS: &[&str] = &[
+    "motion",
+    "parametric",
+    "animate",
+    "pose",
+    "route-motion",
+    "review-motion",
+];
 const HELP: &str = "feta parametric SOURCE.json PLAN.json [--set name=value]... -o NEW.json
 feta animate SOURCE.json|MODEL.glb PLAN.json [--set name=value]... [--repair] [--standard | --fbx] -o NEW_DIR
 feta animate SOURCE.json|MODEL.glb [PLAN.json] --editor NEW.html
 feta route-motion SOURCE.json|MODEL.glb REQUEST.json [--editor] -o NEW_DIR
+feta review-motion SOURCE.json|MODEL.glb PLAN.json [--compare OTHER.json] [--substeps 1..16] -o NEW_DIR
 Use --fbx on a native scene or snapshot to create an animated FBX.
 feta pose ANIMATED.glb --time SECONDS -o NEW.glb
 Pass a scene or semantic snapshot as SOURCE. See docs/motion.md and docs/parameters.md.";
@@ -33,6 +42,9 @@ fn pose(file: &str, time: &str, out: &str) -> Result<Value, Fault> {
 }
 
 pub fn run(cmd: &str, args: &[String]) -> Result<Value, Fault> {
+    if cmd == "review-motion" {
+        return review::run(args);
+    }
     if cmd == "route-motion" {
         return route::run(args);
     }

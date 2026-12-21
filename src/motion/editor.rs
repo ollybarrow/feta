@@ -35,20 +35,15 @@ pub fn imported(source: Imported, spec: Option<Value>) -> Result<Project, String
 fn build(base: Vec<u8>, targets: Targets<'_>, spec: Option<Value>) -> Result<Project, String> {
     let plan = match spec {
         None => json!({"name":"Motion","duration":3,"fps":24,"joints":[]}),
-        Some(raw) => expand(&targets, raw)?,
+        Some(raw) => prepare(&targets, raw)?.0,
     };
-    if serde_json::to_vec(&plan).map_err(|e| e.to_string())?.len() as u64
-        > project::MAX_PROJECT_INPUT
-    {
-        return Err("expanded editor plan exceeds the 16 MiB replay limit".into());
-    }
     Ok(Project {
         scene: Video::director_rest(base)?,
         plan,
     })
 }
 
-fn expand(targets: &Targets<'_>, mut raw: Value) -> Result<Value, String> {
+pub(super) fn prepare(targets: &Targets<'_>, mut raw: Value) -> Result<(Value, Plan, Rig), String> {
     // Deserialize before resolving to reject expressions, repairs and geometry edits.
     // Resolve again for the same $$ string escapes as native animation.
     let literal = |v| {
@@ -83,5 +78,10 @@ fn expand(targets: &Targets<'_>, mut raw: Value) -> Result<Value, String> {
         fields.insert("parts".into(), Value::Array(parts.collect()));
         fields.remove("except");
     }
-    Ok(raw)
+    if serde_json::to_vec(&raw).map_err(|e| e.to_string())?.len() as u64
+        > project::MAX_PROJECT_INPUT
+    {
+        return Err("expanded editor plan exceeds the 16 MiB replay limit".into());
+    }
+    Ok((raw, plan, rig))
 }

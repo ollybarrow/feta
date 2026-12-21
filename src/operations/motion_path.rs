@@ -1,6 +1,6 @@
 //! Plan from the live scene. Baking and sampled checks stay with animate.
-use super::{tool, Fault, Session};
-use crate::{motion::route, project::Snapshot, protocol::motion_groups_schema};
+use super::{plans::snapshot, tool, Fault, Session};
+use crate::{motion::route, protocol::motion_groups_schema};
 use serde_json::{json, Value};
 
 fn turn_schema(xyz: &Value) -> Value {
@@ -65,22 +65,7 @@ pub(super) fn descriptors() -> Vec<Value> {
 }
 
 pub(super) fn run(s: &Session, _: &str, mut args: Value) -> Result<Value, Fault> {
-    let groups = match args.get_mut("groups") {
-        Some(value) => {
-            if value
-                .as_object()
-                .is_none_or(|g| g.values().any(|v| !v.is_object()))
-            {
-                return Err("expected an object for each group".into());
-            }
-            serde_json::from_value(value.take())?
-        }
-        None => Default::default(),
-    };
-    let source = Snapshot {
-        scene: s.scene(),
-        groups,
-    };
+    let source = snapshot(s, args.get_mut("groups").map(Value::take))?;
     let result = route::native(&source, &args["request"])?;
     Ok(json!({"motion":result.motion,"route":result.report}))
 }

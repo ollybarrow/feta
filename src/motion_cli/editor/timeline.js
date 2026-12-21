@@ -11,8 +11,9 @@ function togglePlay() {
   const {plan,time} = motion.state;
   viewport.pick(false);
   function tick(now) {
-    const i = Math.floor((time+(now-start)/1000)%plan.duration*plan.fps);
-    if (motion.state.time !== i/plan.fps) seek(i/plan.fps,false);
+    const t = (time+(now-start)/1000)%plan.duration;
+    const sample = analysisPanel?.snap(t) ?? Math.floor(t*plan.fps)/plan.fps;
+    if (motion.state.time !== sample) seek(sample,false);
     playing = requestAnimationFrame(tick);
   }
   $('playIcon').setAttribute('d','M5 4h4v16H5zM15 4h4v16h-4z');
@@ -33,10 +34,11 @@ function step(dir) {
 }
 function transport() {
   const {time,plan} = motion.state;
+  analysisPanel?.render();
   $('scrub').value = time;
   $('lanes').style.setProperty('--cursor',100*time/plan.duration+'%');
   $('clock').textContent = time.toFixed(3)+' s';
-  $('frame').textContent = 'F '+Math.round(time*plan.fps)+' / '+Math.ceil(plan.duration*plan.fps);
+  $('frame').textContent = 'F '+Number((time*plan.fps).toFixed(2))+' / '+Math.ceil(plan.duration*plan.fps);
   $('prev').disabled = time === 0;
   $('next').disabled = time === plan.duration;
 }
@@ -88,7 +90,7 @@ function lanes() {
   $('scrub').max=plan.duration;
   $('duration').value=plan.duration;
   $('fps').value=plan.fps;
-  $('count').textContent=plan.joints.length+' joints';
+  $('count').textContent=plan.joints.length+(plan.joints.length===1 ? ' joint' : ' joints');
   $('empty').hidden=plan.joints.length>0;
   const rows = plan.joints.map(j => {
     const row = document.createElement('div');
@@ -145,7 +147,10 @@ function bindTimeline() {
   $('play').onclick=togglePlay;
   $('prev').onclick=() => step(-1);
   $('next').onclick=() => step(1);
-  $('scrub').oninput=() => seek($('scrub').valueAsNumber);
+  $('scrub').oninput=() => {
+    const t=$('scrub').valueAsNumber;
+    seek(analysisPanel?.snap(t) ?? t);
+  };
   $('duration').onchange=() => update(() => motion.stretch($('duration').valueAsNumber));
   $('fps').onchange=() => update(() => motion.edit((j,s,p) => { p.fps=$('fps').valueAsNumber; }));
   new ResizeObserver(lanes).observe($('lanes'));

@@ -4,6 +4,8 @@ Pick parts on a model, put them on hinges or sliders and set keyframes while wat
 
 ![The Signal 33 tonearm swinging into position, with its pivot and four joint tracks visible in the motion editor](images/gallery/signal-motion.png)
 
+When a motion has clearance checks, [open it in clearance review](motion-review.md) to inspect the closest points and compare a second plan in this editor.
+
 ## Switch a record player to 45 RPM
 
 From the repository root, build Feta and load the [Signal 33](../examples/motion/deck.json) with its [startup sequence](../examples/motion/deck-motion.json). Choose new output paths throughout.

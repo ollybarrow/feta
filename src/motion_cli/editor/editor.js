@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
-const {scene,plan} = JSON.parse($('project').textContent);
-let motion,viewport;
+const {scene,plan,review} = JSON.parse($('project').textContent);
+let motion,viewport,analysisPanel;
 function report(message) {
   $('error').textContent=message;
   $('error').hidden=!message;
@@ -68,10 +68,11 @@ function bindProject() {
 }
 try {
   motion=createMotion(scene,plan);
+  if (review) analysisPanel=createReview(plan,review);
   // Measure the stage with the correct inspector (new, slider or hinge) visible.
   bindInspector();
   inspect();
-  viewport=makeViewport(scene,motion);
+  viewport=makeViewport(scene,motion,analysisPanel);
   bindProject();
   bindTimeline();
   refresh();
