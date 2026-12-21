@@ -32,6 +32,9 @@ pub(super) fn summary(path: &Path, i: usize, steps: &[State]) -> Value {
     }
     let mut summary = json!({"id":path.id,"parts":path.parts,"travelFrames":travel,"finishFrame":finish,
         "arrivals":arrivals,"waitFrames":finish-travel,"waits":waits});
+    if let Some(profile) = &path.profile {
+        summary["profile"] = json!(profile);
+    }
     if let Some(turn) = path.turn {
         let angles: Vec<_> = path.stops.iter().map(|&k| path.points[k].angle).collect();
         summary["turn"] = json!({"axis":turn.axis,"pivot":turn.pivot,"angles":angles});
@@ -52,7 +55,9 @@ fn joints(path: &Path, i: usize, steps: &[State], fps: u32) -> Vec<Value> {
             let p = steps[k][i];
             let arrived = p != steps[k - 1][i];
             let leaving = p != steps[k + 1][i];
-            arrived != leaving || (arrived && path.stops.contains(&p))
+            // glTF interpolates linearly between keys. Keep every ramp
+            // sample so the editor and exported clip follow the swept path.
+            arrived != leaving || (arrived && (path.profile.is_some() || path.stops.contains(&p)))
         })
         .collect();
     let mut joints = Vec::new();

@@ -21,6 +21,10 @@ pub(super) fn run(args: &[String]) -> Result<Value, Fault> {
                 {"id":"Teal","parts":["Teal *"],"waypoints":[{"offset":[0,0,0.64],"frames":36}]}
             ],"clearance":0.008,"fps":12,"probe":0.05},
             "units":"XYZ offsets from rest and gaps in metres, travel frames per leg",
+            "rampGuide":"docs/motion-ramps.md",
+            "limits":"For automatic timing from rest to rest, set speed and acceleration for translation (m/s and m/s²), angularSpeed and angularAcceleration for rotation (degrees/s and degrees/s²). Frames become optional minima. Limited payloads can wait at the start or a waypoint.",
+            "limitedPayload":{"id":"Amber","parts":["Amber *"],"limits":{"speed":0.6,"acceleration":0.9},
+                "waypoints":[{"offset":[0.64,0,0]}]},
             "rotation":"Add turn to a payload and angle in signed degrees from rest to every waypoint. At most 90 degrees per frame. The pivot moves with the offset.",
             "turningPayload":{"id":"Ruby","parts":["Ruby *"],"turn":{"pivot":[-0.225,0,0],"axis":[0,1,0]},
                 "waypoints":[{"offset":[0,0,0],"angle":90,"frames":12},{"offset":[0,0,0],"angle":180,"frames":12}]},

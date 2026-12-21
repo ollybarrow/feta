@@ -46,7 +46,8 @@ Use `feta coordinate-motion SOURCE.json|MODEL.glb REQUEST.json [--review] -o NEW
 | --- | --- |
 | `payloads` | Two to four rigid groups, each with a unique `id` of 1–100 UTF-8 bytes. |
 | `parts` | One to 1,024 selectors per payload. Use names, prefixes like `Amber *` or native semantic groups. Selections must be disjoint. |
-| `waypoints` | One to 16 legs. Start at zero. Give each destination as an XYZ `offset` from rest. Change the offset, the angle or both on each leg. Use positive integer travel `frames` per leg, up to 240 total per payload. |
+| `waypoints` | One to 16 legs. Start at zero. Give each destination as an XYZ `offset` from rest. Change the offset, the angle or both on each leg. Use positive integer travel `frames` per leg, up to 240 total per payload. With `limits`, each frame count is an optional minimum. |
+| `limits` | Optional per payload. Set [speed and acceleration limits](motion-ramps.md) for automatic timing, planned braking and waits at rest points. |
 | `turn` | Optional per payload. Set a nonzero `axis` and a rest-space `pivot`. Only payloads with this field take an `angle` on every waypoint. Use signed degrees from rest within ±3600° and a maximum change of 90° per travel frame. |
 | `obstacles` | Omit to include every stationary part. A list selects up to 1,024 stationary selectors. An empty list ignores all stationary geometry. Moving groups always avoid one another. |
 | `clearance` | Required nonnegative gap. Even at zero, box contact blocks the move. |
@@ -67,7 +68,7 @@ For [MCP or JSON Lines](agent-interfaces.md), load the native scene, then call t
 
 Every tick, each unfinished payload either advances one travel frame or waits. Arrived payloads remain in place. Feta sweeps the relative translation of every moving pair over the whole interval against expanded, axis-aligned part boxes. For [turns](motion-rotors.md), Feta bounds both rotating boxes over shared time intervals. The reported frame of a potential conflict can precede actual contact. Fixed obstacles are checked over each entire leg. Native bounds include both the source and the decoded Packed geometry. The report includes the largest numerical margin as `maxGuard`.
 
-When simultaneous starts conflict, A* searches joint progress. The longest remaining travel time is a lower bound on the remaining ticks. This minimizes the last arrival within the chosen paths, whole-frame waits and conservative box constraints. The boxes can exclude valid tight fits. Each leg interpolates offsets and optional angles linearly. Stops are instantaneous. The planner does not model braking, inertia or machine safety.
+When simultaneous starts conflict, A* searches joint progress. The longest remaining travel time is a lower bound on the remaining ticks. This minimizes the last arrival within the chosen paths, whole-frame waits and conservative box constraints. The boxes can exclude valid tight fits. By default, each leg interpolates offsets and optional angles linearly and stops are instantaneous. With [motion limits](motion-ramps.md), a payload accelerates and brakes on each leg and can wait only at the start or at a waypoint. Neither mode simulates loads or certifies machine safety.
 
 If a stationary part blocks a leg, change the waypoints or use [route-motion](motion-paths.md) to investigate a detour. If no schedule works, try a different path or finer timing. Limits include 32,768 selected part pairs, 100,000 search states, 12 million box tests, 10 million sampled pairs and a 120-second clip. A budget error leaves feasibility undetermined.
 

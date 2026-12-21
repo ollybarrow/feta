@@ -1,0 +1,23 @@
+{
+  "payloads": [
+    {
+      "id": "Ember",
+      "parts": ["Ember *"],
+      "turn": {"pivot": [-0.44, 0, 0], "axis": [0, 1, 0]},
+      "limits": {"speed": 0.5, "acceleration": 0.55, "angularSpeed": 110, "angularAcceleration": 100},
+      "waypoints": [{"offset": [0.88, 0, 0], "angle": 180}]
+    },
+    {
+      "id": "Cobalt",
+      "parts": ["Cobalt *"],
+      "limits": {"speed": 0.5, "acceleration": 0.7},
+      "waypoints": [
+        {"offset": [0, 0, 0.165]},
+        {"offset": [0, 0, 0.66]}
+      ]
+    }
+  ],
+  "clearance": 0.008,
+  "fps": 12,
+  "probe": 0.065
+}

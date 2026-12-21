@@ -152,6 +152,8 @@ fn optimal_wait_avoids_a_collision_between_frames_and_replays() {
 
 #[path = "coordinate_motion/oracle.rs"]
 mod oracle;
+#[path = "coordinate_motion/ramps.rs"]
+mod ramps;
 #[path = "coordinate_motion/rejections.rs"]
 mod rejections;
 #[path = "coordinate_motion/turns.rs"]
@@ -159,8 +161,7 @@ mod turns;
 
 #[test]
 fn four_loaded_stations_exchange_places_twice_without_a_free_spot() {
-    // Each goal is occupied at the start of a leg. Only a simultaneous
-    // departure is possible. The second set of offsets is relative to rest.
+    // All goals start occupied. Depart together using absolute offsets from rest.
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path();
     let corners = [[0., 0., 0.], [1., 0., 0.], [1., 0., 1.], [0., 0., 1.]];

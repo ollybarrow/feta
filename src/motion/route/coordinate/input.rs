@@ -1,4 +1,6 @@
 //! All offsets are absolute from rest. One step advances one frame of travel.
+mod sample;
+use super::profile::{Limits, Profile};
 use super::{select, Bounds, Pose, Targets, V};
 use crate::model::valid_name;
 use serde::Deserialize;
@@ -22,6 +24,7 @@ struct Payload {
     id: String,
     parts: Vec<String>,
     turn: Option<Turn>,
+    limits: Option<Limits>,
     waypoints: Vec<Waypoint>,
 }
 
@@ -30,7 +33,7 @@ struct Payload {
 struct Waypoint {
     angle: Option<f64>,
     offset: V,
-    frames: u32,
+    frames: Option<usize>,
 }
 
 #[derive(Clone, Copy, Deserialize)]
@@ -59,6 +62,7 @@ pub(super) struct Path {
     pub turn: Option<Turn>,
     pub stops: Vec<usize>,
     pub magnitude: f64,
+    pub profile: Option<Profile>,
 }
 
 impl Request {
@@ -71,10 +75,16 @@ impl Request {
             || input["payloads"].as_array().is_some_and(|ps| {
                 ps.iter().any(|p| {
                     !p.is_object()
+                        || p.get("limits").is_some_and(|l| {
+                            l.as_object().is_none_or(|m| m.values().any(Value::is_null))
+                        })
                         || p.get("turn").is_some_and(|t| !t.is_object())
                         || p["waypoints"].as_array().is_some_and(|ws| {
                             ws.iter().any(|w| {
-                                !w.is_object() || w.get("angle").is_some_and(Value::is_null)
+                                !w.is_object()
+                                    || ["angle", "frames"]
+                                        .iter()
+                                        .any(|k| w.get(k).is_some_and(Value::is_null))
                             })
                         })
                 })
@@ -118,7 +128,7 @@ impl Request {
                 return Err("payload selections must be disjoint".into());
             }
             moving.extend(parts.iter().cloned());
-            paths.push(p.path(parts)?);
+            paths.push(p.path(parts, self.fps)?);
         }
         let fixed = match &self.obstacles {
             Some(list) => select(targets, list)?,
@@ -132,56 +142,5 @@ impl Request {
             return Err("payloads and stationary obstacles must be disjoint".into());
         }
         Ok((paths, fixed))
-    }
-}
-
-impl Payload {
-    fn path(&self, parts: BTreeSet<String>) -> Result<Path, String> {
-        let turn = self.turn.map(Turn::normalized).transpose()?;
-        let mut points = vec![Pose::START];
-        let mut stops = Vec::new();
-        let mut magnitude =
-            turn.map_or(0., |t| t.pivot.into_iter().map(f64::abs).fold(0., f64::max));
-        for (i, w) in self.waypoints.iter().enumerate() {
-            let from = *points.last().unwrap();
-            let angle = w.angle.unwrap_or(0.);
-            // Keep the signed hinge arc unambiguous between baked quaternion samples.
-            if turn.is_some() != w.angle.is_some()
-                || angle.abs() > 3600.
-                || (angle - from.angle).abs() > 90. * f64::from(w.frames)
-            {
-                return Err(format!("{} waypoint {} needs an angle exactly when turn is set, within ±3600° and at most 90° per frame",self.id,i+1));
-            }
-            if !(1..=240).contains(&w.frames)
-                || points.len() + w.frames as usize > 241
-                || (w.offset == from.offset && angle == from.angle)
-                || w.offset.iter().any(|v| v.abs() > 1e9)
-            {
-                return Err(format!("{} waypoint {} needs a distinct pose within ±1e9 m and positive travel frames (240 total maximum)",self.id,i+1));
-            }
-            for k in 1..w.frames {
-                let f = f64::from(k) / f64::from(w.frames);
-                points.push(Pose {
-                    offset: std::array::from_fn(|a| {
-                        from.offset[a] + (w.offset[a] - from.offset[a]) * f
-                    }),
-                    angle: from.angle + (angle - from.angle) * f,
-                });
-            }
-            points.push(Pose {
-                offset: w.offset,
-                angle,
-            });
-            stops.push(points.len() - 1);
-            magnitude = w.offset.into_iter().map(f64::abs).fold(magnitude, f64::max);
-        }
-        Ok(Path {
-            id: self.id.clone(),
-            parts,
-            points,
-            turn,
-            stops,
-            magnitude,
-        })
     }
 }

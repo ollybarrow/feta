@@ -6,7 +6,7 @@ Use the [3D path planner](motion-paths.md) to find a route from a destination an
 
 To keyframe a model visually, use the [3D motion editor](motion-editor.md). Choose a scene, snapshot or static GLB and optionally a hinge and slider plan. Export the edited JSON and run the native checks below.
 
-When several moving assemblies share a workcell, [coordinate their paths](motion-coordination.md). Specify each route and travel time, then let Feta insert waits and bake the synchronized sliders.
+When several moving assemblies share a workcell, [coordinate their paths](motion-coordination.md). Specify travel frames or [speed and acceleration limits](motion-ramps.md) for each route. Feta inserts waits and bakes the synchronized slides and turns.
 
 To locate a collision in time, run [clearance review](motion-review.md) on a literal plan. Inspect the closest pair at each sample, including optional steps between frames, and compare an alternative before baking it.
 

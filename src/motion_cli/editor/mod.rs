@@ -37,6 +37,8 @@ const TEMPLATE: &str = concat!(
     "\n",
     include_str!("chart.js"),
     "\n",
+    include_str!("ramps.js"),
+    "\n",
     include_str!("schedule.js"),
     "\n",
     include_str!("review.js"),

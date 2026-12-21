@@ -6,6 +6,7 @@
 
 ### Added
 
+- [Automatic acceleration and braking](docs/motion-ramps.md) let you set speed and acceleration limits for coordinated moves. Feta times each slide and turn, waits at rest points and plots the planned speeds in the offline review.
 - [Coordinated turns](docs/motion-rotors.md) let assemblies rotate around moving pivots, wait for other parts and resume on cue. Inspect signed angles and jump to waypoints in the offline review.
 - [Motion coordination](docs/motion-coordination.md) schedules two to four assemblies on crossing paths. Compare simultaneous starts with the scheduled move offline, inspect waits and export a checked animation. Agents can call `coordinate_motion`.
 - [3D clearance review](docs/motion-review.md) lets you scrub through collisions, inspect the closest points and compare a proposed fix offline. Agents can use `review_motion` to find violations between frames.

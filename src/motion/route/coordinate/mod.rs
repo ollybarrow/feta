@@ -2,6 +2,7 @@
 mod contact;
 mod input;
 mod keys;
+mod profile;
 mod search;
 mod sweep;
 
@@ -52,7 +53,7 @@ fn solve(
     let steps = if conflicts.is_empty() {
         baseline.clone()
     } else {
-        search::solve(goal, &mut pairs, &mut stats)?
+        search::solve(&paths, goal, &mut pairs, &mut stats)?
     };
     let frames = steps.len() - 1;
     if frames > 120 * req.fps as usize {

@@ -2,6 +2,7 @@
 // and disappear with the clearance evidence on an edit or external import.
 function schedulePanel(schedule,original,scheduled) {
   const {payloads,frames,fps,delayFrames,baselineConflicts}=schedule;
+  const ramps=speedPanel(schedule);
   const first=baselineConflicts.slice().sort((a,b) => a.frame-b.frame)[0];
   const waits=payloads.flatMap(p => p.waits.map(w => ({...w,id:p.id})))
     .sort((a,b) => a.startFrame-b.startFrame);
@@ -42,11 +43,13 @@ function schedulePanel(schedule,original,scheduled) {
   }
   $('nextWait').onclick=() => {
     selected=waits[(waits.indexOf(selected)+1)%waits.length];
+    ramps?.select(selected.id);
     seek(selected.startFrame/fps);
   };
   $('releaseWait').onclick=() => seek(activeWait().endFrame/fps);
 
   const turning=payloads.some(p => p.turn);
+  const navigation=turning || !!ramps;
   function degrees(value) {
     const n=+value.toFixed(2);
     return (n>0 ? '+' : '')+n+'°';
@@ -55,8 +58,8 @@ function schedulePanel(schedule,original,scheduled) {
   // Reading progress at the scheduled arrival also handles mid-leg waits.
   const arrival=(coordinated,frame,i) => coordinated ? frame : schedule.progress[frame][i];
   const jump=make('select');
-  if (turning) {
-    $('scheduleRows').classList.add('turns');
+  if (turning) $('scheduleRows').classList.add('turns');
+  if (navigation) {
     jump.id='waypoint';
     jump.setAttribute('aria-label','Jump to waypoint');
     $('timingResult').after(jump);
@@ -76,6 +79,7 @@ function schedulePanel(schedule,original,scheduled) {
       const stop=stops[jump.selectedIndex-1];
       if (!stop) return;
       update(() => {
+        ramps?.select(stop.p.id);
         motion.select(stop.p.parts[0]);
         motion.seek(stop.time/fps);
       });
@@ -87,7 +91,10 @@ function schedulePanel(schedule,original,scheduled) {
     const label=make('button',p.id);
     label.className='plain';
     label.title='Select '+p.id;
-    label.onclick=() => update(() => motion.select(p.parts[0]));
+    label.onclick=() => update(() => {
+      ramps?.select(p.id);
+      motion.select(p.parts[0]);
+    });
     const bar=make('div'), status=make('span');
     const end=coordinated ? p.finishFrame : p.travelFrames;
     const finish=make('button','Arrive '+seconds(end));
@@ -100,6 +107,8 @@ function schedulePanel(schedule,original,scheduled) {
       angle.className='turnAngle';
       angle.title='Rotation from rest in degrees';
       status.after(angle);
+    }
+    if (navigation) {
       for (const frame of p.arrivals.slice(0,-1)) {
         const mark=make('span');
         mark.className='waypointMark';
@@ -143,7 +152,7 @@ function schedulePanel(schedule,original,scheduled) {
     if (panel.hidden) return;
     if (plan!==displayed) {
       displayed=plan;
-      if (turning) waypoints(coordinated);
+      if (navigation) waypoints(coordinated);
       rows=payloads.map((p,i) => row(p,coordinated,i));
       $('scheduleRows').replaceChildren(...rows.map(r => r.line));
       $('nextWait').hidden=$('releaseWait').hidden=!coordinated || !waits.length;
@@ -157,7 +166,9 @@ function schedulePanel(schedule,original,scheduled) {
     if (waypoint && (Math.abs(cursor()-waypoint.time)>1e-6 || motion.state.part!==waypoint.p.parts[0]))
       jump.selectedIndex=0;
     const pose=turning && motion.state.rig.pose(motion.state.time);
-    for (const r of rows) r.paint(+cursor().toFixed(7),pose);
+    const t=+cursor().toFixed(7);
+    for (const r of rows) r.paint(t,pose);
+    ramps?.render(coordinated,t);
     if (coordinated && waits.length) {
       const w=activeWait();
       $('releaseWait').textContent='Resume at '+seconds(w.endFrame);
@@ -166,6 +177,7 @@ function schedulePanel(schedule,original,scheduled) {
   }
   if (waits.length) {
     const w=waits[0];
+    ramps?.select(w.id);
     motion.seek(Math.floor((w.startFrame+w.endFrame)/2)/fps);
   }
   return {render,labels};

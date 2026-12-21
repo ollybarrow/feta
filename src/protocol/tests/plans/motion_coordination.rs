@@ -1,3 +1,4 @@
+mod ramps;
 mod turn;
 use super::*;
 
@@ -23,6 +24,8 @@ fn find_the_scheduler_and_inspect_its_input_contract() {
         "crossing arcs",
         "crossing paths",
         "schedule payloads",
+        "acceleration limits",
+        "smooth braking",
     ] {
         let hits = operations::run(
             &mut s,

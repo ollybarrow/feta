@@ -8,6 +8,25 @@ fn xyz(description: &str) -> Value {
         "items":{"type":"number","minimum":-1e9,"maximum":1e9},"description":description})
 }
 
+fn limits_schema() -> Value {
+    let positive =
+        |description: &str| json!({"type":"number","exclusiveMinimum":0,"description":description});
+    json!({
+        "type":"object","additionalProperties":false,"minProperties":1,
+        "description":"Use a quintic ramp from rest to rest on each leg. Set the linear pair for translations and the angular pair for rotations. This payload can wait only at the start or a waypoint.",
+        "properties":{
+            "speed":positive("Maximum translation speed of the pivot in m/s."),
+            "acceleration":positive("Maximum translation acceleration and braking of the pivot in m/s²."),
+            "angularSpeed":positive("Maximum rotation speed in degrees/s."),
+            "angularAcceleration":positive("Maximum angular acceleration and braking in degrees/s².")
+        },
+        "dependentRequired":{
+            "speed":["acceleration"],"acceleration":["speed"],
+            "angularSpeed":["angularAcceleration"],"angularAcceleration":["angularSpeed"]
+        }
+    })
+}
+
 fn request_schema() -> Value {
     let selectors = json!({"type":"array","maxItems":1024,"items":{"type":"string","minLength":1}});
     let mut parts = selectors.clone();
@@ -26,24 +45,40 @@ fn request_schema() -> Value {
         }
     });
     let waypoint = json!({
-        "type":"object","additionalProperties":false,"required":["offset","frames"],
+        "type":"object","additionalProperties":false,"required":["offset"],
         "properties":{
             "offset":xyz("Destination XYZ offset in metres from rest. Start at zero. Repeat an offset only to change the angle."),
             "angle":{"type":"number","minimum":-3600,"maximum":3600,
                 "description":"Signed degrees from rest, starting at zero. Change by at most 90 degrees per travel frame. Omit for payloads without turn."},
             "frames":{"type":"integer","minimum":1,"maximum":240,
-                "description":"Travel frames from the previous pose, excluding waits."}
+                "description":"Travel frames from the previous pose, excluding waits. Required without limits. With limits, an optional minimum. Feta uses at least four frames per ramp."}
         }
     });
+    // Paths start at zero, so any nonzero target requires the corresponding
+    // pair of limits when the payload opts into automatic timing.
     let payload = json!({
         "type":"object","additionalProperties":false,"required":["id","parts","waypoints"],
         "properties":{
             "id":{"type":"string","minLength":1,"maxLength":100,
                 "description":"Unique payload name of at most 100 UTF-8 bytes without outer whitespace or control characters."},
-            "parts":parts,"turn":turn,
+            "parts":parts,"turn":turn,"limits":limits_schema(),
             "waypoints":{"type":"array","minItems":1,"maxItems":16,"items":waypoint,
                 "description":"Ordered poses totalling at most 240 travel frames for this payload."}
         },
+        "anyOf":[
+            {"required":["limits"]},
+            {"properties":{"waypoints":{"items":{"required":["frames"]}}}}
+        ],
+        "allOf":[
+            {
+                "if":{"properties":{"waypoints":{"contains":{"properties":{"offset":{"not":{"const":[0,0,0]}}}}}}},
+                "then":{"properties":{"limits":{"required":["speed","acceleration"]}}}
+            },
+            {
+                "if":{"properties":{"waypoints":{"contains":{"required":["angle"],"properties":{"angle":{"not":{"const":0}}}}}}},
+                "then":{"properties":{"limits":{"required":["angularSpeed","angularAcceleration"]}}}
+            }
+        ],
         "if":{"required":["turn"]},
         "then":{"properties":{"waypoints":{"items":{"required":["angle"]}}}},
         "else":{"properties":{"waypoints":{"items":{"not":{"required":["angle"]}}}}}
@@ -64,7 +99,7 @@ fn request_schema() -> Value {
 
 pub(super) fn descriptors() -> Vec<Value> {
     let mut descriptor = tool("coordinate_motion",
-        "Minimize completion time for two to four payloads on fixed paths with translations and optional turns. Insert whole-frame waits to avoid collisions using conservative swept boxes for up to 32,768 part pairs. Read schedule for timing and compare baseline (simultaneous starts, may collide) with motion (scheduled). Pass motion as plan to simulate_motion or animate for mesh checks.",
+        "Minimize completion time for two to four payloads on fixed paths with translations and optional turns. Add limits to calculate travel times with smooth acceleration and braking. Read planned peaks in schedule.payloads[].profile.legs. GLB playback interpolates frame samples. Insert whole-frame waits to avoid collisions using conservative swept boxes for up to 32,768 part pairs. Read schedule for timing and compare baseline (simultaneous starts, may collide) with motion (scheduled). Pass motion as plan to simulate_motion or animate for mesh checks.",
         json!({"request":request_schema(),"groups":motion_groups_schema()}),
         &["request"]);
     descriptor["inputSchema"]["examples"] = json!([{"request":{
@@ -79,6 +114,15 @@ pub(super) fn descriptors() -> Vec<Value> {
                 "waypoints":[{"offset":[0,0.03,0],"angle":-360,"frames":24}]},
             {"id":"Blue","parts":["Blue *"],"turn":{"axis":[0,1,0],"pivot":[0,0,-0.15]},
                 "waypoints":[{"offset":[0,0.03,0],"angle":360,"frames":24}]}
+        ],
+        "clearance":0.008,"fps":12,"probe":0.05
+    }},{"request":{
+        "payloads":[
+            {"id":"Red","parts":["Red *"],"turn":{"axis":[0,1,0],"pivot":[-0.3,0,0]},
+                "limits":{"speed":0.6,"acceleration":0.9,"angularSpeed":180,"angularAcceleration":300},
+                "waypoints":[{"offset":[0.6,0,0],"angle":-180}]},
+            {"id":"Blue","parts":["Blue *"],"limits":{"speed":0.6,"acceleration":0.9},
+                "waypoints":[{"offset":[0,0,0.6],"frames":12}]}
         ],
         "clearance":0.008,"fps":12,"probe":0.05
     }}]);

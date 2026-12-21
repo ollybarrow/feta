@@ -73,7 +73,7 @@ Look for **7 parts** in `inspect` and `"pass":true` in `$work/audit.json`. Open 
 | Compare product finishes | [Switchable GLB materials and offline gallery](docs/looks.md) | Original and alternate finishes from the same camera |
 | Render or convert a model | [Materials](docs/materials.md) · [4K and transparency](docs/rendering.md) · [Export formats](docs/exports.md) | Framing, scale and viewer compatibility |
 | Move an assembly around obstacles | [3D path planner](docs/motion-paths.md) | Slide and turn through waypoints, check clearances and export an animated GLB |
-| Coordinate crossing paths | [Motion coordination](docs/motion-coordination.md) | Schedule up to four moving assemblies, [coordinate turns](docs/motion-rotors.md) and film the result |
+| Coordinate crossing paths | [Motion coordination](docs/motion-coordination.md) | Schedule up to four moving assemblies, [coordinate turns](docs/motion-rotors.md) and [set speed and acceleration limits](docs/motion-ramps.md) |
 | Diagnose a collision | [3D clearance review](docs/motion-review.md) | Scrub to the closest parts, compare moves and export a revised plan |
 | Animate parts in 3D | [Offline motion editor](docs/motion-editor.md) | Pick pivots, keyframe hinges and sliders and export a motion plan |
 | Frame a film in 3D | [Offline shot director](docs/video-director.md) | Orbit the model, track moving parts and export an editable storyboard |
@@ -282,6 +282,8 @@ To [plan a detour](docs/motion-paths.md), run `target/release/feta route-motion 
 To [turn through a narrow opening](docs/motion-turns.md), run `target/release/feta route-motion examples/motion/passage.json examples/motion/passage-route.json --editor -o out/passage`. Watch a 320 mm synthesizer turn sideways to pass through a 161 mm gate. Use **Trace point** to see how a corner swings past the scanner.
 
 To [coordinate two carriers](docs/motion-coordination.md), run `target/release/feta coordinate-motion examples/motion/junction.json examples/motion/junction-schedule.json --review -o out/junction`. Open `out/junction/review.html` and compare **Together** and **Scheduled** at 1.5 seconds.
+
+To [plan acceleration and braking](docs/motion-ramps.md), run `target/release/feta coordinate-motion examples/motion/express.json examples/motion/express-schedule.json --review -o out/express`. Open `out/express/review.html` and drag a speed curve to see the carriers brake and cross.
 
 To [time two counter-rotating carriers](docs/motion-rotors.md), run `target/release/feta coordinate-motion examples/motion/carousel.json examples/motion/carousel-schedule.json --review -o out/carousel`. Open `out/carousel/review.html` and use **Jump to waypoint** to compare their arrival times.
 
