@@ -67,6 +67,11 @@ fn generate(scene: &Scene, high: &[&Mesh], tol: f32, ratio: f32, err: f32) -> Ve
         tol
     };
     for ((part, source), f) in scene.parts.iter().zip(high).zip(features) {
+        if matches!(part.shape, Shape::ProfileExtrusion(_)) {
+            // A generic edge contraction can close a through hole.
+            low.push((*source).clone());
+            continue;
+        }
         if matches!(part.shape, Shape::RadialPattern(_)) {
             if let Some(patch) = patches::sample(source, tol) {
                 low.push(patch);

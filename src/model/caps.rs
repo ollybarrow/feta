@@ -3,7 +3,7 @@ use super::Mesh;
 
 type Point = [f64; 2];
 
-fn turn(a: Point, b: Point, c: Point) -> f64 {
+pub(super) fn turn(a: Point, b: Point, c: Point) -> f64 {
     (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
 }
 
@@ -11,7 +11,7 @@ fn on_segment(a: Point, b: Point, p: Point) -> bool {
     (0..2).all(|i| (a[i].min(b[i])..=a[i].max(b[i])).contains(&p[i]))
 }
 
-fn intersects(a: Point, b: Point, c: Point, d: Point) -> bool {
+pub(super) fn intersects(a: Point, b: Point, c: Point, d: Point) -> bool {
     let [x, y, z, w] = [turn(a, b, c), turn(a, b, d), turn(c, d, a), turn(c, d, b)];
     (x.signum() != y.signum() && z.signum() != w.signum() && [x, y, z, w].iter().all(|v| *v != 0.0))
         || (x == 0.0 && on_segment(a, b, c))

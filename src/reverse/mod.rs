@@ -53,6 +53,7 @@ fn kind(shape: &Shape) -> &'static str {
         Shape::Loft { .. } => "loft",
         Shape::SectionLoft(_) => "section_loft",
         Shape::SplineSurface(_) => "spline_surface",
+        Shape::ProfileExtrusion(_) => "profile_extrusion",
         Shape::RadialPattern(_) => "radial_pattern",
         Shape::Mesh(_) | Shape::MeshBuffer(_) => "mesh",
     }

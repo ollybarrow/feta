@@ -13,6 +13,7 @@ mod recovery;
 pub use disassembly::run_cli as disassemble_cli;
 use dispatch::dispatch;
 mod electrical;
+mod extrude_profile;
 mod fabrication;
 mod feedback;
 mod files;

@@ -44,6 +44,10 @@ impl Transform {
                     self.position(p);
                 }
             }
+            Shape::ProfileExtrusion(spec) => {
+                self.position(&mut spec.origin);
+                spec.scale_local(self.scale);
+            }
             Shape::SplineSurface(surface) => {
                 for p in surface.grid.iter_mut().flatten() {
                     self.position(p);

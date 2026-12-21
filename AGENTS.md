@@ -23,6 +23,8 @@ Use **Packed** by default. Plain `feta build`, native Studio, team assembly and 
 
 For [guarded edits](docs/guarded-edits.md), use `scene_context` and `select_parts` to confirm the target. Check `change_impact` with available plans and artifacts. Carry measured requirements from `review_intent` into `transaction`. Test with `dryRun:true`, then apply the same checks with the original `ifRevision` and require `committed:true`. Review `error.report.recovery` on failure. For a hidden feature, `repair_visual` can propose a move within explicit limits.
 
+For plates and rails, use [`extrude_profile`](docs/profile-extrusion.md) with dimensions and through cuts in mm or a profile tool’s `feature.resolved` as `sketch`. Check `measurements`, then `put` the returned part with `ifRevision`. Supply radii directly when curve accuracy matters.
+
 For a [measured curved panel](docs/spline-surfaces.md), use `fit_surface` on an ordered XYZ grid with independent checkpoints. Require `pass` before applying its metre part with `put` and the returned revision. Use `measure_surface_error` on the delivered GLB. Report the maximum deviation, sample count and unchecked regions. Keep inferred landmarks separate from measurements.
 
 For a [visual review](docs/visual-review.md), use `visual_review` or `feta visual-review` to trace pixels to named parts. Pick coordinates on that tool's own image, keep the view, size, target and frame width fixed across revisions, and guard edits with `ifRevision`. Check final materials and transparency in the delivered render.

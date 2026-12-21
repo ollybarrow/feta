@@ -85,6 +85,7 @@ impl Unit {
                     }
                 }
             }
+            Shape::ProfileExtrusion(spec) => spec.scale_lengths(self.metres(), patch)?,
             Shape::SplineSurface(surface) => {
                 if supplied("grid") {
                     for point in surface.grid.iter_mut().flatten() {

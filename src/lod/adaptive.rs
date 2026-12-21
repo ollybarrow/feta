@@ -97,6 +97,8 @@ fn adjust(shape: &mut Shape, tol: f64) {
             }
         }
         Shape::SplineSurface(surface) => surface.tolerance = surface.tolerance.max(tol),
+        // Keep through-hole and outer contours at their shared design tolerance.
+        Shape::ProfileExtrusion(_) => (),
         Shape::Mesh(_) | Shape::MeshBuffer(_) | Shape::Box { .. } => (),
     }
 }

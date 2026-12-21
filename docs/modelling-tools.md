@@ -1,5 +1,7 @@
 # Modelling tools
 
+Use [`extrude_profile`](profile-extrusion.md) to make a native solid from a dimensioned outline and through cuts or a resolved sketch. Both this tool and `fit_surface` return a proposed `part` for `put`.
+
 Use [`fit_surface`](spline-surfaces.md) to turn a rectangular grid of XYZ measurements into an editable curved part. Verify the delivered triangles with `measure_surface_error`.
 
 Use the 32 `scene_*` tools to try an edit before applying it. Each returns a validated `scene`, the session `revision` and a list of `bakedParts`. The live scene and undo history stay unchanged. Pass the returned `scene` to another modelling tool to continue editing, or call `load` with that scene and the original `ifRevision` to adopt the result.

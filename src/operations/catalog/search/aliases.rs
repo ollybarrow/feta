@@ -51,6 +51,7 @@ const TASKS: &[(&str, &str)] = &[
     ("edit_feature", "edit parameter|change dimension|suppress feature"),
     ("reverse", "reverse engineering|editable glb|recover mesh|import glb"),
     ("fit_surface", "spline surface|fit surface to grid|bicubic patch|freeform panel|curved panel|fit grid|fit point grid|surface fitting"),
+    ("extrude_profile", "extrude profile|extrude rounded mounting plate with holes|mounting plate holes|plate with slots|sketch to solid|native extrusion"),
     ("measure_surface_error", "surface error|surface deviation|reference points|point cloud deviation|scan accuracy|modelling accuracy|measure glb accuracy|distance to surface|check exported surface"),
     ("reverse_image", "image sketch|image cad|trace image|trace sketch"),
     ("reverse_orthographic", "orthographic reconstruction|front top silhouettes"),

@@ -6,6 +6,7 @@
 
 ### Added
 
+- [Profile extrusion](docs/profile-extrusion.md) lets agents build an editable solid with rounded corners, bores and slots in one proposal. Set the curve tolerance in millimetres or reuse a resolved sketch from the profile tools.
 - [Measured surfaces](docs/spline-surfaces.md) let agents fit editable curved panels to XYZ grids and check reference points against live geometry and exported GLBs. Inspect the worst offset in millimetres or compare exports with a deviation map.
 - [Joint timing](docs/joint-timing.md) lets you check speed and acceleration limits, extend short moves while preserving holds and inspect joint peaks in the offline review.
 - [Cartesian goals](docs/cartesian-goals.md) let you route an arm between timed tool positions and optional rotations without prescribing joint angles. Compare detours and inspect each stop’s error in the offline review.

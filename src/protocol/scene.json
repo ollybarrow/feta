@@ -8,10 +8,7 @@
       "description": "Unit for geometry lengths and positions. Angles, directions, counts and scale factors are unchanged.",
       "enum": ["m", "mm", "cm", "in", "meter", "meters", "metre", "metres", "millimeter", "millimeters", "millimetre", "millimetres", "centimeter", "centimeters", "centimetre", "centimetres", "inch", "inches"]
     },
-    "name": {
-      "description": "Unique part or scene name; 1–128 UTF-8 bytes without surrounding whitespace or control characters.",
-      "type": "string", "minLength": 1, "maxLength": 128
-    },
+    "name": {"description": "Unique part or scene name; 1–128 UTF-8 bytes without surrounding whitespace or control characters.", "type": "string", "minLength": 1, "maxLength": 128},
     "parts": {
       "items": {
         "additionalProperties": false,
@@ -22,14 +19,10 @@
             "enum": ["m", "mm", "cm", "in", "meter", "meters", "metre", "metres", "millimeter", "millimeters", "millimetre", "millimetres", "centimeter", "centimeters", "centimetre", "centimetres", "inch", "inches"]
           },
           "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "description": "sRGB hex color."},
-          "name": {
-            "description": "Unique part or scene name; 1–128 UTF-8 bytes without surrounding whitespace or control characters.",
-            "type": "string", "minLength": 1, "maxLength": 128
-          },
+          "name": {"description": "Unique part or scene name; 1–128 UTF-8 bytes without surrounding whitespace or control characters.", "type": "string", "minLength": 1, "maxLength": 128},
           "material": {
             "description": "Optional glTF material. Presets choose an sRGB color and PBR factors. Explicit part color, numeric factors and PNGs override their defaults. Mesh vertex colors are linear RGBA multipliers.",
-            "type": "object",
-            "additionalProperties": false,
+            "type": "object", "additionalProperties": false,
             "properties": {
               "preset": { "enum": ["brushed_aluminium", "british_racing_green", "worn_brown_leather", "polished_copper", "carbon_fibre", "tyre_rubber"] },
               "detail": {
@@ -65,31 +58,41 @@
             "$defs": {
               "coordinate": {"$anchor": "coordinate", "type": "number", "minimum": -1000000000, "maximum": 1000000000},
               "length": {"$anchor": "length", "type": "number", "exclusiveMinimum": 0, "maximum": 1000000000},
+              "uvPoint": {"$anchor": "uvPoint", "type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#coordinate"}},
+              "contour": {"$anchor": "contour", "oneOf": [
+                {"type": "object", "additionalProperties": false, "required": ["type", "radius"], "properties": {
+                  "type": {"const": "circle"}, "center": {"$ref": "#uvPoint", "default": [0, 0]}, "radius": {"$ref": "#length"}}},
+                {"type": "object", "additionalProperties": false, "required": ["type", "size"], "properties": {
+                  "type": {"const": "rectangle"}, "center": {"$ref": "#uvPoint", "default": [0, 0]},
+                  "size": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#length"}},
+                  "radius": {"type": "number", "minimum": 0, "maximum": 1000000000, "default": 0, "description": "Corner radius up to half the shorter side."}}},
+                {"type": "object", "additionalProperties": false, "required": ["type", "length", "width"], "properties": {
+                  "type": {"const": "slot"}, "center": {"$ref": "#uvPoint", "default": [0, 0]},
+                  "length": {"$ref": "#length", "description": "Overall length including rounded ends, at least the width."},
+                  "width": {"$ref": "#length"}, "angle_deg": {"$ref": "#coordinate", "default": 0, "description": "Degrees counterclockwise from the first plane axis."}}},
+                {"type": "object", "additionalProperties": false, "required": ["type", "points"], "properties": {
+                  "type": {"const": "polygon"}, "points": {"type": "array", "minItems": 3, "maxItems": 4096, "items": {"$ref": "#uvPoint"}}}}
+              ]},
               "xyz": {"$anchor": "xyz", "type": "array", "minItems": 3, "maxItems": 3, "items": {"$ref": "#coordinate"}},
               "vector": {"$anchor": "vector", "type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
               "dimensions": {"$anchor": "dimensions", "type": "array", "minItems": 3, "maxItems": 3, "items": {"$ref": "#length"}},
               "resolution": {"$anchor": "resolution", "type": "integer", "minimum": 3, "maximum": 256}
             },
             "oneOf": [
-              {
-                "type": "object", "additionalProperties": false, "required": ["type", "size"],
+              {"type": "object", "additionalProperties": false, "required": ["type", "size"],
                 "properties": {
                   "type": {"const": "box"},
                   "center": {"$ref": "#xyz"},
                   "size": {"$ref": "#dimensions"}
-                }
-              },
-              {
-                "type": "object", "additionalProperties": false, "required": ["type", "radii"],
+                }},
+              {"type": "object", "additionalProperties": false, "required": ["type", "radii"],
                 "properties": {
                   "type": {"const": "ellipsoid"},
                   "center": {"$ref": "#xyz"},
                   "radii": {"$ref": "#dimensions"},
                   "segments": {"$ref": "#resolution", "default": 16}
-                }
-              },
-              {
-                "type": "object", "additionalProperties": false, "required": ["type", "rings"],
+                }},
+              {"type": "object", "additionalProperties": false, "required": ["type", "rings"],
                 "properties": {
                   "type": {"const": "loft"},
                   "segments": {"$ref": "#resolution", "default": 16},
@@ -104,10 +107,8 @@
                       }
                     }
                   }
-                }
-              },
-              {
-                "type": "object", "additionalProperties": false, "required": ["type", "positions", "indices"],
+                }},
+              {"type": "object", "additionalProperties": false, "required": ["type", "positions", "indices"],
                 "description": "Counterclockwise triangle triples. Omit normals to smooth by face area. Duplicate vertices at hard edges and UV seams. Supply exactly one normal, UV pair or linear RGBA color per position for each included attribute.",
                 "properties": {
                   "type": {"const": "mesh"},
@@ -116,10 +117,8 @@
                   "normals": {"type": "array", "minItems": 3, "maxItems": 1000000, "items": {"$ref": "#vector"}},
                   "texcoords": {"type": "array", "minItems": 3, "maxItems": 1000000, "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}}},
                   "colors": {"type": "array", "minItems": 3, "maxItems": 1000000, "items": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number", "minimum": 0, "maximum": 1}}}
-                }
-              },
-              {
-                "type": "object", "additionalProperties": false,
+                }},
+              {"type": "object", "additionalProperties": false,
                 "required": ["type", "origin", "scale", "offset", "vertices", "indices", "uv", "colors", "data"],
                 "description": "Compressed indexed surface from reverse engineering. Edit scale around origin, then offset. Preserve the counts and data.",
                 "properties": {
@@ -129,10 +128,8 @@
                   "indices": {"type":"integer","minimum":3,"maximum":6000000},
                   "uv": {"type":"boolean"}, "colors": {"type":"boolean"},
                   "data": {"type":"string","contentEncoding":"base64"}
-                }
-              },
-              {
-                "type": "object", "additionalProperties": false, "required": ["type", "sections"],
+                }},
+              {"type": "object", "additionalProperties": false, "required": ["type", "sections"],
                 "description": "Corresponding world-space perimeter points, equal count per section. Omit the repeated closing point. Order counterclockwise viewed from the end toward the start. Each cap accepts a simple planar polygon, including concave contours.",
                 "properties": {
                   "type": {"const": "section_loft"},
@@ -140,10 +137,8 @@
                   "cap_start": {"type": "boolean", "default": true},
                   "cap_end": {"type": "boolean", "default": true},
                   "flat_sides": {"type": "boolean", "default": false, "description": "Split the side panels at their edges for sharp corners."}
-                }
-              },
-              {
-                "type": "object", "additionalProperties": false, "required": ["type", "axis", "profile"],
+                }},
+              {"type": "object", "additionalProperties": false, "required": ["type", "axis", "profile"],
                 "description": "Revolve ordered [axial station, radius] pairs about a nonzero axis through origin. Traverse the outside along +axis and the inside back. Reverse axial direction for rolled lips and recesses. A closed profile joins last to first. Only open profile endpoints may reach radius zero. UVs follow angle and cumulative profile length.",
                 "properties": {
                   "type": {"const": "lathe"},
@@ -155,10 +150,8 @@
                   },
                   "segments": {"$ref": "#resolution", "default": 32},
                   "closed": {"type": "boolean", "default": false}
-                }
-              },
-              {
-                "type": "object", "additionalProperties": false, "required": ["type", "axis", "count", "shape"],
+                }},
+              {"type": "object", "additionalProperties": false, "required": ["type", "axis", "count", "shape"],
                 "description": "Equal-angle copies around a nonzero axis through origin. Copies share one part material. A pattern supports up to eight nested patterns and expands to at most 1000000 vertices and 6000000 indices.",
                 "properties": {
                   "type": {"const": "radial_pattern"},
@@ -166,10 +159,8 @@
                   "axis": {"$ref": "#vector"},
                   "count": {"type": "integer", "minimum": 1, "maximum": 256},
                   "shape": {"$ref": "#shape"}
-                }
-              },
-              {
-                "type": "object", "additionalProperties": false, "required": ["type", "grid", "tolerance"],
+                }},
+              {"type": "object", "additionalProperties": false, "required": ["type", "grid", "tolerance"],
                 "description": "Open bicubic surface through a rectangular grid of world XYZ points. Optional dimensionless parameters u (one per column) and v (one per row) must strictly increase and default to uniform spacing.",
                 "properties": {
                   "type": {"const": "spline_surface"},
@@ -178,8 +169,17 @@
                   "u": {"type": "array", "minItems": 2, "maxItems": 64, "uniqueItems": true, "items": {"type": "number"}},
                   "v": {"type": "array", "minItems": 2, "maxItems": 64, "uniqueItems": true, "items": {"type": "number"}},
                   "flip": {"type": "boolean", "default": false, "description": "Reverse triangle winding and normals."}
-                }
-              }
+                }},
+              {"type": "object", "additionalProperties": false, "required": ["type", "profile", "distance", "tolerance"],
+                "description": "Extrude a planar contour with optional disjoint through holes strictly inside it. Coordinates are local to origin in the named plane. Distance is signed along the remaining axis.",
+                "properties": {
+                  "type": {"const": "profile_extrusion"}, "origin": {"$ref": "#xyz", "default": [0, 0, 0]},
+                  "plane": {"enum": ["xy", "xz", "yz"], "default": "xy"},
+                  "distance": {"$ref": "#coordinate", "not": {"const": 0}},
+                  "tolerance": {"$ref": "#length", "description": "Maximum arc deviation in the part or scene length unit."},
+                  "profile": {"$ref": "#contour"},
+                  "holes": {"type": "array", "maxItems": 256, "items": {"$ref": "#contour"}, "default": []}
+                }}
             ]
           }
         },
@@ -189,9 +189,7 @@
       "maxItems": 512,
       "type": "array"
     },
-    "version": {
-      "const": 1
-    }
+    "version": {"const": 1}
   },
   "required": ["version", "name", "parts"],
   "title": "Feta scene",

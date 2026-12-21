@@ -1,5 +1,7 @@
 //! Editable scenes and generation of closed, indexed triangle meshes.
 mod buffer;
+mod extrusion;
+pub use extrusion::{Contour, Plane, ProfileExtrusion};
 pub(crate) mod caps;
 mod finish;
 pub use buffer::MeshBuffer;
@@ -96,6 +98,7 @@ pub fn generate(part: &Part) -> Result<Mesh, String> {
 
 fn generate_shape_into(mesh: &mut Mesh, shape: &Shape, depth: usize) -> Result<(), String> {
     match shape {
+        Shape::ProfileExtrusion(spec) => extrusion::build(mesh, spec),
         Shape::SplineSurface(spec) => spline::build(mesh, spec),
         Shape::MeshBuffer(b) => indexed::build(mesh, &b.expand()?),
         Shape::Mesh(spec) => indexed::build(mesh, spec),

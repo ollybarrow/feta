@@ -12,6 +12,8 @@ Send the following to `feta serve`. For MCP, use the value of `op` as the tool n
 
 The 50 × 30 mm rectangle contains a 46 × 26 mm opening. The reply reports `measurements.area_mm2` of 304 and `measurements.perimeter_mm` of 304, including the inner edges. Pass the returned `design` to `extrude` with `"feature":{"id":"rail","sketch":"section","distance_mm":250}`. This creates a 250 mm rail along positive Y with an expected volume of 76,000 mm³. Use `cad_rebuild` with [Open CASCADE](cad.md#install-the-optional-cad-kernel) to verify the solid.
 
+To make a native rail without a CAD worker, pass the same `feature.resolved` as `sketch` to [`extrude_profile`](profile-extrusion.md) with `name` set to `rail` and `distance_mm` set to 250. Inspect the proposed part and apply it with `put`. Resolved polygons preserve the straight edges from the recipe.
+
 ## Position and edit a sketch
 
 - Lengths use millimetres and angles use degrees. Coordinates U and V follow the letters of `plane`, which defaults to `xy` and also accepts `xz` or `yz`. Set `origin_mm` to a world XYZ position, default `[0,0,0]`.

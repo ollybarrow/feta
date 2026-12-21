@@ -1,4 +1,4 @@
-//! Native lathe bores and candidate cylindrical walls in triangulated parts.
+//! Native bores and candidate cylindrical walls in triangulated parts.
 //! Oppositely wound rings distinguish a hollow wall from an outer cylinder.
 use crate::model::{
     math::{add, scale, unit, V},
@@ -19,6 +19,16 @@ pub(super) struct Hole {
 pub(super) fn find(shape: &Shape, mesh: &Mesh, budget: &mut usize) -> Option<Vec<Hole>> {
     let mut holes = Vec::new();
     match shape {
+        Shape::ProfileExtrusion(spec) => {
+            for (center_m, axis, diameter_m) in spec.bores() {
+                holes.push(Hole {
+                    center_m,
+                    axis,
+                    diameter_m,
+                    evidence: "circular through hole in extrusion profile",
+                });
+            }
+        }
         Shape::Lathe(spec) if spec.closed => {
             let mut min = f64::INFINITY;
             let mut max = f64::NEG_INFINITY;
@@ -132,4 +142,32 @@ fn fit(ring: &[[f64; 4]], k: usize) -> Option<Hole> {
         diameter_m: 2. * r,
         evidence: "inferred inward cylindrical wall",
     })
+}
+
+#[test]
+fn extruded_bore_preserves_design_coordinates_across_units_and_edits() {
+    let mut part: crate::model::Part = serde_json::from_value(serde_json::json!({
+        "name":"panel", "unit":"mm",
+        "shape":{"type":"profile_extrusion","plane":"xz","origin":[10,20,30],
+            "profile":{"type":"rectangle","size":[20,20],"radius":2},
+            "distance":-6,"tolerance":0.01,
+            "holes":[{"type":"circle","center":[4,-2],"radius":1.5},
+                     {"type":"slot","center":[-4,2],"length":4,"width":2,"angle_deg":30}]}
+    }))
+    .unwrap();
+    crate::semantic::Transform {
+        pivot: [0.01, 0.02, 0.03],
+        scale: 2.,
+        offset: [0.1, 0., 0.2],
+    }
+    .apply(&mut part.shape);
+    let mesh = crate::model::generate(&part).unwrap();
+    let holes = find(&part.shape, &mesh, &mut 0).unwrap();
+    assert_eq!(holes.len(), 1);
+    let bore = &holes[0];
+    for (actual, expected) in bore.center_m.into_iter().zip([0.118, 0.014, 0.226]) {
+        assert!((actual - expected).abs() < 1e-12);
+    }
+    assert_eq!(bore.axis.map(f64::abs), [0., 1., 0.]);
+    assert!((bore.diameter_m - 0.006).abs() < 1e-12);
 }

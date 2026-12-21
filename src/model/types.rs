@@ -133,17 +133,14 @@ wire_record!(Surface);
 wire_record!(super::Detail);
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Shape {
     Mesh(super::shapes::Indexed),
-    #[serde(rename = "mesh_buffer")]
     MeshBuffer(super::MeshBuffer),
-    #[serde(rename = "section_loft")]
     SectionLoft(super::shapes::Sections),
-    #[serde(rename = "spline_surface")]
     SplineSurface(super::SplineSurface),
+    ProfileExtrusion(super::ProfileExtrusion),
     Lathe(super::shapes::Lathe),
-    #[serde(rename = "radial_pattern")]
     RadialPattern(super::shapes::Pattern),
     Box {
         #[serde(default, deserialize_with = "wire::center")]

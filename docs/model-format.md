@@ -18,6 +18,7 @@ Models may contain 512 named parts and one million vertices in total. Lofts acce
 
 ## Detailed native parts
 
+- [`profile_extrusion`](profile-extrusion.md) sweeps a planar `profile` and optional `holes` by a signed `distance`. Set a positive `tolerance` in the part unit to control the mesh deviation. Circles, rounded rectangles and slots retain their dimensions for edits.
 - [`spline_surface`](spline-surfaces.md) interpolates an open skin through a rectangular grid of XYZ samples. Specify a positive tessellation `tolerance` in the part unit. Optional `u` and `v` set column and row parameters. Use `flip` to reverse normals.
 - `section_loft` joins corresponding perimeter vertices at successive stations. Use real cross-sections for airfoils and asymmetric shells. `cap_start` and `cap_end` default to true.
 - `lathe` revolves `[axial_station, radius]` pairs around an arbitrary axis. Run the profile along the exterior in the axis direction, then back along the inside for a hollow shell. Use `closed:true` to close that profile.
