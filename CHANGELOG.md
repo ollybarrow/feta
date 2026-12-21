@@ -6,6 +6,7 @@
 
 ### Added
 
+- [Landmark registration](docs/landmark-registration.md) lets agents align a part or assembly to measured XYZ pairs. `register_landmarks` checks the fit and optional independent samples on the native model and Packed GLB before returning a scene.
 - [Profile extrusion](docs/profile-extrusion.md) lets agents build an editable solid with rounded corners, bores and slots in one proposal. Set the curve tolerance in millimetres or reuse a resolved sketch from the profile tools.
 - [Measured surfaces](docs/spline-surfaces.md) let agents fit editable curved panels to XYZ grids and check reference points against live geometry and exported GLBs. Inspect the worst offset in millimetres or compare exports with a deviation map.
 - [Joint timing](docs/joint-timing.md) lets you check speed and acceleration limits, extend short moves while preserving holds and inspect joint peaks in the offline review.

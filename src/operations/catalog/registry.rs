@@ -73,5 +73,6 @@ pub(super) static EXTRA: LazyLock<Vec<Extension>> = LazyLock::new(|| {
     register!("delivery", ops::surface_error);
     register!("modelling", ops::fit_surface);
     register!("modelling", ops::extrude_profile);
+    register!("modelling", ops::modelling::registration);
     registered
 });

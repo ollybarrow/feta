@@ -20,6 +20,16 @@ pub(super) struct Linear {
 }
 
 impl Linear {
+    pub(super) fn from_rotation(rows: [V; 3]) -> Self {
+        let columns = from_fn(|i| rows.map(|row| row[i]));
+        Self {
+            pivot: [0.; 3],
+            columns,
+            normal_columns: columns,
+            reverse: false,
+        }
+    }
+
     pub(super) fn rotation(pivot: V, axis: V, degrees: f64) -> Self {
         let (s, c) = (degrees % 360.).to_radians().sin_cos();
         let columns = BASIS.map(|v| {

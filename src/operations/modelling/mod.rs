@@ -7,6 +7,7 @@ mod geometry;
 mod layout;
 mod mesh;
 mod parts;
+pub(in crate::operations) mod registration;
 mod schema;
 
 use super::Fault;
@@ -53,12 +54,17 @@ fn encoded_size(value: &impl Serialize) -> Result<usize> {
 }
 
 fn validated(scene: Scene) -> Result<Value> {
+    Ok(candidate(scene)?.0)
+}
+
+fn candidate(scene: Scene) -> Result<(Value, Session)> {
     encoded_size(&scene)?;
     // Exercise both the wire validators and the full mesh generator before
     // advertising this JSON as usable input to load.
     let wire = serde_json::to_value(scene)?;
-    Session::default().load(Scene::deserialize(&wire)?)?;
-    Ok(wire)
+    let mut checked = Session::default();
+    checked.load(Scene::deserialize(&wire)?)?;
+    Ok((wire, checked))
 }
 
 fn center(bounds: Bounds) -> V {
@@ -153,14 +159,18 @@ fn index(scene: &Scene, n: &str) -> Result<usize> {
         .ok_or_else(|| format!("unknown part {n:?}").into())
 }
 
-pub(super) fn run(s: &Session, op: &str, mut args: Value) -> Result<Value> {
-    let mut supplied = Session::default();
-    let input = if let Some(scene) = args.get_mut("scene") {
-        supplied.load(serde_json::from_value(scene.take())?)?;
-        &supplied
-    } else {
-        s
+fn input_scene(args: &mut Value) -> Result<Option<Session>> {
+    let Some(scene) = args.get_mut("scene") else {
+        return Ok(None);
     };
+    let mut supplied = Session::default();
+    supplied.load(serde_json::from_value(scene.take())?)?;
+    Ok(Some(supplied))
+}
+
+pub(super) fn run(s: &Session, op: &str, mut args: Value) -> Result<Value> {
+    let supplied = input_scene(&mut args)?;
+    let input = supplied.as_ref().unwrap_or(s);
     let mut edit = Edit::new(input, &args)?;
     let mut response = json!({});
     match op {

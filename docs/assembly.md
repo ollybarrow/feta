@@ -55,6 +55,8 @@ Add `"groups": {"slider": ["collar", "arm"]}` to the plan. Refer to `slider` to 
 }
 ```
 
+When the orientation is unknown, [register landmarks](landmark-registration.md) to determine the pose from corresponding 3D points. Registration produces a static scene and reports the rotation matrix and translation. Keep the mate plan for assemblies that must respond to later edits.
+
 Measure both datum vectors from the selected bounds centres **in the source scene**, along the source world axes. A snap rotates the target around X, then Y, then Z using right-handed angles. It then inherits the solved reference body's rotation and translates the target datum onto the solved reference datum. All three vectors default to zero. A snap is the sole mate for its target body.
 
 Translations preserve native shape definitions. Rotated lathes, section lofts, indexed meshes and boxes whose axes remain parallel to the world axes also stay native. Other rotations preserve the rendered geometry as an indexed mesh. The report lists these parts under `converted_to_mesh`.

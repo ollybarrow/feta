@@ -50,6 +50,7 @@ const TASKS: &[(&str, &str)] = &[
     ("pattern", "circular pattern|linear pattern|bolt holes"),
     ("edit_feature", "edit parameter|change dimension|suppress feature"),
     ("reverse", "reverse engineering|editable glb|recover mesh|import glb"),
+    ("register_landmarks", "align measured landmarks|register point pairs|fit rigid pose|match survey points|align point pairs|rigid registration|align fiducials|align landmarks|landmark registration|register assembly"),
     ("fit_surface", "spline surface|fit surface to grid|bicubic patch|freeform panel|curved panel|fit grid|fit point grid|surface fitting"),
     ("extrude_profile", "extrude profile|extrude rounded mounting plate with holes|mounting plate holes|plate with slots|sketch to solid|native extrusion"),
     ("measure_surface_error", "surface error|surface deviation|reference points|point cloud deviation|scan accuracy|modelling accuracy|measure glb accuracy|distance to surface|check exported surface"),

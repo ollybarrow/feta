@@ -33,6 +33,7 @@ Start with [a desk lamp from a prompt](first-model.md) or [replay a complete mot
 - [Tracked callouts](video-callouts.md) point to visible parts throughout a film and export the graphics as transparent PNGs.
 - [Render passes](render-passes.md) export matching colour, depth, normals, part IDs and masks for a frame or an entire film.
 - The [realism guide](realism.md) covers surface finishes, protected markings, reference images and film checks.
+- [Landmark registration](landmark-registration.md) fits a rigid assembly to paired XYZ measurements and tests the result against independent points.
 - [Profile extrusion](profile-extrusion.md) builds editable plates and rails with through holes, then checks the exported curves against known dimensions.
 - [Measured surfaces](spline-surfaces.md) covers fitting an editable panel and measuring deviation on the exported triangles.
 - [Measurements](measurements.md) explains how to check an exported GLB against a plan.
