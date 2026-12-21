@@ -1,11 +1,14 @@
 //! Generate an editable camera plan, proof a single shot, or stream a complete film.
 mod clip;
+mod director;
 mod editor;
 mod encode;
+mod help;
 mod passes;
 mod render;
 mod source;
-use crate::realism_cli::{self, Options};
+use crate::realism_cli::Options;
+use help::USAGE;
 
 use feta::{
     inspect::{photo::UHD_4K, video::preset as make_plan},
@@ -13,8 +16,6 @@ use feta::{
 };
 use serde_json::{json, Value};
 use std::collections::HashSet;
-
-const USAGE: &str = "feta video SCENE.json|MODEL.glb [--motion JOINTS.json | --play] [--callouts CUES.json] [--preset showcase|orbit|push --seconds N --fps N | --storyboard PLAN.json] [--focus PART] [--background studio|#RRGGBB] [--size WxH | --4k] [--plan [-o NEW.json] | --frame INDEX -o NEW.png | --editor NEW.html [--frame INDEX | --range START:END] | --passes NEW_DIR [--frame INDEX | --range START:END] [--mask PART]... [--depth-range METRES] | -o NEW.mp4]";
 
 fn number<T: std::str::FromStr>(value: &str) -> Result<T, Fault> {
     value
@@ -35,19 +36,12 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
         return Err(USAGE.into());
     };
     if matches!(input.as_str(), "-h" | "--help") {
-        return Ok(
-            json!({"usage":USAGE,"guide":"docs/video.md","motionGuide":"docs/animated-films.md",
-            "editorGuide":"docs/video-editor.md",
-            "passGuide":"docs/render-passes.md","calloutGuide":"docs/video-callouts.md",
-            "realism":realism_cli::HELP,"realismGuide":"docs/realism.md",
-            "defaults":{"preset":"showcase","seconds":6,"fps":24,"size":[1280,720]},
-            "encoding":"MP4 requires FFmpeg with libx264. Plans and PNGs work without it."}),
-        );
+        return Ok(help::describe());
     }
     let mut look = Options::default();
     let mut motion = None;
     let mut callouts = None;
-    let (mut editor, mut range) = (None, None);
+    let (mut director, mut editor, mut range) = (None, None, None);
     let mut layers = passes::Options::default();
     let mut seen = HashSet::new();
     let mut args = rest.iter().map(String::as_str);
@@ -75,6 +69,7 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
             "--motion" => motion = Some(value()?),
             "--callouts" => callouts = Some(value()?),
             "--frame" => frame = Some(number::<usize>(value()?)?),
+            "--director" => director = Some(value()?),
             "--editor" => editor = Some(value()?),
             "--passes" => layers.dir = Some(value()?),
             "--mask" => layers.mask.push(value()?.to_owned()),
@@ -91,6 +86,9 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
     }
     if seen.contains("--size") && seen.contains("--4k") {
         return Err("choose --size or --4k".into());
+    }
+    if director.is_some() {
+        director::check_options(&seen, still)?;
     }
     let plan = seen.contains("--plan");
     if callouts.is_some() && (plan || look.keys.is_some()) {
@@ -156,6 +154,9 @@ fn process(args: &[String], still: bool) -> Result<Value, Fault> {
         }
     }
     let mut video = source::open(input, &board, motion, seen.contains("--play"))?;
+    if let Some(path) = director {
+        return director::export(path, &board, &video);
+    }
     look.configure(&mut video)?;
     // Validate the complete track before invoking an optional image provider.
     let cues = callouts.map(source::callouts).transpose()?;

@@ -1,6 +1,7 @@
 //! Render headless camera moves over static or animated geometry. Each frame sees the full
 //! mesh, material and shadow data. No window, external renderer or frame cache.
 mod callouts;
+mod director;
 mod framing;
 mod passes;
 pub use passes::RenderPasses;

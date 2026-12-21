@@ -8,9 +8,9 @@ use crate::{animation, motion, project::Snapshot};
 use serde_json::Value;
 
 pub(super) struct Playback {
-    bytes: Vec<u8>,
-    fps: u32,
-    duration: f64,
+    pub(super) bytes: Vec<u8>,
+    pub(super) fps: u32,
+    pub(super) duration: f64,
     // Shot ends and the first-pose center for tracking. Never refit the zoom.
     cuts: Vec<(usize, Option<(String, V)>)>,
 }

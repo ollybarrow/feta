@@ -72,6 +72,7 @@ Look for **7 parts** in `inspect` and `"pass":true` in `$work/audit.json`. Open 
 | Find a visual defect or identify the part under a pixel | [Visual review](docs/visual-review.md) · [Control panel example](examples/vision/panel.json) | Named blockers, visibility, edge contrast and reference differences |
 | Compare product finishes | [Switchable GLB materials and offline gallery](docs/looks.md) | Original and alternate finishes from the same camera |
 | Render or convert a model | [Materials](docs/materials.md) · [4K and transparency](docs/rendering.md) · [Export formats](docs/exports.md) | Framing, scale and viewer compatibility |
+| Frame a film in 3D | [Offline shot director](docs/video-director.md) | Orbit the model, track moving parts and export an editable storyboard |
 | Edit labels on a film | [Offline callout editor](docs/video-editor.md) | Click parts, drag labels and export the timing as JSON |
 | Label a moving part | [Tracked callouts](docs/video-callouts.md) · [Ember cue sheet](examples/video/ember-callouts.json) | Timing, visible targets and transparent graphics |
 | Composite or guide a video edit | [Render passes and offline viewer](docs/render-passes.md) | Matching colour, depth, normals, part IDs and selection masks |
@@ -265,6 +266,8 @@ mkdir -p out
 target/release/feta video examples/video/camera.json --storyboard examples/video/ember.json --frame 36 -o out/lens.png
 target/release/feta video examples/video/camera.json --storyboard examples/video/ember.json -o out/ember.mp4
 ```
+
+To frame shots visually, run `target/release/feta video examples/video/camera.json --director out/shots.html`. Open the [shot director](docs/video-director.md), pick a part and edit the cuts. Use **Export JSON** to save a new storyboard for the commands above.
 
 Use `--preset orbit` for a loop or `--plan` for an editable shot list. In MCP or JSON Lines, call `plan_video` and preview cuts with `video_frame`. See [video direction](docs/video.md) for portrait formats, 4K and framing by part name.
 

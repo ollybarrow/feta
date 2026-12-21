@@ -1,0 +1,102 @@
+<body>
+<script id="project" type="application/json">__FETA_DIRECTOR__</script>
+<svg hidden xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="display:none">
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M5 5v14M19 5 9 12l10 7z"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M4 10h11a6 6 0 0 1 0 12"/></symbol>
+  <symbol id="i-load" viewBox="0 0 24 24"><path d="M3 19V5h7l3 3h8v11H3Zm1 0 3-8h15l-2 8"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16H3V3h13v1"/></symbol>
+  <symbol id="i-bin" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><path d="M8 3v18M16 3v18M3 8h18M3 16h18"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M3 12h18M10 5l-7 7 7 7"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 9l6-3v12l-6-3"/></symbol>
+</svg>
+<header>
+  <div class="brand"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M2 8 17 1 30 7 15 14Zm0 3 12 6v14L2 25Zm15 6 13-7v6l-13 7Zm0 9 8-4v5l-8 4Z"/></svg>Feta</div>
+  <h1>Shot director</h1>
+  <div class="row actions">
+    <button id="undo" class="plain" aria-label="Undo" title="Undo"><svg><use href="#i-undo"/></svg></button>
+    <button id="redo" class="plain flip" aria-label="Redo" title="Redo"><svg><use href="#i-undo"/></svg></button>
+    <button id="open" aria-label="Open storyboard" title="Open storyboard"><svg><use href="#i-load"/></svg><span>Open JSON</span></button>
+    <input id="file" type="file" hidden accept=".json,application/json">
+    <button id="save" class="primary"><svg><use href="#i-save"/></svg>Export JSON</button>
+  </div>
+</header>
+<noscript>Enable JavaScript to edit shots.</noscript>
+<output id="error" role="alert" hidden></output>
+<main>
+  <section class="preview" aria-label="Camera preview">
+    <div class="row bar">
+      <i class="dot"></i><strong id="shot"></strong><span id="spec"></span>
+      <button id="grid" class="plain" aria-pressed="false"><svg><use href="#i-grid"/></svg>Guides</button>
+    </div>
+    <div class="stage">
+      <div id="viewport">
+        <canvas id="image" aria-label="3D preview. Drag to orbit, click a part to focus."></canvas>
+        <div id="guides" hidden></div>
+      </div>
+    </div>
+    <div class="row transport">
+      <span id="clock"></span>
+      <div class="row">
+        <button id="prev" class="plain" aria-label="Previous frame" title="Previous frame (←)"><svg><use href="#i-prev"/></svg></button>
+        <button id="play" aria-label="Play" title="Play or pause (Space)"><svg viewBox="0 0 24 24"><path id="playIcon" d="M6 3v18l15-9Z"/></svg></button>
+        <button id="next" class="plain flip" aria-label="Next frame" title="Next frame (→)"><svg><use href="#i-prev"/></svg></button>
+      </div>
+      <span id="frame"></span>
+    </div>
+    <input id="scrub" type="range" min="0" value="0" aria-label="Film frame">
+  </section>
+  <aside>
+    <div class="row bar"><svg><use href="#i-camera"/></svg><h2>Camera</h2>
+      <button id="reset" class="plain" title="Fit the entire model, center the anchor and reset zoom">Fit model</button></div>
+    <div class="fields">
+      <label>Focus<select id="focus"><option value="">Whole model</option></select></label>
+      <div class="tabs row">
+        <button id="from">Start <small></small></button>
+        <button id="to">End <small></small></button>
+      </div>
+      <div class="row">
+        <label>Yaw °<input id="yaw" type="number" step="any" min="-3600" max="3600"></label>
+        <label>Pitch °<input id="pitch" type="number" step="any" min="-89.9" max="89.9"></label>
+        <label>Zoom ×<input id="zoom" type="number" step="0.01" min=".1" max="20"></label>
+      </div>
+      <div class="row">
+        <label>Anchor X %<input id="ax" type="number" min="0" max="100" step="any"></label>
+        <label>Anchor Y %<input id="ay" type="number" min="0" max="100" step="any"></label>
+      </div>
+      <hr>
+      <div class="row">
+        <label>Frames<input id="duration" type="number" min="1" max="36000"></label>
+        <label>Easing<select id="easing"><option value="smooth">Smooth</option><option value="linear">Linear</option></select></label>
+      </div>
+      <div class="row">
+        <label>Background<select id="back"><option value="studio">Studio</option><option value="solid">Solid</option></select></label>
+        <input id="color" type="color" aria-label="Solid background" value="#27394c">
+      </div>
+      <hr>
+      <div class="moves">Camera move from start
+        <div class="row">
+          <button id="hold" title="Keep the start pose">Hold</button>
+          <button id="push" title="Zoom in by 35% from the start">Push in</button>
+          <button id="orbit" title="Turn 360 degrees at a constant rate">Orbit</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <section class="timeline" aria-label="Shot sequence">
+    <div class="row bar">
+      <h2>Shots</h2><span id="total"></span>
+      <div class="row actions">
+        <button id="earlier" class="plain" aria-label="Move earlier" title="Move earlier"><svg><use href="#i-move"/></svg></button>
+        <button id="later" class="plain flip" aria-label="Move later" title="Move later"><svg><use href="#i-move"/></svg></button>
+        <button id="copy" class="plain" aria-label="Duplicate shot" title="Duplicate shot"><svg><use href="#i-copy"/></svg></button>
+        <button id="remove" class="plain" aria-label="Delete shot" title="Delete shot"><svg><use href="#i-bin"/></svg></button>
+        <button id="add"><svg><use href="#i-add"/></svg>Add shot</button>
+      </div>
+    </div>
+    <div id="shots"></div>
+  </section>
+  <footer>Drag to orbit <b>·</b> Shift-drag to reframe <b>·</b> Scroll to zoom <b>·</b> Click a part to focus</footer>
+</main>

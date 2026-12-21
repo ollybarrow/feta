@@ -8,8 +8,8 @@ mod tests;
 
 use serde_json::Value;
 
-pub(crate) use sample::first_pose;
 pub use sample::pose;
+pub(crate) use sample::{first_pose, sampler};
 
 /// Rotations use glTF's [x, y, z, w] convention. Scale acts in the joint basis.
 #[derive(Debug, Clone, Copy)]

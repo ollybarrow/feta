@@ -1,6 +1,8 @@
+mod interpolate;
 use super::{open, save, timeline, unit};
 use crate::inspect::access::idx;
-use serde_json::{json, Value};
+use interpolate::{Curve, Sampler};
+use serde_json::Value;
 use std::collections::BTreeSet;
 
 /// Evaluate a single clip produced by `encode`, clamping to its endpoints.
@@ -18,6 +20,13 @@ fn sample_pose(bytes: &[u8], seconds: f64, preflight: bool) -> Result<(Vec<u8>, 
     if !seconds.is_finite() || seconds < 0. {
         return Err("expected a nonnegative time in seconds".into());
     }
+    let mut clip = sampler(bytes, preflight)?;
+    clip.at(seconds)?;
+    let duration = f64::from(clip.times[clip.times.len() - 1]);
+    Ok((save(clip.doc, clip.bin)?, duration))
+}
+
+pub(crate) fn sampler(bytes: &[u8], preflight: bool) -> Result<Sampler<'_>, String> {
     let (mut doc, bin) = open(bytes)?;
     let animations = doc
         .as_object_mut()
@@ -57,14 +66,7 @@ fn sample_pose(bytes: &[u8], seconds: f64, preflight: bool) -> Result<(Vec<u8>, 
     let data = streams.next(&doc, "SCALAR", 1)?;
     let times: Vec<_> = data.chunks_exact(4).map(float).collect();
     timeline(&times)?;
-    let end = times.partition_point(|&t| f64::from(t) < seconds);
-    let a = end.saturating_sub(1);
-    let b = end.min(times.len() - 1);
-    let mix = if a == b {
-        0.
-    } else {
-        (seconds - f64::from(times[a])) / (f64::from(times[b]) - f64::from(times[a]))
-    };
+    let mut curves = Vec::with_capacity(channels.len());
     let mut seen = BTreeSet::new();
     for (i, (ch, sampler)) in channels.iter().zip(samplers).enumerate() {
         if ch["sampler"] != i
@@ -105,34 +107,24 @@ fn sample_pose(bytes: &[u8], seconds: f64, preflight: bool) -> Result<(Vec<u8>, 
                 }
             }
         }
-        let component = |frame, axis| f64::from(float(&values[4 * (frame * n + axis)..]));
-        let result = if n == 4 {
-            let q = |frame| unit(std::array::from_fn(|axis| component(frame, axis)));
-            json!(slerp(q(a)?, q(b)?, mix))
-        } else {
-            let xyz: [f64; 3] =
-                std::array::from_fn(|j| (1. - mix) * component(a, j) + mix * component(b, j));
-            if xyz
-                .iter()
-                .any(|&v| !v.is_finite() || (path == "scale" && v <= 0.))
-            {
-                return Err("invalid animation value".into());
-            }
-            json!(xyz)
-        };
-        let target = doc["nodes"]
-            .get_mut(node)
-            .and_then(Value::as_object_mut)
-            .filter(|t| !t.contains_key("matrix"))
-            .ok_or("missing TRS target")?;
-        target.insert(path.into(), result);
+        curves.push(Curve {
+            node,
+            path: path.to_owned(),
+            values,
+            n,
+        });
     }
     if streams.offset != bin.len() {
         return Err("invalid animation suffix".into());
     }
     doc["accessors"].as_array_mut().unwrap().truncate(input);
     doc["bufferViews"].as_array_mut().unwrap().truncate(view);
-    Ok((save(doc, &bin[..start])?, f64::from(times[times.len() - 1])))
+    Ok(Sampler {
+        doc,
+        bin: &bin[..start],
+        times,
+        curves,
+    })
 }
 
 struct Streams<'a> {
@@ -173,22 +165,4 @@ impl<'a> Streams<'a> {
 
 fn float(bytes: &[u8]) -> f32 {
     f32::from_le_bytes(*bytes.first_chunk().unwrap())
-}
-
-fn slerp(a: [f64; 4], mut b: [f64; 4], t: f64) -> [f64; 4] {
-    let mut dot = a.iter().zip(b).map(|(x, y)| x * y).sum::<f64>();
-    if dot < 0. {
-        dot = -dot;
-        b = b.map(|x| -x);
-    }
-    let theta = dot.min(1.).acos();
-    let weight = |u: f64| {
-        if theta < 1e-8 {
-            u
-        } else {
-            (u * theta).sin() / theta.sin()
-        }
-    };
-    let (x, y) = (weight(1. - t), weight(t));
-    std::array::from_fn(|j| x * a[j] + y * b[j])
 }

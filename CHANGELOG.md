@@ -6,6 +6,7 @@
 
 ### Added
 
+- The [offline shot director](docs/video-director.md) lets you frame moving parts in 3D, preview camera moves and rearrange cuts. Export the storyboard for Feta or an agent to render.
 - [Offline callout editor](docs/video-editor.md) lets you click moving parts, drag labels and trim their timing in a self-contained HTML preview. Export the cue sheet for Feta or an agent to render.
 - [Tracked callouts](docs/video-callouts.md) label moving parts in stills and films. Preview them through MCP or JSON Lines and export the clean frame and transparent graphics for editing.
 - [Render passes](docs/render-passes.md) let you isolate moving parts for compositing. Export colour, 16-bit depth, normals, part IDs and masks together, scrub them offline or request individual layers through MCP and JSON Lines.

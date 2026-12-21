@@ -63,6 +63,8 @@ For [3D product videos](docs/video.md), generate a storyboard with `plan_video` 
 
 For [animated films](docs/animated-films.md), pass the same inline `motion` plan to `plan_video` and `video_frame`. Keep the motion plan and storyboard separate. Check the widest pose and the cuts, then encode with `--motion PLAN.json` or replay an accepted Feta GLB with `--play`.
 
+For [visual shot planning](docs/video-director.md), run `feta video MODEL --storyboard PLAN.json --director NEW.html` with the same motion settings. The page embeds model geometry. Reuse the downloaded storyboard with the original model and motion, then proof the cuts before encoding.
+
 For a [visual handoff](docs/video-editor.md), export `feta video MODEL --storyboard PLAN.json --editor NEW.html` with the same motion and any existing callout plan. Keep the source files. Validate the returned cue sheet with `--callouts` and a frame proof before encoding.
 
 For [tracked callouts](docs/video-callouts.md), use exact part names in `--callouts FILE.json` or inline `video_frame.callouts`. Check each cue’s `status` and `target` at the extremes of motion. Keep the callout plan with the storyboard and use the `overlay` and `clean` passes for compositing.
