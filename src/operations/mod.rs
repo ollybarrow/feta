@@ -10,7 +10,7 @@ mod design;
 mod disassembly;
 mod dispatch;
 mod recovery;
-pub use disassembly::run_cli as disassemble_cli;
+pub use disassembly::{run_cli as disassemble_cli, visualize_cli};
 use dispatch::dispatch;
 mod electrical;
 mod extrude_profile;

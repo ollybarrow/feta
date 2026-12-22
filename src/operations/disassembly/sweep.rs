@@ -17,7 +17,7 @@ use std::collections::HashMap;
 const PLUS: u8 = 1;
 const MINUS: u8 = 2;
 const BOTH: u8 = PLUS | MINUS;
-const MAX_TRIANGLES: usize = 400_000;
+pub(super) const MAX_TRIANGLES: usize = 400_000;
 
 struct Body<'a> {
     mesh: &'a Mesh,

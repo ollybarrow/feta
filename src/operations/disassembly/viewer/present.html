@@ -1,0 +1,35 @@
+<div id="presentation">
+  <div class="float" id="orbit">
+    <button id="homeView">Reset view</button>
+    <button id="spin" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M5 12C-5 23 5 22 15 15S25 2 20 5"/></svg><span>Rotate</span></button>
+  </div>
+  <div id="pin" hidden>
+    <svg id="leader" aria-hidden="true"><line/><circle r="4.5"/></svg>
+    <button id="action"><svg viewBox="0 0 24 24"><path d="m4 3 16 7-7 3-3 7Z"/></svg><span></span></button>
+  </div>
+  <form id="editor" hidden autocomplete="off">
+    <div class="row">
+      <button type="button" id="details" title="Detailed view">Details</button>
+      <i id="sample"></i>
+      <select id="partName" aria-label="Selected part"></select>
+      <button type="button" id="partAction" hidden>Fit</button>
+      <button type="button" id="dismiss" aria-label="Close editor"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="row">
+      <input type="text" id="request" maxlength="500" placeholder="Make this black" aria-label="Colour or request for an agent">
+      <button type="submit" id="try">Preview</button>
+    </div>
+    <div id="note" role="status"></div>
+    <div class="row">
+      <button id="back" type="button" disabled>Undo</button>
+      <button id="saveScene" type="button">Save scene</button>
+      <button id="handoff" type="button" title="Download instructions for an agent">Save request</button>
+    </div>
+  </form>
+  <div class="float" id="dock">
+    <button id="restart">Restart</button>
+    <button id="watch" aria-label="Reassemble" title="Reassemble"><svg viewBox="0 0 24 24"><path d="M6 4l13 8-13 8Z"/></svg></button>
+    <button id="inspect" title="Detailed view" aria-label="Detailed view"><svg viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></svg></button>
+    <button id="change"><svg viewBox="0 0 24 24"><path d="M15 6a7 7 0 1 0-12 7l-1 4 4-1M20 18a5.6 5.6 0 1 0-3 2l5 1Z"/></svg>Change</button>
+  </div>
+</div>

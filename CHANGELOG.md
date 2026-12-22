@@ -6,6 +6,8 @@
 
 ### Added
 
+- [Interactive visualisation](docs/disassembly.md#present-and-edit-a-model) opens solids or open surfaces offline with `feta visualize`. Tap a part to preview a colour, save an edited scene or hand off a change request. Assembly reviews also gain a full-screen **Present** mode with reversible steps.
+
 - [Assembly recipes](docs/assembly-recipes.md) can now extrude profiles, turn solids, sweep tubes and fit surfaces in one `model_recipe` transaction. Lock approved parts and replace named geometry while keeping its finish.
 
 - [Bent tubes](docs/sweep-tube.md) let agents route a hollow pipe through 3D corners with a different radius at each bend. One `sweep_tube` call returns a measured part, straight lengths, bend angles, roll and total centreline length without a CAD backend.

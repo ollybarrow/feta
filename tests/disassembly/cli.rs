@@ -98,3 +98,42 @@ fn cli_bundle_animates_from_source_to_exploded_and_never_clobbers() {
         assert!(!failure.join(file).exists());
     }
 }
+
+#[test]
+fn visualize_embeds_editable_open_surfaces_without_claiming_a_path() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let source = json!({
+        "version":1,"name":"Open panel","unit":"mm",
+        "parts":[{"name":"skin</script><b>","color":"#123456",
+            "shape":{"type":"mesh","positions":[[0,0,0],[125,0,0],[0,125,0]],"indices":[0,1,2]}}]
+    });
+    fs::write(root.join("skin.json"), source.to_string()).unwrap();
+    let invoke = |dest| {
+        Command::new(env!("CARGO_BIN_EXE_feta"))
+            .current_dir(root)
+            .args(["visualize", "skin.json", "-o", dest])
+            .output()
+            .unwrap()
+    };
+    assert!(!invoke("view.json").status.success());
+    let result = invoke("view.html");
+    assert!(result.status.success(), "{result:?}");
+    let report: Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(report["triangles"], 1);
+    let path = root.join("view.html");
+    let html = fs::read_to_string(&path).unwrap();
+    assert!(!html.contains("skin</script>"));
+    let (_, payload) = html.split_once("type=\"application/json\">").unwrap();
+    let scene: Value = serde_json::from_str(payload.split_once("</script>").unwrap().0).unwrap();
+    assert_eq!(scene["source"]["parts"][0]["name"], "skin</script><b>");
+    assert_eq!(
+        scene["source"]["parts"][0]["shape"]["positions"][1][0],
+        0.125
+    );
+    assert_eq!(scene["steps"], json!([]));
+    assert!(scene["pass"].is_null());
+    fs::write(&path, "keep me").unwrap();
+    assert!(!invoke("view.html").status.success());
+    assert_eq!(fs::read_to_string(path).unwrap(), "keep me");
+}

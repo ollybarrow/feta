@@ -1,0 +1,56 @@
+[hidden] { display:none!important }
+body:not(.present) #presentation,.present :is(header,#title,aside,footer,#camera,#status,#transport),
+.static :is(#transport,#paths,#exploded,#assembled,#restart,#watch),body:not(.static) #inspect { display:none }
+#modes #enter { background:var(--teal); color:white }
+.static .step .vector,.static .step .num { display:none }
+.static .step { padding:9px }
+body.present { max-width:none; padding:0; overflow:hidden }
+.present main,.present article,.present #stage { display:block; height:100vh; height:100dvh; border:0; border-radius:0 }
+.present #stage {
+  background:radial-gradient(ellipse at 42% 35%,#faf5e8 0%,#e6dece 58%,#cdc1ad);
+}
+.present #viewport { filter:drop-shadow(9px 16px 10px #51362438) }
+#presentation { color:#1b1b1b; font:14px/1.3 system-ui,sans-serif; user-select:none }
+#presentation button { font:inherit; padding:0 8px; height:100%; gap:5px }
+#presentation svg { width:16px; height:16px; stroke-width:1.6 }
+.float { position:fixed; z-index:3; display:flex; align-items:center; background:#1b1b1b;
+  color:#f8f8f8; box-shadow:0 2px 6px #0003; border-radius:11px; padding:3px }
+.float button { flex:1; white-space:nowrap }
+.float button:hover,.float button[aria-pressed=true] { background:#ffffff1f }
+#orbit { right:8px; top:max(7px,env(safe-area-inset-top)); height:36px; width:87px; transition:width .18s; overflow:hidden }
+#orbit.moved { width:174px }
+#orbit button { position:absolute; right:3px; width:81px; height:calc(100% - 6px); padding:0 }
+#orbit #homeView { right:88px }
+#orbit:not(.moved) #homeView { visibility:hidden }
+#dock { bottom:max(25px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); width:190px; height:40px }
+#dock button { padding:0 4px }
+#dock #watch { flex:none; width:32px }
+#pin { transition:opacity .3s }
+#pin.moving { opacity:0; pointer-events:none }
+#pin #leader { position:fixed; inset:0; width:100%; height:100%; fill:white; stroke:white;
+  pointer-events:none; filter:drop-shadow(0 1px 1px #0005) }
+#leader circle { stroke:#0002 }
+#action,#editor { position:fixed; z-index:2; background:#fff; border:1px solid #0002;
+  box-shadow:0 2px 6px #0003; border-radius:9px }
+#presentation #action { padding:0 10px; height:33px; max-width:min(88vw,290px); font-size:13px }
+#action span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#action:hover { color:#0964b9 }
+#editor { width:min(328px,96vw); padding:10px; border-radius:14px; max-height:75dvh; overflow:auto }
+#editor .row { gap:6px }
+#sample { width:13px; height:13px; border-radius:50%; border:1px solid #0002 }
+#editor select,#request { color:inherit; font:inherit; min-width:0; flex:1; background:white }
+#editor select { border:0; font-weight:600; height:30px }
+#request { border:1px solid #acacac; border-radius:7px; padding:7px }
+#editor button { font-size:13px; height:34px; padding-inline:5px; white-space:nowrap }
+#editor .row:last-child { justify-content:space-between; gap:0 }
+#editor #try { background:#1b1b1b; color:#fff }
+#note { margin:8px 3px 2px; font-size:12px; color:#545454 }
+@media (pointer:coarse) {
+  #editor #request { font-size:16px }
+  #editor button,#presentation #action { min-height:38px }
+  #orbit,#dock { height:44px }
+  #dock #watch { width:42px }
+}
+@media (prefers-reduced-motion:reduce) {
+  #pin,#orbit { transition:none }
+}

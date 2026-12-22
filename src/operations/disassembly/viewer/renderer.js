@@ -31,7 +31,7 @@ function upload(gl,p,id) {
   gl.bindBuffer(gl.ARRAY_BUFFER,p.buffer);
   gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
   p.rgb=[1,3,5].map(i=>parseInt(p.color.slice(i,i+2),16)/255);
-  p.pick=[0,8,16].map(bit=>(((id+1)>>bit)&255)/255);
+  p.pick=[(id+1)/255,0,0];
   delete p.positions;
   delete p.indices;
 }
@@ -39,32 +39,33 @@ function upload(gl,p,id) {
 function initRenderer() {
   const gl=canvas.getContext('webgl',{alpha:true,antialias:true});
   if(!gl) throw Error('WebGL unavailable');
-  const program=gl.createProgram();
-  function shader(type,source) {
-    const stage=gl.createShader(type);
-    gl.shaderSource(stage,source);
-    gl.compileShader(stage);
-    if(!gl.getShaderParameter(stage,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(stage));
-    gl.attachShader(program,stage);
-  }
-  shader(gl.VERTEX_SHADER,`
+  const ids=partIds(gl);
+  const program=linkProgram(gl,`
     attribute vec3 position, normal;
     uniform mat3 basis;
     uniform vec3 center, scale;
-    varying vec3 n;
+    varying mediump vec3 n;
     void main() {
       n = basis * normal;
       gl_Position = vec4((basis * (position + center)) * scale,1.);
     }
-  `);
-  shader(gl.FRAGMENT_SHADER,`
-    precision mediump float;
+  `,`
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+    #else
+      precision mediump float;
+    #endif
     uniform vec3 color;
     uniform float highlight;
     uniform bool pick;
-    varying vec3 n;
+    varying mediump vec3 n;
     void main() {
-      if (pick) { gl_FragColor = vec4(color,1.); return; }
+      if (pick) {
+        // At most 120 parts. Store the ID in red and depth in green and blue.
+        float z = gl_FragCoord.z*255.;
+        gl_FragColor = vec4(color.r,floor(z)/255.,fract(z),1.);
+        return;
+      }
       vec3 N = normalize(n);
       if (N.z < 0.) N = -N;
       float light = .62 + .34 * max(0.,dot(N,normalize(vec3(-.55,.88,.52)))) + .16*N.y;
@@ -76,21 +77,16 @@ function initRenderer() {
       gl_FragColor = vec4(rgb,1.);
     }
   `);
-  gl.linkProgram(program);
-  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
-  gl.useProgram(program);
   gl.enable(gl.DEPTH_TEST);
   gl.disable(gl.DITHER);
   const uniforms={};
   for(const key of ['basis','center','scale','color','highlight','pick'])
     uniforms[key]=gl.getUniformLocation(program,key);
   const pos=gl.getAttribLocation(program,'position'), normal=gl.getAttribLocation(program,'normal');
-  gl.enableVertexAttribArray(pos);
-  gl.enableVertexAttribArray(normal);
   parts.forEach((p,i)=>upload(gl,p,i));
   $('model').textContent='';
 
-  return function render(pick,x,y) {
+  return function render(pick,x,y,setPin=true) {
     const w=canvas.clientWidth, h=canvas.clientHeight, dpr=Math.min(devicePixelRatio||1,2);
     if(w===0 || h===0) return;
     const width=Math.round(w*dpr), height=Math.round(h*dpr);
@@ -99,7 +95,6 @@ function initRenderer() {
       canvas.height=overlay.height=height;
     }
     gl.viewport(0,0,width,height);
-    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     const right=[Math.cos(yaw),0,-Math.sin(yaw)];
     const eye=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
     const up=cross(eye,right), axes=[right,up,eye];
@@ -119,32 +114,46 @@ function initRenderer() {
     }
     const mid=low.map((v,k)=>(v+high[k])/2);
     const [dx,dy,dz]=sub(high,low);
-    const scale=zoom*Math.min(w*.82/Math.max(dx,1e-10),(h-96)/Math.max(dy,1e-10));
+    const roomW=w*(presenting ? .71 : .82), roomH=Math.max(1,h-(presenting?144:96));
+    const scale=zoom*Math.min(roomW/Math.max(dx,1e-10),roomH/Math.max(dy,1e-10));
     mid[0]-=panX/scale;
     mid[1]+=panY/scale;
     const origin=zero.map((_,k)=>right[k]*mid[0]+up[k]*mid[1]+eye[k]*mid[2]);
+    gl.useProgram(program);
+    gl.enableVertexAttribArray(pos);
+    gl.enableVertexAttribArray(normal);
     gl.uniformMatrix3fv(uniforms.basis,false,zero.flatMap((_,i)=>axes.map(axis=>axis[i])));
     gl.uniform3f(uniforms.scale,scale*2/w,scale*2/h,-1.8/Math.max(dz,1e-10));
-    gl.uniform1i(uniforms.pick,pick?1:0);
-    for(const p of parts) {
-      gl.bindBuffer(gl.ARRAY_BUFFER,p.buffer);
-      gl.vertexAttribPointer(pos,3,gl.FLOAT,false,24,0);
-      gl.vertexAttribPointer(normal,3,gl.FLOAT,false,24,12);
-      gl.uniform3fv(uniforms.center,sub(p.moved,origin));
-      gl.uniform3fv(uniforms.color,pick?p.pick:p.rgb);
-      gl.uniform1f(uniforms.highlight,focusPart===p?1:selected?-1:0);
-      gl.drawArrays(gl.TRIANGLES,0,p.length);
+    function drawParts(picking) {
+      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      gl.uniform1i(uniforms.pick,picking?1:0);
+      for(const p of parts) {
+        gl.bindBuffer(gl.ARRAY_BUFFER,p.buffer);
+        gl.vertexAttribPointer(pos,3,gl.FLOAT,false,24,0);
+        gl.vertexAttribPointer(normal,3,gl.FLOAT,false,24,12);
+        gl.uniform3fv(uniforms.center,sub(p.moved,origin));
+        gl.uniform3fv(uniforms.color,picking?p.pick:p.rgb);
+        gl.uniform1f(uniforms.highlight,presenting?0:focusPart===p?1:selected?-1:0);
+        gl.drawArrays(gl.TRIANGLES,0,p.length);
+      }
     }
-    if(pick) {
-      const pixel=new Uint8Array(4);
-      gl.readPixels(clamp(Math.floor(x*dpr),0,width-1),clamp(height-1-Math.floor(y*dpr),0,height-1),
-        1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
-      const key=pixel[0]+256*pixel[1]+65536*pixel[2];
-      return parts[key-1] || null;
+    const outline=presenting && (hoverPart||selected);
+    if(pick||outline) {
+      // A hover or selection change alone can reuse the previous depth pass.
+      const key=[w,h,presenting,time,yaw,pitch,zoom,panX,panY].join(',');
+      ids.refresh(width,height,key,drawParts);
+      if(pick) {
+        const hit=ids.at(x/w,y/h);
+        if(hit.part && setPin) pinHit(hit,origin,axes,[w/scale,h/scale,dz/.9]);
+        return hit.part;
+      }
     }
+    drawParts(false);
+    if(outline) ids.trace(outline,dpr);
     const project=p=>[w/2+(dot(p,right)-mid[0])*scale,h/2-(dot(p,up)-mid[1])*scale];
     ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.clearRect(0,0,w,h);
+    if(presenting) return placeAction(project);
     if(paths) {
       ctx.setLineDash([4,5]);
       for(const p of parts) if(p.move && (!selected || selected===p)) {

@@ -32,6 +32,40 @@ feta pose cove/animated.glb --time 1 -o two-screws.glb
 feta render cove/exploded.glb --studio --transparent --4k -o cove-4k.png
 ```
 
+## Present and edit a model
+
+For an editable scene or snapshot, open the following output locally in a browser with WebGL.
+
+```sh
+feta visualize examples/disassembly/scene.json -o speaker.html
+```
+
+This static view accepts 1–120 named parts and at most 400,000 triangles. It works with open panels such as the [Caldera fascia](../examples/agents/fascia.py). It makes no motion or clearance claims. The HTML contains the model's geometry and editable scene. Treat it as you would the source file.
+
+![The Caldera intake vane selected in blue, with a local orange preview in the change bubble](images/caldera-colour.png)
+
+1. Drag to orbit, Shift-drag to pan and scroll or pinch to zoom. The arrow and plus/minus keys work with the canvas focused. **Rotate** starts a continuous orbit. **Reset view** restores the camera and keeps the selected part.
+2. Tap a visible screw or use **Change** and the part selector. The white leader follows the picked point during camera movement. Only visible edges get a blue outline.
+3. Type `make this black`, `orange` or a six-digit hex colour such as `#DA632C`. **Preview** changes the display. **Apply** keeps the colour for this session. **Undo** restores the previous colour. Closing or switching parts cancels an unapplied preview.
+4. **Save scene** downloads the assembled scene with applied colours, in metres. Rebuild with `feta build scene.json -o revised.glb`. Keep the original project for semantic groups, recipes, history and disassembly rules. The viewer saves scene data only. Its flat shading approximates the colours of the final materials.
+
+For a request like “shorten this screw by 2 mm”, choose **Save request**. Give the agent both JSON downloads. The request contains the scene name, selected part, instruction, other part names in `lockParts`, and an approximate rest-space point in metres. Check `pointSource` for a depth-buffer pick or a bounds centre. Use actual geometry for dimensions. The page never sends or executes the instruction. Confirm the matching model, apply [guarded edits](guarded-edits.md) and repeat the relevant checks.
+
+### Hang a snowboard
+
+Generate an original 1,560 mm board and two fixed supports with Python 3.
+
+```sh
+python3 -B examples/disassembly/board.py ridge
+feta disassemble ridge/scene.json --plan ridge/rules.json -o rack
+```
+
+Open `rack/viewer.html`, choose **Present** and press **Fit board** to seat the board. **Remove board** lifts it 283.74 mm. You can also open a review with the fragment `#present`. The dock restarts or plays the sequence. Tap a part to edit its colour or run **Fit** or **Remove**. Feta traverses intermediate steps in order, including any prerequisites. The board and bindings travel together. The straight path checks clearance, leaving human handling, gravity, retention strength and fastener loads untested.
+
+Press Escape to close the editor, then Escape again to return to the detailed view. On touchscreens choose **Change** then **Details**. The detailed viewer remains the default for disassembly bundles.
+
+The interaction draws on [Claude 3D Builds](https://claude.com/resources/articles/claude-3d-builds) (21 December 2026), [model-viewer surface annotations](https://modelviewer.dev/examples/annotations/) and [Three.js GPU picking](https://github.com/mrdoob/three.js/blob/r188/examples/webgl_interactive_cubes_gpu.html). Feta uses its own WebGL pass to pick a visible fragment and recover a point that follows the moving part. To repeat the [browser checks](../tests/disassembly/browser.py), install Python Playwright and Chromium, then run `python3 -B tests/disassembly/browser.py target/debug/feta`. Set `CHROMIUM` to use a system browser.
+
 ## Specify service constraints
 
 Use a Feta scene or snapshot containing 2–120 named, closed parts and up to 400,000 triangles. Each name moves as one rigid body, even if it contains several disconnected shells. For a source assembly, run [the mate solver](assembly.md) first and use its solved `scene.json`. For imported geometry, preserve separate parts during [import](reverse.md). The planner cannot infer separate rigid parts from a fused surface.

@@ -1,0 +1,183 @@
+// Presentation shares the verified step order, pose and camera with inspection.
+let presenting=false, hoverPart=null, rotating=false, hoverFrame=0;
+let targetStep=0, pausedStep=null, spinTime=0, fadeTimer;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const pin=$('pin'), action=$('action'), watch=$('watch');
+function setSpin(on) {
+  const wasRotating=rotating;
+  rotating=on;
+  spinTime=performance.now();
+  $('spin').setAttribute('aria-pressed',on);
+  $('spin').lastElementChild.textContent=on?'Pause':'Rotate';
+  if(on) cameraChanged(false);
+  else if(wasRotating) pin.classList.remove('moving');
+  draw();
+}
+function cameraChanged(stop=true) {
+  if(stop && rotating) setSpin(false);
+  $('orbit').classList.add('moved');
+  clearHover();
+  pin.classList.add('moving');
+  clearTimeout(fadeTimer);
+  if(!rotating) fadeTimer=setTimeout(revealPin,450);
+}
+function revealPin() {
+  // A slow WebGL frame can delay the start of the opacity transition.
+  if(pin.getAnimations?.().some(a=>a.playState==='running')) {
+    fadeTimer=setTimeout(revealPin,60);
+  } else pin.classList.remove('moving');
+}
+function resetCamera() {
+  setSpin(false);
+  clearHover();
+  yaw=count===1 ? .28 : .62;
+  pitch=count===1 ? .22 : .48;
+  zoom=1;
+  panX=panY=0;
+  $('orbit').classList.remove('moved');
+  clearTimeout(fadeTimer);
+  pin.classList.remove('moving');
+  draw();
+}
+function setPresentation(on) {
+  pausedStep=null;
+  closeEditor();
+  playing=0;
+  presenting=on;
+  document.body.classList.toggle('present',on);
+  resetCamera();
+  if(!on) $('reset').click();
+  canvas.focus({preventScroll:true});
+  if(on) window.scrollTo(0,0);
+  update();
+}
+$('enter').onclick=()=>setPresentation(true);
+$('details').onclick=$('inspect').onclick=()=>setPresentation(false);
+$('homeView').onclick=resetCamera;
+$('spin').onclick=()=>setSpin(!rotating);
+$('restart').onclick=()=>{
+  pausedStep=null;
+  closeEditor();
+  resetCamera();
+  jump(count);
+};
+document.addEventListener('keydown',e=>{
+  if(presenting && e.key==='Escape') {
+    if(editor.hidden) setPresentation(false);
+    else closeEditor();
+  }
+});
+function clearHover() {
+  cancelAnimationFrame(hoverFrame);
+  hoverPart=null;
+  canvas.style.cursor='';
+}
+function hoverAt(e) {
+  cancelAnimationFrame(hoverFrame);
+  hoverFrame=requestAnimationFrame(()=>{
+    if(!presenting || !renderer || playing || rotating || fingers.size) return;
+    const hit=renderer(true,e.offsetX,e.offsetY,false);
+    if(hit!==hoverPart) {
+      hoverPart=hit;
+      canvas.style.cursor=hit?'pointer':'';
+      draw();
+    }
+  });
+}
+canvas.addEventListener('pointerleave',()=>{clearHover();draw()});
+function pickPart(hit) {
+  pausedStep=null;
+  clearHover();
+  closeEditor();
+  playing=0;
+  selected=hit;
+  if(hit) openEditor(hit);
+  update();
+}
+function moveTo(t) {
+  closeEditor();
+  clearHover();
+  pausedStep=null;
+  targetStep=t;
+  playing=Math.sign(t-time);
+  last=performance.now();
+  update();
+}
+watch.onclick=()=>{
+  if(playing) {
+    pausedStep=targetStep;
+    playing=0;
+    update();
+  } else if(pausedStep!==null) moveTo(pausedStep);
+  else {
+    closeEditor();
+    selected=null;
+    moveTo(time===count?0:count);
+  }
+};
+function advanceView(now) {
+  if(rotating) {
+    yaw+=clamp(now-spinTime,0,100)*.00048;
+    spinTime=now;
+    draw();
+  }
+  if(playing) {
+    const dt=clamp(now-last,0,500)/500;
+    time+=playing*Math.min(dt,Math.abs(targetStep-time));
+    last=now;
+    if(reduced.matches || Math.abs(time-targetStep)<1e-6) {
+      time=targetStep;
+      playing=0;
+    }
+    update();
+  }
+}
+function activePart() {
+  return selected || lookup.get(steps[Math.max(0,Math.ceil(time)-1)]?.part);
+}
+$('partAction').onclick=action.onclick=()=>{
+  const p=activePart();
+  if(!p?.move || playing) return;
+  selected=p;
+  moveTo(time>p.order?p.order:p.order+1);
+};
+function positionPanel(panel,x,y) {
+  const w=panel.offsetWidth, h=panel.offsetHeight;
+  const left=clamp(x-w/2,6,innerWidth-w-6);
+  const limit=(window.visualViewport?.height||innerHeight)-78-h;
+  const top=clamp(y-h-32>48?y-h-32:y+32,Math.min(48,Math.max(0,limit)),Math.max(0,limit));
+  panel.style.left=left+'px';
+  panel.style.top=top+'px';
+  const line=$('leader').firstElementChild, dot=line.nextElementSibling;
+  line.setAttribute('x1',x);
+  line.setAttribute('y1',y);
+  line.setAttribute('x2',clamp(x,left+10,left+w-10));
+  line.setAttribute('y2',top+h/2);
+  dot.setAttribute('cx',x);
+  dot.setAttribute('cy',y);
+}
+function placeAction(project) {
+  const title=playing?'Pause':pausedStep!==null?'Resume':time===count?'Reassemble':'Disassemble';
+  if(watch.title!==title) {
+    watch.title=title;
+    watch.setAttribute('aria-label',title);
+    watch.querySelector('path').setAttribute('d',playing?'M7 5v14M17 5v14':'M6 4l13 8-13 8Z');
+  }
+  const p=activePart();
+  const editing=!editor.hidden;
+  pin.hidden=playing!==0 || !p || (!editing && !p.move);
+  if(pin.hidden) return;
+  const point=p.pin?.map((v,k)=>v-p.center[k]+p.moved[k]) || p.moved;
+  const [x,y]=project(point);
+  action.hidden=editing;
+  $('partAction').hidden=!p.move;
+  if(p.move) {
+    const back=time>p.order;
+    const verb=back?'Fit':'Remove';
+    const text=verb+' '+p.name;
+    if(action.lastChild.textContent!==text) action.lastChild.textContent=text;
+    if($('partAction').textContent!==verb) $('partAction').textContent=verb;
+  }
+  positionPanel(editing?editor:action,x,y);
+}
+window.visualViewport?.addEventListener('resize',draw);

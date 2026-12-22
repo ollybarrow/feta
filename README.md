@@ -176,6 +176,10 @@ python3 examples/agents/beam.py target/release/feta out/beam
 python3 examples/agents/engineering.py target/release/feta out/studies
 ```
 
+### Pick a part in 3D
+
+Run `feta visualize examples/disassembly/scene.json -o speaker.html` and open the file in a WebGL browser. Tap a screw, type `make this black`, then choose **Preview**, **Apply** and **Save scene**. [Present and edit a model](docs/disassembly.md#present-and-edit-a-model) covers open surfaces, agent requests and a snowboard rack with reversible motion.
+
 ### Take an assembly apart
 
 ```sh

@@ -1,4 +1,5 @@
 function magnify(factor,x=0,y=0) {
+  if(presenting) cameraChanged();
   const prev=zoom;
   zoom=clamp(zoom*factor,.25,8);
   panX=x+(panX-x)*zoom/prev;
@@ -21,10 +22,11 @@ canvas.onkeydown=e=>{
     case 'ArrowDown': pitch=Math.max(-Math.PI/2,pitch-.14); break;
     case '+': case '=': magnify(1.25); break;
     case '-': magnify(.8); break;
-    case 'Home': $('reset').click(); break;
+    case 'Home': return (presenting ? $('homeView') : $('reset')).click();
     default: return;
   }
   e.preventDefault();
+  if(presenting) cameraChanged();
   draw();
 };
 canvas.addEventListener('wheel',e=>{
@@ -35,16 +37,21 @@ const fingers=new Map();
 const separation=()=>Math.max(1,Math.hypot(...sub(...fingers.values())));
 let clickStart;
 canvas.onpointerdown=e=>{
+  if(presenting) setSpin(false);
   canvas.setPointerCapture(e.pointerId);
   fingers.set(e.pointerId,[e.clientX,e.clientY]);
   clickStart=fingers.size===1?[e.clientX,e.clientY]:null;
 };
 canvas.onpointermove=e=>{
   const prev=fingers.get(e.pointerId);
-  if(!prev) return;
+  if(!prev) {
+    if(presenting && e.pointerType==='mouse') hoverAt(e);
+    return;
+  }
   const point=[e.clientX,e.clientY];
   if(clickStart && Math.hypot(...sub(point,clickStart))<4) return;
   clickStart=null;
+  if(presenting) cameraChanged();
   const old=fingers.size===2?separation():0;
   fingers.set(e.pointerId,point);
   if(old || e.shiftKey) {
@@ -62,7 +69,13 @@ canvas.onpointerup=e=>{
   fingers.delete(e.pointerId);
   if(clickStart && renderer) {
     const box=canvas.getBoundingClientRect();
-    select(renderer(true,e.clientX-box.left,e.clientY-box.top));
+    const hit=renderer(true,e.clientX-box.left,e.clientY-box.top);
+    if(presenting) {
+      clickStart=null;
+      pickPart(hit);
+      return;
+    }
+    select(hit);
     renderer(false);
     if(selected) selected.row.scrollIntoView({block:'nearest'});
   }
@@ -70,6 +83,8 @@ canvas.onpointerup=e=>{
 };
 canvas.onlostpointercapture=canvas.onpointercancel=e=>{fingers.delete(e.pointerId);clickStart=null};
 function unavailable() {
+  if(presenting) setPresentation(false);
+  $('enter').hidden=true;
   renderer=null;
   canvas.style.display=overlay.style.display='none';
   $('camera').style.display='none';
@@ -78,5 +93,9 @@ function unavailable() {
 canvas.addEventListener('webglcontextlost',unavailable);
 try { renderer=initRenderer() }
 catch (e) { console.warn(e); unavailable() }
+if(renderer) {
+  $('enter').hidden=false;
+  if(!count || location.hash==='#present') setPresentation(true);
+}
 new ResizeObserver(draw).observe($('stage'));
 update();

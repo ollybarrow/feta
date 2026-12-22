@@ -4,11 +4,15 @@ mod cli;
 mod planner;
 mod sweep;
 mod template;
+mod view;
+
+use view::viewer;
+pub use view::visualize_cli;
 
 use super::{tool, Fault};
 use crate::{model::Scene, semantic::Transform, session::Session};
 pub use cli::run_cli;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
@@ -131,46 +135,4 @@ fn pose(source: &Session, steps: &[planner::Step], progress: f64) -> Result<Scen
     let mut check = Session::default();
     check.load(scene)?;
     Ok(check.scene())
-}
-
-#[derive(Serialize)]
-struct ViewerPart<'a> {
-    name: &'a str,
-    color: &'a str,
-    positions: &'a [[f32; 3]],
-    indices: &'a [u32],
-}
-#[derive(Serialize)]
-struct Viewer<'a> {
-    name: &'a str,
-    parts: Vec<ViewerPart<'a>>,
-    steps: &'a Value,
-    pass: &'a Value,
-    blocked: &'a Value,
-    anchor: &'a Value,
-}
-
-fn viewer(session: &Session, result: &Value) -> Result<String, Fault> {
-    let scene = session.scene();
-    let parts = session
-        .meshes()
-        .into_iter()
-        .zip(&scene.parts)
-        .map(|(mesh, part)| ViewerPart {
-            name: &mesh.name,
-            color: part.color.as_deref().unwrap_or("#aec7c9"),
-            positions: &mesh.positions,
-            indices: &mesh.indices,
-        })
-        .collect();
-    let data = Viewer {
-        name: &scene.name,
-        parts,
-        steps: &result["steps"],
-        pass: &result["pass"],
-        blocked: &result["blocked"],
-        anchor: &result["anchor"],
-    };
-    let safe = serde_json::to_string(&data)?.replace('<', "\\u003c");
-    Ok(template::HTML.replacen("__FETA_EXPLOSION__", &safe, 1))
 }

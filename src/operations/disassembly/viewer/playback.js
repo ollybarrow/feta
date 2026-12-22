@@ -1,6 +1,6 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const {name,parts,steps,anchor,pass,blocked} = JSON.parse($('model').textContent);
+const {name,parts,steps,anchor,pass,blocked,source} = JSON.parse($('model').textContent);
 const canvas = $('viewport'), overlay = $('guides'), ctx = overlay.getContext('2d');
 const count = steps.length, lookup = new Map(parts.map(p=>[p.name,p]));
 const blockedNames = new Set(blocked.map(s=>s.part)), zero = [0,0,0];
@@ -11,12 +11,19 @@ let time=count, playing=0, selected=null, paths=true, yaw=.68, pitch=.43, zoom=1
 let renderer, dirty=false, last=0, panX=0, panY=0;
 
 document.title = name+' · Feta';
+document.body.classList.toggle('static',!count);
 $('name').textContent = name;
 $('result').textContent = pass ? 'Complete path' : 'Partial path';
 $('result').classList.toggle('partial',!pass);
 $('count').textContent = parts.length + (parts.length===1?' part':' parts');
 $('scrub').max=count;
-if(!pass) {
+if(!count) {
+  $('result').textContent='Static model';
+  $('result').classList.remove('partial');
+  document.querySelector('header .label').textContent='Inspection';
+  document.querySelector('aside h2').textContent='Parts';
+  $('fallback').textContent='Enable WebGL to see the model. The part list remains available.';
+} else if(!pass) {
   $('warning').hidden=false;
   $('warning').textContent = blocked.length+' blocked. Only planned moves are shown. Blocked parts stay in place.';
 }
@@ -113,7 +120,8 @@ function draw() {
 }
 function frame(now) {
   dirty=false;
-  if(playing) {
+  if(presenting) advanceView(now);
+  else if(playing) {
     time=clamp(time+playing*clamp(now-last,0,100)/500,0,count);
     last=now;
     if((time===0 && playing<0)||(time===count && playing>0)) playing=0;
