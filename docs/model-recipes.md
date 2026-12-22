@@ -38,15 +38,15 @@ Call `discover_tools` with `{"query":"parametric modelling recipe"}`, then `{"na
 
 The four fins span **26 mm**. Add `"overrides":{"count":6,"pitchMm":10}` to get six fins spanning **52 mm**. The material follows the new set automatically. The `parameters` result includes the derived width. A second independent check can impose a fixed maximum or a target from a drawing.
 
-- A supplied `scene` replaces the starting geometry. Omit it to work from the current session or the staged transaction candidate. For the latter, put a `load` or `put` first if the scene is empty.
-- The seed follows [scene units](units.md). The [32 scene tools](modelling-tools.md) take lengths in metres, hence the division by 1000. Checks use their own tool units.
+- A supplied `scene` replaces the starting geometry. Omit it to work from the current session or staged transaction candidate. An empty session can start with a [part generator](assembly-recipes.md).
+- The seed follows [scene units](units.md). The [32 scene tools](modelling-tools.md) use metres, hence the division by 1000. The four generators and checks use their own tool units.
 - [Numeric expressions](parameters.md) resolve across the seed, steps and checks. Override literal numeric inputs only. Prefix a string value with `$$` to pass a literal leading `$` through this pass, including references for a nested motion plan. Keys starting with `$` are reserved for expressions.
 
 ## Name selections once
 
 A recipe accepts 1–32 steps. Use each tool’s regular arguments without `scene` or `ifRevision`. For `scene_extract` the selected scene continues and the remainder is discarded. Nested recipes, transactions and file operations are excluded.
 
-- `saveAs` records surviving selected parts in the supplied order followed by newly added names. With no explicit selection it records the entire result in scene order. Use `"capture":"added"` with `saveAs` to select just the new names, for example to paint only the copies.
+- On a generator, `saveAs` records the generated name, including a replacement. On a scene edit it records surviving selected parts in the supplied order followed by newly added names. A scene edit without an explicit selection saves the entire result in scene order. Use `"capture":"added"` with `saveAs` to select just the new names, for example to paint only the copies.
 - `use` substitutes the saved list for `args.parts`. Supply one or the other. Selection names must be unique within a recipe. Empty captures fail. Renaming, removing or joining any member retires its selection, even when the name is reused.
 - Inspect `selections` and each step’s `added`, `removed`, `partCount` and `bakedParts`. A rotated copy may become a mesh. Edit the seed or parameters and replay to change its dimensions. The exported model does not store the recipe.
 

@@ -1,6 +1,6 @@
 # Modelling tools
 
-Use [`model_recipe`](model-recipes.md) to chain the scene tools below, share parameters across steps and target generated parts by selection. Include it in a transaction to apply the edits in one revision.
+Use [`model_recipe`](model-recipes.md) to combine the scene tools below with [four native part generators](assembly-recipes.md). Share parameters across steps, protect approved parts with `lockParts` and commit a checked assembly in one transaction.
 
 Use [`register_landmarks`](landmark-registration.md) to solve a group’s rotation and translation from matching XYZ measurements. Supply separate surface checkpoints to verify the proposed geometry before `load`.
 

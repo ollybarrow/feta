@@ -23,7 +23,7 @@ Use **Packed** by default. Plain `feta build`, native Studio, team assembly and 
 
 For [guarded edits](docs/guarded-edits.md), use `scene_context` and `select_parts` to confirm the target. Check `change_impact` with available plans and artifacts. Carry measured requirements from `review_intent` into `transaction`. Test with `dryRun:true`, then apply the same checks with the original `ifRevision` and require `committed:true`. Review `error.report.recovery` on failure. For a hidden feature, `repair_visual` can propose a move within explicit limits.
 
-For a [parametric assembly](docs/model-recipes.md), keep a `model_recipe` with a seed scene. Chain `scene_*` edits using `saveAs` and `use` for repeated parts. Replay it with `overrides` in a guarded `transaction` to avoid sending intermediate scenes. Inspect `recipes[].steps[].bakedParts` and keep the recipe for future changes.
+For a [parametric assembly](docs/model-recipes.md), keep the `model_recipe` with its seed. [Generate parts directly](docs/assembly-recipes.md) with `extrude_profile`, `revolve_profile`, `sweep_tube` or `fit_surface`. To revise the current model, omit the seed, list approved names in `lockParts` and set `replace:true` on each generator step that should revise a part. Chain `scene_*` edits with `saveAs` and `use`. Replay with `overrides` in a guarded `transaction` and inspect `changedParts` and `recipes[].steps[].bakedParts`.
 
 For [alignment to measured XYZ pairs](docs/landmark-registration.md), use `register_landmarks` with at least three non-collinear landmarks. Reserve separate `checkpoints` on named parts to verify the actual export. Require `pass`, review `bakedParts` and use `load` with the returned revision as `ifRevision`.
 

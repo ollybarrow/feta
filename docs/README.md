@@ -7,7 +7,7 @@ Start with [a desk lamp from a prompt](first-model.md) or [replay a complete mot
 - [Scene format](model-format.md) covers named shapes, surfaces, textures and projected detail.
 - [Bent tubes](sweep-tube.md) turn 3D waypoints into a hollow part with a bend schedule and developed length.
 - [Turned solids](revolve-profile.md) build shafts and bored parts from rounded cross-sections with a surface tolerance.
-- [Model recipes](model-recipes.md) rebuild checked assemblies from a seed scene and numeric inputs.
+- [Model recipes](model-recipes.md) rebuild checked assemblies from a seed scene and numeric inputs. [Generate and revise parts](assembly-recipes.md) in the Caldera intake and adjustable display case examples.
 - [Model history](model-history.md) covers semantic groups, locks, edit batches, diffs and merges.
 
 ## Work with agents

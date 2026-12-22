@@ -153,7 +153,7 @@ Start `target/release/feta serve` and send one request per line to the **same pr
 
 The session starts empty at revision 0. The second `inspect` shows a **100 × 10 × 60 mm** base at revision 1. In full or compact MCP, use each `op` as the tool name and `args` as its arguments. In discovery mode, pass them to `call_tool` as `name` and `arguments`.
 
-- **Parametric assemblies** — Chain scene edits with [`model_recipe`](docs/model-recipes.md). Change one input to rebuild a variant, reuse selected parts and validate the result in a single transaction.
+- **Parametric assemblies** — [Generate and revise named parts](docs/assembly-recipes.md) with `model_recipe`. Change one dimension, lock approved parts and validate the assembly in one transaction.
 - **Edits** — Pass the latest revision as `ifRevision` where supported. On conflict, inspect again. Group changes in a [transaction](docs/agent-toolkit.md#make-a-reversible-change). Review proposed scenes before adopting them with `load`.
 - **Files** — For [JSON Lines](docs/agent-interfaces.md#json-lines), check `ok` and decode `result.pngBase64` or `result.dataBase64`. For [MCP](docs/agent-interfaces.md#mcp), check `isError` and retrieve images and resources from `content`. Attach files through the client when the server filesystem is remote.
 

@@ -92,6 +92,8 @@ impl Groups {
         if let Some(id) = &step.save_as {
             let names = if step.capture.as_deref() == Some("added") {
                 added.into_iter().cloned().collect()
+            } else if super::generators::find(&step.op).is_some() {
+                vec![String::deserialize(&step.args["name"])?]
             } else if let Some(selected) = selected {
                 selected
                     .into_iter()
