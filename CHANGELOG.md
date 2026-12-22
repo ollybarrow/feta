@@ -6,6 +6,7 @@
 
 ### Added
 
+- [Bent tubes](docs/sweep-tube.md) let agents route a hollow pipe through 3D corners with a different radius at each bend. One `sweep_tube` call returns a measured part, straight lengths, bend angles, roll and total centreline length without a CAD backend.
 - [Turned solids](docs/revolve-profile.md) let agents build a shaft, pulley or bushing with tangent rounds in one `revolve_profile` call. A millimetre tolerance controls the profile and circular mesh resolution, and Packed export preserves the resulting positions.
 
 - [Model recipes](docs/model-recipes.md) let agents chain scene edits, reuse named selections and rebuild dimensioned variants from one seed. Run `model_recipe` as a proposal or commit a checked assembly in one undoable transaction.

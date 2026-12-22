@@ -41,6 +41,7 @@ mod solve_motion;
 mod spatial;
 mod structural;
 mod surface_error;
+mod sweep_tube;
 mod units;
 mod variants;
 mod video;

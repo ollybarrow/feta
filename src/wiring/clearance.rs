@@ -2,11 +2,12 @@
 //! boxes, so a warning near a hollow or angled part needs visual inspection.
 mod distance;
 
+pub(super) use crate::collision::segment_gap2;
 use crate::{
     collision::bvh::Bounds,
     model::{math::V, Mesh},
 };
-pub(super) use distance::{box_gap2, segment_gap2};
+pub(super) use distance::box_gap2;
 
 pub(super) struct Cable<'a> {
     pub name: &'a str,

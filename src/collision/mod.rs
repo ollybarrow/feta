@@ -3,6 +3,8 @@
 //! another has a positive gap, since this is not a solid-volume test.
 pub(crate) mod bvh;
 mod point;
+mod segment;
+pub(crate) use segment::segment_gap2;
 #[cfg(test)]
 mod tests;
 mod triangle;

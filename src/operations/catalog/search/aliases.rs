@@ -53,6 +53,7 @@ const TASKS: &[(&str, &str)] = &[
     ("model_recipe", "parametric modelling recipe|model recipe|batch scene edits|chain scene tools|modeling recipe|parametric assembly recipe|repeat modelling steps|array and material|batch modelling|named selections"),
     ("register_landmarks", "align measured landmarks|register point pairs|fit rigid pose|match survey points|align point pairs|rigid registration|align fiducials|align landmarks|landmark registration|register assembly"),
     ("fit_surface", "spline surface|fit surface to grid|bicubic patch|freeform panel|curved panel|fit grid|fit point grid|surface fitting"),
+    ("sweep_tube", "bend a hollow tube|sweep tube|pipe bends|bent pipe|tube bending|hollow pipe|coolant tube|coolant line|bend schedule|bent tube|pipe sweep|hollow sweep|tube routing"),
     ("revolve_profile", "turned pulley|round lathe profile|turned part|turned shaft|revolve profile|round pulley|lathe fillets|filleted shaft|revolve cross section|tolerance controlled lathe|turned solid|grooved roller|turned bushing"),
     ("extrude_profile", "extrude profile|extrude rounded mounting plate with holes|mounting plate holes|plate with slots|sketch to solid|native extrusion"),
     ("measure_surface_error", "surface error|surface deviation|reference points|point cloud deviation|scan accuracy|modelling accuracy|measure glb accuracy|distance to surface|check exported surface"),
