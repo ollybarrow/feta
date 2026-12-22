@@ -6,6 +6,8 @@
 
 ### Added
 
+- [Turned solids](docs/revolve-profile.md) let agents build a shaft, pulley or bushing with tangent rounds in one `revolve_profile` call. A millimetre tolerance controls the profile and circular mesh resolution, and Packed export preserves the resulting positions.
+
 - [Model recipes](docs/model-recipes.md) let agents chain scene edits, reuse named selections and rebuild dimensioned variants from one seed. Run `model_recipe` as a proposal or commit a checked assembly in one undoable transaction.
 
 - [Landmark registration](docs/landmark-registration.md) lets agents align a part or assembly to measured XYZ pairs. `register_landmarks` checks the fit and optional independent samples on the native model and Packed GLB before returning a scene.

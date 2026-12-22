@@ -4,6 +4,8 @@ Use [`model_recipe`](model-recipes.md) to chain the scene tools below, share par
 
 Use [`register_landmarks`](landmark-registration.md) to solve a group’s rotation and translation from matching XYZ measurements. Supply separate surface checkpoints to verify the proposed geometry before `load`.
 
+Use [`revolve_profile`](revolve-profile.md) to turn a dimensioned cross-section through 360 degrees. Provide radii at the corners and a surface tolerance in mm. Review the measured native lathe before applying it with `put`.
+
 Use [`extrude_profile`](profile-extrusion.md) to make a native solid from a dimensioned outline and through cuts or a resolved sketch. Both this tool and `fit_surface` return a proposed `part` for `put`.
 
 Use [`fit_surface`](spline-surfaces.md) to turn a rectangular grid of XYZ measurements into an editable curved part. Verify the delivered triangles with `measure_surface_error`.

@@ -157,21 +157,9 @@ fn common_tangents(a: P, ra: f64, b: P, rb: f64) -> Answer {
 }
 
 fn fillet_corner(start: P, corner: P, end: P, r: f64) -> Answer {
-    let (a, b) = (sub(start, corner), sub(end, corner));
-    let (u, v) = (unit(a)?, unit(b)?);
-    let turn = cross(u, v);
-    if turn.abs() <= EPS {
-        return Err("fillet requires a noncollinear corner".into());
-    }
-    let angle = turn.abs().atan2(dot(u, v));
-    let trim = r / (angle * 0.5).tan();
-    if trim > length(a).min(length(b)) + EPS {
-        return Err("radius exceeds available segment length".into());
-    }
-    let from = add(corner, scale(u, trim));
-    let center = add(from, scale(left(u), turn.signum() * r));
+    let f = Fillet::new(start, corner, end, r)?;
     Ok(
-        json!({"center":center,"radius":r,"start":from,"end":add(corner,scale(v,trim)),
-        "trim":trim,"sweepDegrees":-turn.signum()*(180.-angle.to_degrees())}),
+        json!({"center":f.center,"radius":r,"start":f.start,"end":f.end,
+        "trim":f.trim,"sweepDegrees":f.sweep_deg}),
     )
 }

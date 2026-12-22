@@ -36,6 +36,7 @@ mod profiles;
 mod project_memory;
 mod render;
 mod reverse;
+mod revolve_profile;
 mod solve_motion;
 mod spatial;
 mod structural;

@@ -108,6 +108,8 @@ macro_rules! geom {
 }
 
 mod curves;
+mod fillet;
+pub(super) use fillet::Fillet;
 mod planar;
 mod polygons;
 mod space;

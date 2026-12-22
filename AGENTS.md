@@ -27,6 +27,8 @@ For a [parametric assembly](docs/model-recipes.md), keep a `model_recipe` with a
 
 For [alignment to measured XYZ pairs](docs/landmark-registration.md), use `register_landmarks` with at least three non-collinear landmarks. Reserve separate `checkpoints` on named parts to verify the actual export. Require `pass`, review `bakedParts` and use `load` with the returned revision as `ifRevision`.
 
+For a [turned shaft, pulley or bushing](docs/revolve-profile.md), give `revolve_profile` station and radius pairs, corner radii and a surface tolerance in mm. Keep the input for design changes. Check the measured bounds and preserve `material.keep_positions` when styling its metre part for `put`.
+
 For plates and rails, use [`extrude_profile`](docs/profile-extrusion.md) with dimensions and through cuts in mm or a profile tool’s `feature.resolved` as `sketch`. Check `measurements`, then `put` the returned part with `ifRevision`. Supply radii directly when curve accuracy matters.
 
 For a [measured curved panel](docs/spline-surfaces.md), use `fit_surface` on an ordered XYZ grid with independent checkpoints. Require `pass` before applying its metre part with `put` and the returned revision. Use `measure_surface_error` on the delivered GLB. Report the maximum deviation, sample count and unchecked regions. Keep inferred landmarks separate from measurements.
