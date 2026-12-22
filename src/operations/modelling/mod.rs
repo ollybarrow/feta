@@ -7,6 +7,7 @@ mod geometry;
 mod layout;
 mod mesh;
 mod parts;
+pub(in crate::operations) mod recipe;
 pub(in crate::operations) mod registration;
 mod schema;
 
@@ -170,21 +171,26 @@ fn input_scene(args: &mut Value) -> Result<Option<Session>> {
 
 pub(super) fn run(s: &Session, op: &str, mut args: Value) -> Result<Value> {
     let supplied = input_scene(&mut args)?;
-    let input = supplied.as_ref().unwrap_or(s);
-    let mut edit = Edit::new(input, &args)?;
+    Ok(apply(supplied.as_ref().unwrap_or(s), op, &args)?.0)
+}
+
+// Keep the fully validated session so a recipe can reuse its generated meshes.
+fn apply(input: &Session, op: &str, args: &Value) -> Result<(Value, Session)> {
+    let mut edit = Edit::new(input, args)?;
     let mut response = json!({});
     match op {
         "scene_translate" | "scene_rotate" | "scene_scale" | "scene_mirror" | "scene_fit_box"
-        | "scene_resize" => geometry::transform(&mut edit, op, &args)?,
+        | "scene_resize" => geometry::transform(&mut edit, op, args)?,
         "scene_align" | "scene_place" | "scene_mate" | "scene_distribute" | "scene_stack"
         | "scene_snap" | "scene_pack" | "scene_explode" | "scene_drop" => {
-            layout::arrange(&mut edit, op, &args)?
+            layout::arrange(&mut edit, op, args)?
         }
         "scene_clone" | "scene_linear_array" | "scene_radial_array" | "scene_grid_array"
-        | "scene_path_array" => arrays::repeat(&mut edit, op, &args)?,
-        _ => parts::edit_parts(&mut edit, op, &args, &mut response)?,
+        | "scene_path_array" => arrays::repeat(&mut edit, op, args)?,
+        _ => parts::edit_parts(&mut edit, op, args, &mut response)?,
     }
     response["bakedParts"] = json!(edit.baked);
-    response["scene"] = validated(edit.scene)?;
-    Ok(response)
+    let (wire, checked) = candidate(edit.scene)?;
+    response["scene"] = wire;
+    Ok((response, checked))
 }

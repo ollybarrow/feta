@@ -5,6 +5,7 @@ Start with [a desk lamp from a prompt](first-model.md) or [replay a complete mot
 ## Model and edit
 
 - [Scene format](model-format.md) covers named shapes, surfaces, textures and projected detail.
+- [Model recipes](model-recipes.md) rebuild checked assemblies from a seed scene and numeric inputs.
 - [Model history](model-history.md) covers semantic groups, locks, edit batches, diffs and merges.
 
 ## Work with agents

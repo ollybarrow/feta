@@ -6,6 +6,8 @@
 
 ### Added
 
+- [Model recipes](docs/model-recipes.md) let agents chain scene edits, reuse named selections and rebuild dimensioned variants from one seed. Run `model_recipe` as a proposal or commit a checked assembly in one undoable transaction.
+
 - [Landmark registration](docs/landmark-registration.md) lets agents align a part or assembly to measured XYZ pairs. `register_landmarks` checks the fit and optional independent samples on the native model and Packed GLB before returning a scene.
 - [Profile extrusion](docs/profile-extrusion.md) lets agents build an editable solid with rounded corners, bores and slots in one proposal. Set the curve tolerance in millimetres or reuse a resolved sketch from the profile tools.
 - [Measured surfaces](docs/spline-surfaces.md) let agents fit editable curved panels to XYZ grids and check reference points against live geometry and exported GLBs. Inspect the worst offset in millimetres or compare exports with a deviation map.

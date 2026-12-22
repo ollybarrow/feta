@@ -23,6 +23,8 @@ Use **Packed** by default. Plain `feta build`, native Studio, team assembly and 
 
 For [guarded edits](docs/guarded-edits.md), use `scene_context` and `select_parts` to confirm the target. Check `change_impact` with available plans and artifacts. Carry measured requirements from `review_intent` into `transaction`. Test with `dryRun:true`, then apply the same checks with the original `ifRevision` and require `committed:true`. Review `error.report.recovery` on failure. For a hidden feature, `repair_visual` can propose a move within explicit limits.
 
+For a [parametric assembly](docs/model-recipes.md), keep a `model_recipe` with a seed scene. Chain `scene_*` edits using `saveAs` and `use` for repeated parts. Replay it with `overrides` in a guarded `transaction` to avoid sending intermediate scenes. Inspect `recipes[].steps[].bakedParts` and keep the recipe for future changes.
+
 For [alignment to measured XYZ pairs](docs/landmark-registration.md), use `register_landmarks` with at least three non-collinear landmarks. Reserve separate `checkpoints` on named parts to verify the actual export. Require `pass`, review `bakedParts` and use `load` with the returned revision as `ifRevision`.
 
 For plates and rails, use [`extrude_profile`](docs/profile-extrusion.md) with dimensions and through cuts in mm or a profile tool’s `feature.resolved` as `sketch`. Check `measurements`, then `put` the returned part with `ifRevision`. Supply radii directly when curve accuracy matters.

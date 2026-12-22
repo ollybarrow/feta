@@ -80,9 +80,9 @@ fn restore(s: &mut Session, undo: bool) -> Result<Value, Fault> {
 
 pub(super) fn descriptors() -> Vec<Value> {
     vec![
-        tool("transaction","Stage up to 64 scene edits and commit one undoable revision only if all checks and intents pass. Use dryRun to test without committing. Preview adds an image and still allows a commit. Inspect pass and committed.",
+        tool("transaction","Stage up to 64 edits including expanded model_recipe steps. Commit one undoable revision only if all checks and executable intents pass (16 total including recipe checks). Use dryRun to test without committing. Preview adds an image and still allows a commit. Inspect pass and committed.",
             json!({"steps":{"type":"array","minItems":1,"maxItems":64,"items":{"type":"object","additionalProperties":false,"required":["op","args"],"properties":{
-                "op":{"type":"string","enum":["load","put","edit","remove"]},
+                "op":{"type":"string","enum":["load","put","edit","remove","model_recipe"]},
                 "args":{"type":"object","description":"Arguments of the corresponding tool. Set ifRevision on the transaction."}
             }}},"preview":{"type":"boolean","default":false},
             "dryRun":{"type":"boolean","default":false,"description":"Return candidate measurements without changing the live session or undo history."},

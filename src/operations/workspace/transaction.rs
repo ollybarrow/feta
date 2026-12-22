@@ -18,33 +18,73 @@ struct Step {
     args: Value,
 }
 
-fn candidate(s: &Session, steps: Vec<Step>) -> Result<Session, Fault> {
+fn candidate(
+    s: &Session,
+    steps: Vec<Step>,
+    mut guards: usize,
+) -> Result<(Session, Vec<Value>), Fault> {
     if !(1..=64).contains(&steps.len()) {
         return Err("expected 1 to 64 transaction steps".into());
     }
+    let mut edits = 0;
+    for step in &steps {
+        if step.op == "model_recipe" {
+            edits += step.args["steps"].as_array().map_or(1, Vec::len);
+            guards += step.args["checks"].as_array().map_or(0, Vec::len);
+        } else {
+            edits += 1;
+        }
+    }
+    if edits > 64 || guards > 16 {
+        return Err(
+            "expected at most 64 expanded edits and 16 checks and executable intents combined"
+                .into(),
+        );
+    }
+    let mut recipes = Vec::new();
     let mut next = Session::default();
     next.load(s.scene())?;
     for (index, step) in steps.into_iter().enumerate() {
         // Only in-memory changes can be rolled back. No file, worker, network,
         // undo stack or nested transaction operations are accepted here.
         let apply = || -> Result<(), Fault> {
-            if !matches!(step.op.as_str(), "load" | "put" | "edit" | "remove") {
-                return Err("transaction accepts only load, put, edit and remove".into());
+            if !matches!(
+                step.op.as_str(),
+                "load" | "put" | "edit" | "remove" | "model_recipe"
+            ) {
+                return Err(
+                    "transaction accepts only load, put, edit, remove and model_recipe".into(),
+                );
             }
             if step.args.get("ifRevision").is_some() {
                 return Err("supply ifRevision on the transaction".into());
             }
             let fields = operations::validate(&next, &step.op, step.args)?;
-            operations::dispatch(&mut next, &step.op, fields)?;
+            if step.op == "model_recipe" {
+                let proposal =
+                    operations::modelling::recipe::evaluate(&next, Value::Object(fields))?;
+                next = proposal.session;
+                let mut record = proposal.report;
+                record["index"] = json!(index);
+                recipes.push(record);
+            } else {
+                operations::dispatch(&mut next, &step.op, fields)?;
+            }
             Ok(())
         };
         if let Err(mut e) = apply() {
             e.message = format!("steps[{index}] {}: {}", step.op, e.message);
-            e.report = Some(json!({"index":index,"op":step.op,"applied":0,"revision":s.revision}));
+            let mut report = json!({"index":index,"op":step.op,"applied":0,"revision":s.revision});
+            if step.op == "model_recipe" {
+                if let Some(reason) = e.report.take() {
+                    report["recipe"] = reason;
+                }
+            }
+            e.report = Some(report);
             return Err(e);
         }
     }
-    Ok(next)
+    Ok((next, recipes))
 }
 
 // Compare actual named sources after all steps, including replaced and
@@ -104,7 +144,7 @@ pub(super) fn stage(s: &mut Session, mut fields: Map<String, Value>) -> Result<V
     }
     let steps: Vec<Step> = operations::required(&mut fields, "steps")?;
     let count = steps.len();
-    let mut next = candidate(s, steps)?;
+    let (mut next, recipes) = candidate(s, steps, specs.len())?;
     if let Some(items) = intents.as_ref() {
         intent::require_parts(&next, items)?;
     }
@@ -113,7 +153,7 @@ pub(super) fn stage(s: &mut Session, mut fields: Map<String, Value>) -> Result<V
     } else {
         checks::evaluate(&next, &Value::Array(specs))?
     };
-    let pass = results.iter().all(|r| r["pass"] == true);
+    let pass = results.iter().chain(&recipes).all(|r| r["pass"] == true);
     let commit = pass && !dry;
     let names = changed(s, &next);
     next.revision = s.revision + u64::from(commit);
@@ -129,6 +169,9 @@ pub(super) fn stage(s: &mut Session, mut fields: Map<String, Value>) -> Result<V
     result["applied"] = json!(if commit { count } else { 0 });
     result["changedParts"] = json!(names);
     result["checks"] = Value::Array(results);
+    if !recipes.is_empty() {
+        result["recipes"] = Value::Array(recipes);
+    }
     if let Some(opts) = fields.remove("impact") {
         result["impact"] = impact(&next, opts, &names, intents.as_ref())?;
     }

@@ -1,5 +1,7 @@
 # Modelling tools
 
+Use [`model_recipe`](model-recipes.md) to chain the scene tools below, share parameters across steps and target generated parts by selection. Include it in a transaction to apply the edits in one revision.
+
 Use [`register_landmarks`](landmark-registration.md) to solve a group’s rotation and translation from matching XYZ measurements. Supply separate surface checkpoints to verify the proposed geometry before `load`.
 
 Use [`extrude_profile`](profile-extrusion.md) to make a native solid from a dimensioned outline and through cuts or a resolved sketch. Both this tool and `fit_surface` return a proposed `part` for `put`.
