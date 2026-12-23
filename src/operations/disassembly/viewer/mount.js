@@ -56,7 +56,7 @@ function advanceMount(now) {
     playing=0;
   }
   if(!$('orbit').classList.contains('moved')) mountAngles();
-  update();
+  if(playing) draw();
 }
 function mountOffset(t) {
   const {offsetsM, timesS}=mount;

@@ -1,8 +1,12 @@
 // Presentation props only. CCW front faces, world-space positions and normals,
-// then sRGB colour. Reuse the builder by resetting data.length between poses.
-function roomMesh() {
+// then sRGB colour. Reuse the same vertex array between poses.
+function roomMesh(sides=10,bands=7) {
   const data=[];
-  const sides=10, bands=7;
+  // Rewind instead of releasing the storage. Trim any trailing triangles
+  // after the pose is complete in case a segment had zero length.
+  let cursor=0;
+  function reset() { cursor=0; }
+  function finish() { data.length=cursor; }
   // Two rings of scratch vertices suffice for all the curved shapes.
   const ring=Array.from({length:sides},(_,i)=>{
     const angle=i*2*Math.PI/sides;
@@ -12,11 +16,13 @@ function roomMesh() {
     const angle=Math.PI*(b/bands-.5);
     return [b && b<bands ? Math.cos(angle) : 0,Math.sin(angle)];
   });
-  const points=Array.from({length:2*sides},()=>[0,0,0]);
+  const points=Array.from({length:Math.max(8,2*sides)},()=>[0,0,0]);
   const normals=points.map(()=>[0,0,0]);
   const identity=[[1,0,0],[0,1,0],[0,0,1]];
-  let red,green,blue;
+  let red,green,blue,last;
   function paint(hex) {
+    if(hex===last) return;
+    last=hex;
     const digits=hex.slice(1);
     const rgb=parseInt(digits.length===3?digits.replace(/./g,'$&$&'):digits,16);
     red=(rgb>>16&255)/255;
@@ -24,7 +30,11 @@ function roomMesh() {
     blue=(rgb&255)/255;
   }
   function vertex(p,n) {
-    data.push(p[0],p[1],p[2],n[0],n[1],n[2],red,green,blue);
+    const i=cursor;
+    data[i]=p[0]; data[i+1]=p[1]; data[i+2]=p[2];
+    data[i+3]=n[0]; data[i+4]=n[1]; data[i+5]=n[2];
+    data[i+6]=red; data[i+7]=green; data[i+8]=blue;
+    cursor+=9;
   }
   function flat(a,b,c,n) {
     vertex(a,n); vertex(b,n); vertex(c,n);
@@ -146,5 +156,5 @@ function roomMesh() {
     const center=start.map((v,k)=>(v+end[k])*.5);
     rounded(center,[width,depth,length*.5],hex,frame(w));
   }
-  return {data,box,rod,ball,ellipsoid,tri};
+  return {data,reset,finish,box,rod,ball,ellipsoid,tri};
 }

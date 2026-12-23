@@ -84,7 +84,7 @@ function clearHover() {
 function hoverAt(e) {
   cancelAnimationFrame(hoverFrame);
   hoverFrame=requestAnimationFrame(()=>{
-    if(!presenting || !renderer || playing || rotating || fingers.size) return;
+    if(!presenting || !renderer || playing || rotating || pull || fingers.size) return;
     const hit=renderer(true,e.offsetX,e.offsetY,false);
     if(hit!==hoverPart) {
       hoverPart=hit;
@@ -125,10 +125,11 @@ watch.onclick=()=>{
     moveTo(time===count?0:count);
   }
 };
+document.addEventListener('visibilitychange',()=>{spinTime=performance.now()});
 function advanceView(now) {
   if(pull) advanceTug(now);
   if(rotating) {
-    yaw+=clamp(now-spinTime,0,100)*.00048;
+    yaw+=Math.max(0,now-spinTime)*.00048;
     spinTime=now;
     draw();
   }
@@ -182,7 +183,7 @@ function placeAction(project) {
   const editing=!editor.hidden;
   const movable=mounting?p===payload:!!p?.move;
   pin.hidden=playing!==0 || !p || (!editing && (!movable || dropping()));
-  if(pin.hidden) return;
+  if(pin.hidden || (rotating && !editing)) return;
   const point=p.pin?pointOnPart(p,p.pin):p.moved;
   const [x,y]=project(mounting && !editing?mountPin():point);
   action.hidden=editing;

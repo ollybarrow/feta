@@ -98,6 +98,19 @@ The articulated grip and paint pattern are calibrated for Ridge only. The room, 
 
 For the [browser regression](../tests/disassembly/mount_browser.py), use the same Playwright setup as above and run `python3 -B tests/disassembly/mount_browser.py target/debug/feta`. The hand targets follow the object's trajectory, an approach also explored in [OMOMO](https://lijiaman.github.io/projects/omomo/) (SIGGRAPH Asia 2023). Feta solves the limbs analytically. The WebGL shadow pass uses projected depth and filtered coverage, related to the [Three.js r188 contact shadow example](https://github.com/mrdoob/three.js/blob/r188/examples/webgl_shadow_contact.html).
 
+### Measure live playback
+
+On software WebGL drivers such as SwiftShader and llvmpipe, the viewer draws moving wall mounts on the CPU for assemblies up to 40,000 triangles. It projects the original part triangles with the same camera and depth tests, using a smaller image (about 120,000 pixels), a coarser figure, cached room textures and simplified lighting. Pause or stop moving the camera to restore the detailed WebGL view. Picking always uses WebGL. Hardware acceleration, unknown drivers and larger assemblies keep the WebGL renderer during motion too.
+
+Run the [playback benchmark](../tests/disassembly/playback_browser.py) with the Playwright setup above. Use Ridge with the drop enabled. Compare two generated HTML files on the same idle machine and browser, with the same viewport and driver.
+
+```sh
+python3 -B tests/disassembly/playback_browser.py ridge-room/viewer.html
+node --test tests/disassembly/motion.mjs
+```
+
+The script reports the real-time lift, orbit and fall separately. It counts viewer draws from each trigger, including the first draw delay. Median and 95th percentile intervals between successive draws are in milliseconds. These timings depend on the device and system load. They do not measure display scanout or the frame rate of a rendered movie. The [geometry checks](../tests/disassembly/motion.mjs) cover depth, occlusion, shadow receivers and the handler's grip.
+
 ### Pull a part off its supports
 
 Generate either example above, hang the part, then click **Tug** or drag it up until **Release to drop** appears. Release it there to clear the supports and tip it forward. Drag back down before releasing to cancel the drop. The middle dock button pauses and resumes the fall. After landing, tap a surface and save a change request. The picked point is in the original assembled coordinates. **Reset the board** puts it back on the brackets and keeps your camera controls. **Restart** returns to the opening scene.

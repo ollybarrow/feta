@@ -9,6 +9,7 @@ import sys
 import tempfile
 
 from browser import download, open_view, sync_playwright, wait
+from playback_browser import check_framing
 
 
 def on_surface(point, mesh, tolerance=0.0006):
@@ -104,6 +105,7 @@ def exercise(page, bundle, mobile):
     page.emulate_media(reduced_motion="no-preference")
     get("#viewport").press("Home")
     wait(page, "action.innerText.startsWith('Tug') && !dirty")
+    check_framing(page)
     page.evaluate("""()=>{
         const drawFrame=renderer;
         window.drift=0;

@@ -1,6 +1,7 @@
 // Ridge demonstrator, in metres relative to the floor. Two-link IK keeps feet
 // planted and solves each arm from a board-local grip during the transfer.
 function drawHandler(mesh,room,object,seconds) {
+  mesh.reset?.();
   const s=room.size, origin=[room.x,room.floor,room.wall+.074*s];
   const world=a=>a.map((v,k)=>origin[k]+v*s);
   const board=object.map((v,k)=>(v-origin[k])/s);
@@ -138,5 +139,6 @@ function drawHandler(mesh,room,object,seconds) {
     leg(side);
     grips.push(arm(side));
   }
+  mesh.finish?.();
   return {grips};
 }

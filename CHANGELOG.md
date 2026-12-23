@@ -54,6 +54,8 @@
 
 ### Changed
 
+- [Wall mount playback](docs/disassembly.md#measure-live-playback) uses a lighter 3D preview during motion on software WebGL drivers. The camera follows falling parts earlier to keep the landing in view. Pausing restores full detail. Picking and exports still use the original geometry.
+
 - Native GLB exports now default to Packed and require a viewer with meshopt support. For a core glTF 2.0 viewer, run `feta build scene.json --standard -o model.glb`.
 - The source layout test now enforces a [200-line limit](CONTRIBUTING.md#keep-source-files-focused) for hand-written source files.
 

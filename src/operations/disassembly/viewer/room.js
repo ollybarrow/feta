@@ -1,6 +1,6 @@
 // An independent WebGL pass. No room, person, light or shadow enters the
 // model, its ID buffer, or the saved geometry.
-function roomRenderer(gl) {
+function roomRenderer(gl,software) {
   const {room,ridge}=mount, {x,floor,wall,size}=room;
   const base=[x,floor,wall], edge=512;
   const lit=linkProgram(gl,stageVertex,stageFragment);
@@ -64,12 +64,12 @@ function roomRenderer(gl) {
     if(furniture.data[i+2]-wall<size) localProps.data.push(...furniture.data.slice(i,i+27));
   }
   uploadProp(localProps);
-  let stamp;
+  let stamp,actor;
   function relight(key) {
     if(stamp===key) return;
     stamp=key;
-    if(ridge) {
-      human.data.length=0;
+    if(ridge && actor!==seconds) {
+      actor=seconds;
       drawHandler(human,room,payload.moved,seconds);
       uploadProp(human);
     }
@@ -119,7 +119,7 @@ function roomRenderer(gl) {
     gl.uniformMatrix3fv(loc.basis,false,basis);
     gl.enable(gl.CULL_FACE);
   }
-  return (camera,pass)=>{
+  function paintRoom(camera,pass) {
     if(pass==='prepare') return relight(camera.pose);
     if(pass==='background') {
       setup(camera);
@@ -141,5 +141,7 @@ function roomRenderer(gl) {
       render(human,pass==='person'?2:3);
     }
     gl.disable(gl.CULL_FACE);
-  };
+  }
+  if(software) paintRoom.motion=motionRenderer(furniture,localProps);
+  return paintRoom;
 }

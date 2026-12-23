@@ -70,6 +70,7 @@ canvas.onpointermove=e=>{
 canvas.onpointerup=e=>{
   fingers.delete(e.pointerId);
   releaseTug(!clickStart);
+  if(mounting && !clickStart) draw();
   if(clickStart && renderer) {
     const box=canvas.getBoundingClientRect();
     const hit=renderer(true,e.clientX-box.left,e.clientY-box.top);
@@ -84,7 +85,7 @@ canvas.onpointerup=e=>{
   }
   clickStart=null;
 };
-canvas.onlostpointercapture=canvas.onpointercancel=e=>{fingers.delete(e.pointerId);clickStart=null;releaseTug(false)};
+canvas.onlostpointercapture=canvas.onpointercancel=e=>{fingers.delete(e.pointerId);clickStart=null;releaseTug(false);if(mounting) draw()};
 function unavailable() {
   if(presenting) setPresentation(false);
   $('mount').hidden=$('enter').hidden=true;

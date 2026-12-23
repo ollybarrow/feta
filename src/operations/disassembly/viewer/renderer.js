@@ -4,7 +4,7 @@ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const sub=(a,b)=>a.map((v,k)=>v-b[k]);
 const abs=a=>a.map(Math.abs);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-function upload(gl,p,id) {
+function upload(gl,p,id,software) {
   const {positions,indices}=p;
   const low=[Infinity,Infinity,Infinity], high=low.map(x=>-x);
   for(const index of indices) {
@@ -27,6 +27,7 @@ function upload(gl,p,id) {
       data[j*6+3+k]=normal[k]/length;
     }
   }
+  if(software) p.stream=motionGeometry(p,id);
   p.length=indices.length;
   p.buffer=gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER,p.buffer);
@@ -48,21 +49,21 @@ function initRenderer() {
   for(const key of ['basis','center','scale','color','highlight','pick','tilt'])
     uniforms[key]=gl.getUniformLocation(program,key);
   const ridge=gl.getUniformLocation(program,'ridge');
-  const roomPass=mount?roomRenderer(gl):null;
+  const software=softwareMotion(gl);
   const pos=gl.getAttribLocation(program,'position'), normal=gl.getAttribLocation(program,'normal');
-  parts.forEach((p,i)=>upload(gl,p,i));
+  parts.forEach((p,i)=>upload(gl,p,i,software));
+  const roomPass=mount?roomRenderer(gl,software):null;
+  let cold=software;
   $('model').textContent='';
 
   return function render(pick,x,y,setPin=true) {
     const w=canvas.clientWidth, h=canvas.clientHeight;
-    const dpr=mounting && (playing || (dropping() && !pull.paused)) && lateFrames>=2 ? .55 : Math.min(devicePixelRatio||1,2);
+    const moving=mounting && (playing || rotating || (pull && !pull.paused) || (fingers.size && !clickStart));
+    const fast=moving && software && !pick;
+    const dpr=moving && !software && lateFrames>=2 && !pick ? .55 : Math.min(devicePixelRatio||1,2);
     if(w===0 || h===0) return;
     const width=Math.round(w*dpr), height=Math.round(h*dpr);
-    if(canvas.width!==width || canvas.height!==height) {
-      canvas.width=overlay.width=width;
-      canvas.height=overlay.height=height;
-    }
-    gl.viewport(0,0,width,height);
+
     const right=[Math.cos(yaw),0,-Math.sin(yaw)];
     const eye=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
     const up=cross(eye,right), axes=[right,up,eye];
@@ -74,7 +75,25 @@ function initRenderer() {
       scale:[scale*2/w,scale*2/h,-1.8/Math.max(dz,1e-10)]};
     // The handler follows the clock, but the released part can move at a
     // fixed clock value. Share its actual pose across both cache keys.
-    camera.pose=mounting?[seconds,payload.moved,payload.tilt||0].join(','):time;
+    // The person has finished walking at 8 s. Zooming in after that point
+    // only changes the camera, so reuse the last actor mesh and shadow map.
+    const actorTime=mount?.ridge?Math.min(8,seconds):0;
+    camera.pose=mounting?[actorTime,payload.moved,payload.tilt||0].join(','):time;
+    const project=p=>[w/2+(dot(p,right)-mid[0])*scale,h/2-(dot(p,up)-mid[1])*scale];
+    if(fast) {
+      cold=false;
+      roomPass.motion(camera,axes,scale,w,h);
+      return placeAction(project);
+    }
+    if(canvas.width!==width || canvas.height!==height) {
+      canvas.width=width;
+      canvas.height=height;
+    }
+    if(!pick && (overlay.width!==width || overlay.height!==height)) {
+      overlay.width=width;
+      overlay.height=height;
+    }
+    gl.viewport(0,0,width,height);
     if(mounting) roomPass(camera,'prepare');
     function drawParts(picking) {
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -111,9 +130,15 @@ function initRenderer() {
     }
     drawParts(false);
     if(outline) ids.trace(outline,dpr);
-    const project=p=>[w/2+(dot(p,right)-mid[0])*scale,h/2-(dot(p,up)-mid[1])*scale];
     ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.clearRect(0,0,w,h);
+    if(cold && mounting) {
+      // Prepare the first pose while the initial full-quality draw is in
+      // flight. The first button press should not pay for allocation and JIT.
+      cold=false;
+      gl.flush();
+      roomPass.motion(camera,axes,scale,w,h,true);
+    }
     if(presenting) return placeAction(project);
     if(paths) {
       ctx.setLineDash([4,5]);

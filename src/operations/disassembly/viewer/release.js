@@ -48,7 +48,7 @@ function advanceDrop(now) {
   const end=mount.drop.landingKeys.at(-1)[0];
   if(reduced.matches || pull.elapsed>=pull.launch+Math.max(end,mount.drop.impactS+.45))
     finishDrop();
-  draw();
+  else draw();
 }
 
 // Follow the headless trajectory in wall-clock time. Between contact samples,
@@ -78,7 +78,9 @@ function dropPose() {
     const lift=pull.lift?ramp(pull.elapsed,0,pull.lift):1;
     return {dy:mount.offsetsM[1][1]*lift,dz:outM*ramp(t,-.30,0),angle:0,follow:0};
   }
-  const follow=fallen?1:ramp(t,impactS*.70,impactS+.45);
+  // Ease out to the landing during free flight. Waiting until near impact
+  // lets the part fall through the dock before the camera can catch up.
+  const follow=fallen?1:ramp(t,impactS*.25,impactS*1.21);
   return {...flightPose(t),dz:outM,follow};
 }
 function dropCamera(axes,mid,h,scale,follow) {
