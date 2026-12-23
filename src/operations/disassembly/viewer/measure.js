@@ -26,6 +26,7 @@ function startMeasure(keyboard=false) {
 function endMeasure() {
   if(!measuring) return;
   clearHover();
+  finishPlacement();
   measuring=false;
   for(const part of parts) if(part.geometry) probeCache.delete(part.geometry.xyz);
   ({time,selected}=storedPose);
@@ -36,6 +37,7 @@ function endMeasure() {
   update();
 }
 function clearMarks() {
+  finishPlacement();
   marks.length=0;
   resetProbe();
   $('dimensionRequest').value='';
@@ -83,7 +85,7 @@ function measureKey(e) {
   if(e.key.toLowerCase()==='m') {
     if(!e.repeat) measuring?endMeasure():startMeasure(true);
   } else if(!measuring) return false;
-  else if(e.key==='Backspace' || e.key==='Delete') clearMarks();
+  else if(e.key==='Backspace' || e.key==='Delete') placement?resetPlacement():clearMarks();
   else if(marks.length===2) return false;
   else if(e.key==='Enter') {
     if(!probeCursor) cursorStep(0,0);

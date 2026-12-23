@@ -54,7 +54,8 @@ $('restart').onclick=()=>{
 };
 document.addEventListener('keydown',e=>{
   if(presenting && e.key==='Escape') {
-    if(measuring) endMeasure();
+    if(placement) finishPlacement();
+    else if(measuring) endMeasure();
     else if(checking || comparing) switchStation('build');
     else if(station==='build' && narrow.matches && !tray.hidden) $('hideParts').click();
     else if(inset) switchStation('build');

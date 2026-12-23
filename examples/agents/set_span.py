@@ -1,4 +1,4 @@
-"""Move the second measured part along A → B. Only --distance-mm directs the edit."""
+"""Move B along A → B with --distance-mm or replay the signed XYZ target with --from-preview."""
 
 import argparse
 import json
@@ -54,6 +54,29 @@ def anchors(scene, request):
     return a, b, delta, span
 
 
+def placement(request, distance, delta, span):
+    if distance is not None:
+        if not finite(distance) or distance <= 0:
+            raise ValueError("--distance-mm must be positive and finite")
+        if abs(distance - span) < 1e-9:
+            raise ValueError("The requested distance is already set")
+        target = [v / span * distance for v in delta]
+        offset = [v / span * (distance - span) / 1000 for v in delta]
+        return target, offset, distance
+
+    preview = request.get("placement")
+    if not isinstance(preview, dict) or set(preview) != {"targetDeltaMm"}:
+        raise ValueError("--from-preview requires placement with only targetDeltaMm")
+    target = xyz(preview["targetDeltaMm"])
+    if any(abs(v) > 1_000_000 for v in target):
+        raise ValueError("Each targetDeltaMm component must be within ±1,000,000 mm")
+    # The viewer copies unedited components from the original, validated vector.
+    original = request["measurement"]["deltaMm"]
+    if math.dist(target, original) < 1e-9:
+        raise ValueError("The requested placement is already set")
+    return target, [(y - x) / 1000 for x, y in zip(original, target)], math.hypot(*target)
+
+
 def checks(a, b):
     return [dict(name=p["name"], unit="mm", tolerance=PACKED_MM,
                  points=[[v * 1000 for v in p["pointM"]]]) for p in (a, b)]
@@ -63,11 +86,15 @@ def verify(call, points, revision, expected):
     report = call("verify_surfaces", dict(checks=points, ifRevision=revision))
     if not report["pass"] or any(p["native"]["maxErrorMm"] > NATIVE_MM for p in report["parts"]):
         raise ValueError("Stale or inaccurate anchors on native or Packed surfaces")
+    if [p["name"] for p in report["parts"]] != [p["name"] for p in points]:
+        raise ValueError("Expected measured parts in A, B order")
     for key, limit in (("native", NATIVE_MM), ("packed", PACKED_MM)):
-        distance = math.dist(*(p[key]["worst"]["closestMm"] for p in report["parts"]))
-        if abs(distance - expected) > 2 * limit:
-            raise ValueError(f"Measured {key} span outside tolerance")
-        report[key + "DistanceMm"] = distance
+        a, b = (xyz(p[key]["worst"]["closestMm"]) for p in report["parts"])
+        actual = [y - x for x, y in zip(a, b)]
+        if math.dist(actual, expected) > 2 * limit:
+            raise ValueError(f"Measured {key} offset outside tolerance")
+        report[key + "DeltaMm"] = actual
+        report[key + "DistanceMm"] = math.dist(a, b)
     return report
 
 
@@ -77,17 +104,13 @@ def literal(name):
 
 
 def build(send, scene, request, distance):
-    if not finite(distance) or distance <= 0:
-        raise ValueError("--distance-mm must be positive and finite")
     a, b, delta, span = anchors(scene, request)
-    if abs(distance - span) < 1e-9:
-        raise ValueError("The requested distance is already set")
+    desired, offset, distance = placement(request, distance, delta, span)
     call, calls = record_calls(send)
     revision = call("load", dict(scene=scene))["revision"]
     original = call("export", dict(format="json", ifRevision=revision))
-    before = verify(call, checks(a, b), revision, span)
+    before = verify(call, checks(a, b), revision, delta)
 
-    offset = [v / span * (distance - span) / 1000 for v in delta]
     target = dict(b, pointM=[x + dx for x, dx in zip(b["pointM"], offset)])
     move = dict(op="scene_translate", args=dict(parts=[literal(b["name"])], offset=offset))
     recipe = dict(lockParts=list(map(literal, request["lockParts"])), steps=[move])
@@ -98,7 +121,7 @@ def build(send, scene, request, distance):
         raise ValueError("Expected a single revision moving only the second part")
     revision = result["revision"]
     plan = checks(a, target)
-    after = verify(call, plan, revision, distance)
+    after = verify(call, plan, revision, desired)
     current = call("export", dict(format="json", ifRevision=revision))
 
     def fixed(raw):
@@ -112,7 +135,10 @@ def build(send, scene, request, distance):
         if (not row["pass"] or row["name"] != measured["name"]
                 or row["delivered"] != measured["packed"]):
             raise ValueError("Delivered GLB does not match the verified surfaces")
+    # The decoded GLB's closest points must match the verified Packed points exactly.
     summary = dict(part=b["name"], originalMm=span, targetMm=distance, offsetM=offset,
+                   targetDeltaMm=desired, nativeDeltaMm=after["nativeDeltaMm"],
+                   deliveredDeltaMm=after["packedDeltaMm"],
                    nativeMm=after["nativeDistanceMm"], deliveredMm=after["packedDistanceMm"],
                    lockedParts=len(request["lockParts"]), totalToolCalls=len(calls))
     report = dict(summary, before=before, after=after, delivered=delivered, allToolCalls=calls,
@@ -124,11 +150,13 @@ def build(send, scene, request, distance):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("feta")
     parser.add_argument("scene", type=Path)
     parser.add_argument("request", type=Path)
-    parser.add_argument("--distance-mm", required=True, type=float)
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--distance-mm", type=float, help="Move along A → B to this distance")
+    target.add_argument("--from-preview", action="store_true", help="Use the saved XYZ target")
     parser.add_argument("-o", "--output", required=True, type=Path, help="New output directory")
     args = parser.parse_args()
     try:

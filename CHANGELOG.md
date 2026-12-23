@@ -6,6 +6,8 @@
 
 ### Added
 
+- [Move a part in Build station](docs/placement.md) by dragging an axis or entering precise XYZ offsets between two picks. Compare positions, save an editable scene and replay the move through MCP to check the locked parts and exported GLB.
+
 - [Measure two points](docs/viewer-measure.md) in Build station, snap to visible vertices and save surface checks or a change request. The new MCP example adjusts the span by moving one part and verifies the exported GLB.
 
 - [Fit a missing dimension](docs/recipe-calibration.md) with `model_recipe.fit`. One guarded transaction can rebuild dependent parts from named surface measurements, verify separate points on native and Packed geometry and reject an inaccurate revision.

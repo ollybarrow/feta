@@ -1,0 +1,31 @@
+<section id="placement" hidden aria-label="Position the second part">
+  <div class="row">
+    <button id="placeBack" aria-label="Back to measurement" title="Discard preview and return (Esc)">
+      <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <strong id="placeTitle"></strong>
+    <button id="placeBefore" aria-pressed="false">Before</button>
+    <button id="placeReset" title="Restore original offsets" aria-label="Restore original offsets">
+      <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>
+    </button>
+  </div>
+  <div id="placeInputs">
+    <div class="row">
+      <span>Offset from A · mm</span>
+      <button id="placeAlign" title="Set all three offsets to zero">Align points</button>
+    </div>
+    <div class="row">
+      <label>X<input type="number" step="any" id="offsetX" aria-label="X offset in millimetres"></label>
+      <label>Y<input type="number" step="any" id="offsetY" aria-label="Y offset in millimetres"></label>
+      <label>Z<input type="number" step="any" id="offsetZ" aria-label="Z offset in millimetres"></label>
+    </div>
+  </div>
+  <div id="placeStatus" role="status"></div>
+  <div class="row" id="placeActions">
+    <button id="placeRequest" title="Save both original anchors and target offsets for verification">Save request</button>
+    <button id="placeScene" title="Download the editable preview without running geometry checks">
+      <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+      Save scene
+    </button>
+  </div>
+</section>

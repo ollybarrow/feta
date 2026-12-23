@@ -6,6 +6,7 @@ function inspectionFrame(axes,w,h) {
     p.tilt=0;
     const blend=ease(clamp(time-(p.order??count),0,1));
     p.moved=p.move?.map((v,k)=>p.center[k]+v*blend) || p.center;
+    if(placement?.part===p) p.moved=p.center.map((v,i)=>v+placement.shift[i]);
     if(!guideVisible(p)) continue;
     const travels=station==='build'?time>0:station!=='guide'||p===selected;
     for(let k=0;k<3;k++) {
@@ -21,10 +22,15 @@ function inspectionFrame(axes,w,h) {
   // Keep both tips of long parts clear of the camera buttons on desktop.
   const side=bench && !narrow.matches ? 76 : 0;
   const width=bench||fitting ? .9 : presenting ? .71 : .82;
-  const pad=bench ? Math.min(174,h*.46) : fitting||inset ? 40 : presenting ? 144 : 96;
+  // Leave the working area above the two-column editor on short screens.
+  const landscape=placement && matchMedia('(max-height:480px) and (min-width:560px)').matches;
+  const pad=landscape ? Math.min(196,h*.68) : bench ? Math.min(174,h*.46) : fitting||inset ? 40 : presenting ? 144 : 96;
   const roomW=Math.max(1,Math.min(w*width,w-side*2)), roomH=Math.max(1,h-pad);
   const scale=zoom*Math.min(roomW/Math.max(dx,1e-10),roomH/Math.max(dy,1e-10));
-  return {mid,scale,dz};
+  if(landscape) mid[1]-=Math.min(32,h*.1)/scale;
+  // Preserve screen scale while moving. Extend depth for the displaced part.
+  const extra=placement?2*Math.abs(dot(placement.shift,axes[2])):0;
+  return {mid,scale,dz:dz+extra};
 }
 
 // Measure the projected edges of the actual payload, including curved tips.

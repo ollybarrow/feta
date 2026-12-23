@@ -129,7 +129,7 @@ function initRenderer() {
     const outline=presenting && (hoverPart||(comparing?compared:selected));
     if(pick||outline) {
       // A hover or selection change alone can reuse the previous depth pass.
-      const key=[w,h,station,comparisonKey(),checking && isolated?selected.name:'',guideIndex,mounting,camera.pose,origin,camera.basis,camera.scale].join(',');
+      const key=[w,h,station,placement?.shift,comparisonKey(),checking && isolated?selected.name:'',guideIndex,mounting,camera.pose,origin,camera.basis,camera.scale].join(',');
       ids.refresh(width,height,key,drawParts);
       if(pick) {
         const hit=ids.at(x/w,y/h);

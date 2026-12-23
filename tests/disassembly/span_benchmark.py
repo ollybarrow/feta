@@ -81,7 +81,26 @@ def intake(page, model, output):
     assert math.dist(data["deltaMm"], [5.3, 37.15, -1.25]) < .001
     assert len(job["lockParts"]) == 98 and "Grille surround" in job["lockParts"]
     (output/"vane-request.json").write_text(json.dumps(job, indent=2))
-    print("Right vane pitch", data["distanceMm"], "mm")
+    print("Right vane diagonal", data["distanceMm"], "mm")
+    if not page.locator("#placeB").count():
+        return
+    page.locator("#placeB").click()
+    page.locator("#offsetY").fill("40")
+    page.locator("#viewport").focus()
+    page.mouse.move(5, 5)
+    wait(page, "!dirty")
+    page.screenshot(path=output/"positioned.png")
+    request = download(page, "#placeRequest")
+    x, _, z = data["deltaMm"]
+    assert request["placement"]["targetDeltaMm"] == [x, 40, z]
+    assert request["measurement"] == data and request["lockParts"] == job["lockParts"]
+    preview = download(page, "#placeScene")
+    original = page.evaluate("source")
+    assert [p["name"] for p, q in zip(original["parts"], preview["parts"], strict=True)
+            if p != q] == ["Duct vane 2 R"]
+    (output/"position-request.json").write_text(json.dumps(request, indent=2))
+    (output/"position.json").write_text(json.dumps(preview))
+    print("Preview offsets", request["placement"]["targetDeltaMm"], "mm")
 
 
 def main():

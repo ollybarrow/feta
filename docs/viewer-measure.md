@@ -2,6 +2,8 @@
 
 Use **Build station → Measure** in an offline [assembly viewer](disassembly.md). Tap two visible points to see their straight-line distance and signed X, Y and Z offsets in millimetres. You can orbit, pan or zoom between picks. The marks follow the model. Measuring temporarily assembles an exploded view. Closing the tool restores its pose.
 
+For an opening along one axis, choose [Move B](placement.md) to drag a handle or type a signed offset. The example below sets the straight-line distance.
+
 ## Move a slider from a measured opening
 
 Run these commands from the checkout with Python 3.10 or newer. Use fresh output paths.

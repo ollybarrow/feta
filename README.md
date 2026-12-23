@@ -180,7 +180,7 @@ python3 examples/agents/engineering.py target/release/feta out/studies
 
 Run `feta visualize examples/disassembly/scene.json -o speaker.html` and open the file in a WebGL browser. Tap a screw, type `make this black`, then choose **Preview**, **Apply** and **Save scene**. [Present and edit a model](docs/disassembly.md#present-and-edit-a-model) covers open surfaces, agent requests and a snowboard rack with reversible motion.
 
-Choose **Build station → Measure** to [measure two points](docs/viewer-measure.md), save the checks or request a change. Try widening a 52 mm opening to 70 mm with the slider example.
+Choose **Build station → Measure** to [measure two points](docs/viewer-measure.md), save the checks or request a change. Use [Move B](docs/placement.md) to drag one part or set a 70 mm opening, compare the preview and save the revised scene.
 
 To [review a revision](docs/disassembly.md#compare-two-revisions), run `feta visualize current.json --compare before.json -o review.html`. Drag the divider across the model or step through the changed parts. Both sides stay at the same scale as you orbit and zoom.
 
