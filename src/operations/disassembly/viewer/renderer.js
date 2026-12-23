@@ -41,51 +41,11 @@ function initRenderer() {
   const gl=canvas.getContext('webgl',{alpha:true,antialias:true});
   if(!gl) throw Error('WebGL unavailable');
   const ids=partIds(gl);
-  const program=linkProgram(gl,`
-    attribute vec3 position, normal;
-    uniform mat3 basis;
-    uniform vec3 center, scale;
-    varying mediump vec3 n,localPoint;
-    void main() {
-      localPoint=position;
-      n = basis * normal;
-      gl_Position = vec4((basis * (position + center)) * scale,1.);
-    }
-  `,`
-    #ifdef GL_FRAGMENT_PRECISION_HIGH
-      precision highp float;
-    #else
-      precision mediump float;
-    #endif
-    uniform vec3 color;
-    uniform float highlight;
-    uniform bool pick, ridge;
-    varying mediump vec3 n,localPoint;
-    ${ridgeLivery}
-    void main() {
-      if (pick) {
-        // At most 120 parts. Store the ID in red and depth in green and blue.
-        float z = gl_FragCoord.z*255.;
-        gl_FragColor = vec4(color.r,floor(z)/255.,fract(z),1.);
-        return;
-      }
-      vec3 N = normalize(n);
-      if (N.z < 0.) N = -N;
-      float light = .62 + .34 * max(0.,dot(N,normalize(vec3(-.55,.88,.52)))) + .16*N.y;
-      float sheen = .16*pow(max(0.,dot(N,normalize(vec3(-.28,.45,.82)))),18.);
-      float rim = pow(1. - max(0.,N.z),3.);
-      vec3 rgb = (ridge?finish(color):color)*light + vec3(.06,.09,.12)*(1.-light) + sheen + rim*.12;
-      if(ridge && localPoint.z<-.08)
-        rgb+=.29*exp(-23.*pow(abs(localPoint.x+.17+.48*n.x),2.))*max(0.,n.z);
-      if(highlight>0.) rgb = mix(rgb,vec3(1.,.62,.13)*light,.72)+.08;
-      if(highlight<0.) rgb = mix(rgb,vec3(.78,.85,.85),.54);
-      gl_FragColor = vec4(rgb,1.);
-    }
-  `);
+  const program=modelProgram(gl);
   gl.enable(gl.DEPTH_TEST);
   gl.disable(gl.DITHER);
   const uniforms={};
-  for(const key of ['basis','center','scale','color','highlight','pick'])
+  for(const key of ['basis','center','scale','color','highlight','pick','tilt'])
     uniforms[key]=gl.getUniformLocation(program,key);
   const ridge=gl.getUniformLocation(program,'ridge');
   const roomPass=mount?roomRenderer(gl):null;
@@ -95,7 +55,7 @@ function initRenderer() {
 
   return function render(pick,x,y,setPin=true) {
     const w=canvas.clientWidth, h=canvas.clientHeight;
-    const dpr=mounting && playing && lateFrames>=2 ? .55 : Math.min(devicePixelRatio||1,2);
+    const dpr=mounting && (playing || (dropping() && !pull.paused)) && lateFrames>=2 ? .55 : Math.min(devicePixelRatio||1,2);
     if(w===0 || h===0) return;
     const width=Math.round(w*dpr), height=Math.round(h*dpr);
     if(canvas.width!==width || canvas.height!==height) {
@@ -112,6 +72,9 @@ function initRenderer() {
     const origin=zero.map((_,k)=>right[k]*mid[0]+up[k]*mid[1]+eye[k]*mid[2]);
     const camera={origin,eye,basis:zero.flatMap((_,i)=>axes.map(axis=>axis[i])),
       scale:[scale*2/w,scale*2/h,-1.8/Math.max(dz,1e-10)]};
+    // The handler follows the clock, but the released part can move at a
+    // fixed clock value. Share its actual pose across both cache keys.
+    camera.pose=mounting?[seconds,payload.moved,payload.tilt||0].join(','):time;
     if(mounting) roomPass(camera,'prepare');
     function drawParts(picking) {
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -127,6 +90,7 @@ function initRenderer() {
         gl.vertexAttribPointer(pos,3,gl.FLOAT,false,24,0);
         gl.vertexAttribPointer(normal,3,gl.FLOAT,false,24,12);
         gl.uniform3fv(uniforms.center,sub(p.moved,origin));
+        setPartTilt(gl,uniforms.tilt,p.tilt);
         gl.uniform1i(ridge,mounting && mount.ridge && p===payload?1:0);
         gl.uniform3fv(uniforms.color,picking?p.pick:p.rgb);
         gl.uniform1f(uniforms.highlight,presenting?0:focusPart===p?1:selected?-1:0);
@@ -137,7 +101,7 @@ function initRenderer() {
     const outline=presenting && (hoverPart||selected);
     if(pick||outline) {
       // A hover or selection change alone can reuse the previous depth pass.
-      const key=[w,h,mounting,seconds,pull?.amount,presenting,time,yaw,pitch,zoom,panX,panY].join(',');
+      const key=[w,h,mounting,camera.pose,origin,camera.basis,camera.scale].join(',');
       ids.refresh(width,height,key,drawParts);
       if(pick) {
         const hit=ids.at(x/w,y/h);

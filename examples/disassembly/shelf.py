@@ -90,7 +90,7 @@ def main():
                  parts=[bracket(-438, left), bracket(438, right), cabinet()])
     rules = dict(anchor=left, before=[["cabinet", right]], gapMm=120,
                  directions={"cabinet": ["+y"], right: ["+z"]},
-                 mount=dict(part="cabinet", heightMm=1150))
+                 mount=dict(part="cabinet", heightMm=1150, drop=True))
     dest.mkdir()
     (dest/"scene.json").write_text(json.dumps(scene, separators=(",", ":"))+"\n")
     (dest/"mount.json").write_text(json.dumps(rules, indent=2)+"\n")

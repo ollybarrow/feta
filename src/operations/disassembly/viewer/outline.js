@@ -109,6 +109,7 @@ function partIds(gl) {
 function pinHit({part,u,v,depth},origin,axes,span) {
   const [right,up,eye]=axes;
   const x=(u-.5)*span[0], y=(.5-v)*span[1], z=(.5-depth)*span[2];
-  part.pin=origin.map((value,k)=>
-    value+x*right[k]+y*up[k]+z*eye[k]+part.center[k]-part.moved[k]);
+  const offset=origin.map((value,k)=>
+    value+x*right[k]+y*up[k]+z*eye[k]-part.moved[k]);
+  part.pin=turnX(offset,-(part.tilt||0)).map((v,k)=>v+part.center[k]);
 }

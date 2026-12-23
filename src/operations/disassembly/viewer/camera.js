@@ -3,6 +3,7 @@ function inspectionFrame(axes,w,h) {
   const low=[Infinity,Infinity,Infinity], high=low.map(v=>-v);
   const spans=axes.map(abs);
   for(const p of parts) {
+    p.tilt=0;
     const blend=ease(clamp(time-(p.order??count),0,1));
     p.moved=p.move?.map((v,k)=>p.center[k]+v*blend) || p.center;
     for(let k=0;k<3;k++) {
@@ -35,7 +36,12 @@ function mountLenses(positions,indices) {
 }
 function mountFrame(axes,w,h) {
   const offset=mountOffset(seconds);
-  if(pull) offset[1]+=pull.amount;
+  const pose=(fallen || dropping())?dropPose():null;
+  payload.tilt=pose?.angle||0;
+  if(pose) {
+    offset[1]=pose.dy;
+    offset[2]=pose.dz;
+  } else if(pull) offset[1]+=pull.amount;
   for(const p of parts) p.moved=p===payload?p.center.map((v,k)=>v+offset[k]):p.center;
   const {room,offsetsM}=mount, center=payload.center, t=zoomIn();
   const [wide,close]=payload.lenses;
@@ -46,9 +52,11 @@ function mountFrame(axes,w,h) {
   // Look into the room in profile, then recentre on the reverse side.
   const side=ramp(Math.abs(axes[0][2]),.67,1);
   const around=1-ramp(axes[2][2],-.35,.8);
-  const scale=zoom*mix(start,end*(1-.26*around-.18*side),t);
-  pixelsPerMetre=scale;
+  let scale=mix(start,end*(1-.26*around-.18*side),t);
   const mid=axes.map(a=>dot(center,a));
+  if(pose) scale=dropCamera(axes,mid,h,scale,pose.follow);
+  scale*=zoom;
+  pixelsPerMetre=scale;
   const dz=room.size*14;
   mid[0]-=mix(.068,.02-.186*side*axes[0][2],t)*w*zoom/scale;
   mid[1]-=mix(-offsetsM[0][1]*.47,.105*h/end,t);

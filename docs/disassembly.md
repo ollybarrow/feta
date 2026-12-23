@@ -80,7 +80,7 @@ Open either output's `viewer.html` offline. Hover **Hang the board** to trace th
 
 ![Ridge floor, lift and mounted poses in the offline viewer](images/ridge-mount.jpg)
 
-- Drag the seated part upward to test the removal direction. Release it to drop straight back onto the brackets. **Tug** demonstrates the same motion. For reduced motion, the prompt switches to **Lower** and the transfer jumps between endpoints.
+- Drag the seated part up a little and release it to test its return to the brackets. In both examples you can also pull it free. With reduced motion, the prompt switches to **Lower** and the transfer jumps between endpoints.
 - Drag the room to orbit, Shift-drag to pan or pinch to zoom. Tap a part to preview a colour or save a request. **Reset view** restores framing without changing the pose.
 - Press Escape or choose **Change → Details** for the usual inspector. **Mount** reopens the room. Use `#details` or `#present` to open a bundle directly in either earlier mode. Without a mount rule, the inspector still opens first.
 
@@ -94,9 +94,31 @@ Agents can search `discover_tools` for `wall mount` and pass the same rules to `
 
 The report's `mount.offsetsM` are rest-relative translations at `timesS`. The first pose is held through 1.35 s. The part rises in front of all fixed bounds, moves back above them and follows the checked extraction ray in reverse to seat at 5.45 s. `clearanceMm` measures separation along Z during lift and Y during approach. For Ridge both gaps are 156 mm. For Linde both are 125 mm. These gaps exclude the final seating contact.
 
-The articulated grip and paint pattern are calibrated for Ridge only. The room, lighting, person, livery and mounting motion stay out of the editable scene and GLBs. Only the payload moves in the review. The tug is constrained to one axis with a gravity-based return. It cannot predict tipping, retention, support loads, fastener strength or collisions with the illustrative surroundings. Check real hardware separately.
+The articulated grip and paint pattern are calibrated for Ridge only. The room, lighting, person, livery and mounting motion stay out of the editable scene and GLBs. Only the payload moves in the review. By default a tug stays in the vertical extraction lane and gravity returns the part to its seat.
 
 For the [browser regression](../tests/disassembly/mount_browser.py), use the same Playwright setup as above and run `python3 -B tests/disassembly/mount_browser.py target/debug/feta`. The hand targets follow the object's trajectory, an approach also explored in [OMOMO](https://lijiaman.github.io/projects/omomo/) (SIGGRAPH Asia 2023). Feta solves the limbs analytically. The WebGL shadow pass uses projected depth and filtered coverage, related to the [Three.js r188 contact shadow example](https://github.com/mrdoob/three.js/blob/r188/examples/webgl_shadow_contact.html).
+
+### Pull a part off its supports
+
+Generate either example above, hang the part, then click **Tug** or drag it up until **Release to drop** appears. Release it there to clear the supports and tip it forward. Drag back down before releasing to cancel the drop. The middle dock button pauses and resumes the fall. After landing, tap a surface and save a change request. The picked point is in the original assembled coordinates. **Reset the board** puts it back on the brackets and keeps your camera controls. **Restart** returns to the opening scene.
+
+![The board clearing the supports, tipping forward and resting on the floor](images/ridge-release.jpg)
+
+For your own model, add `"drop":true` inside `mount`. This is optional in the rules file and both MCP tools. The returned `mount.drop` object describes the same trajectory the viewer uses.
+
+| Field | How to read it |
+| --- | --- |
+| `outM`, `radiusM` | After lifting by `mount.offsetsM[1][1]`, the part moves along +Z to this rest-relative offset. The turn radius encloses the mesh around its bounding box centre along X. |
+| `clearanceMm` | Minimum guaranteed forward gap between the entire turning cylinder and all fixed parts. The planner extends the withdrawal if needed. This gap is distinct from the approach and lift gaps. |
+| `impactS` | Time from the end of withdrawal to first floor contact. The automatic tug adds 0.39 s for the lift and 0.30 s for withdrawal. Manual release adds just the withdrawal. |
+| `spinRadS`, `gravityMps2` | The launch supplies positive X spin, capped at 4.5 rad/s and 1 m/s at the outer radius. Vertical speed starts at zero. Centre height drops by ½gt² until impact. |
+| `profileYZ`, `landingKeys` | Extreme mesh points in local metres, then contact poses as [time since launch in seconds, centre height above the floor in metres, angle in radians]. |
+
+The solver checks the lowest point of the rotated profile, including bindings and trim. After first contact it applies normal impulses and angular damping at 720 Hz, sampling at 60 Hz until quiet or two seconds after impact. The viewer checks support again between samples. For Ridge, the swept cylinder clears the brackets by at least 77.37 mm and impact occurs 0.571 s after launch. For Linde the corresponding values are 80.73 mm and 0.471 s.
+
+This is a guided release with a smooth floor, box inertia and an assumed initial spin. It cannot predict retention, fastener loads, breakage or collisions with the illustrative furnishings. Test the hardware separately. The projected convex profile must have 3–4,096 vertices.
+
+The swept clearance check addresses the curved paths discussed in [Intersection-free Rigid Body Dynamics](https://ipc-sim.github.io/rigid-ipc/) (2021). The fixed simulation steps follow the principle in [Box2D’s simulation guide](https://box2d.org/documentation/md_simulation.html). Feta uses its own one-axis solver. Run [the browser checks](../tests/disassembly/release_browser.py) with `python3 -B tests/disassembly/release_browser.py target/debug/feta`.
 
 ## Specify service constraints
 

@@ -10,8 +10,9 @@ function roomRenderer(gl) {
     uniform float unit;
     varying mediump float height;
     ${lightFrame}
+    ${partRotation}
     void main() {
-      vec3 p=(vertex+offset-base)/unit;
+      vec3 p=(rotatePart(vertex)+offset-base)/unit;
       height=p.z/6.;
       gl_Position=vec4(lightUV(p)*2.-1.,1.-2.*height,1.);
     }
@@ -22,7 +23,7 @@ function roomRenderer(gl) {
   `);
   const uniforms=(program,names)=>Object.fromEntries(names.split(' ').map(k=>[k,gl.getUniformLocation(program,k)]));
   const loc=uniforms(lit,'origin scale roomOrigin basis unit outline kind eye');
-  const light=uniforms(depth,'base offset unit');
+  const light=uniforms(depth,'base offset unit tilt');
   const vertex=gl.getAttribLocation(depth,'vertex');
   const attributes=['vertex','normal','tint'].map(k=>gl.getAttribLocation(lit,k));
   const texture=gl.createTexture(), target=gl.createFramebuffer(), z=gl.createRenderbuffer();
@@ -39,6 +40,16 @@ function roomRenderer(gl) {
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   const roomBox=roomMesh(), furniture=roomMesh(), human=roomMesh();
   roomBox.box([x,floor+1.5*size,wall+2.5*size],[6*size,3*size,5*size],'#fff');
+  // Continue the parquet past the cutaway walls when following a landing.
+  // Only the downward-facing triangles of the room shell are floor.
+  if(mount.drop) {
+    const vertices=roomBox.data;
+    for(let i=0;i<vertices.length;i+=9) {
+      if(vertices[i+4]!==-1) continue;
+      vertices[i]=x+Math.sign(vertices[i]-x)*10*size;
+      vertices[i+2]=wall+Math.sign(vertices[i+2]-wall-2.5*size)*10*size;
+    }
+  }
   furnishRoom(furniture,room);
   function uploadProp(mesh) {
     mesh.buffer??=gl.createBuffer();
@@ -54,8 +65,7 @@ function roomRenderer(gl) {
   }
   uploadProp(localProps);
   let stamp;
-  function relight() {
-    const key=[seconds,pull?.amount].join(',');
+  function relight(key) {
     if(stamp===key) return;
     stamp=key;
     if(ridge) {
@@ -73,6 +83,7 @@ function roomRenderer(gl) {
     gl.enableVertexAttribArray(vertex);
     function cast(mesh,offset,stride) {
       gl.uniform3fv(light.offset,offset);
+      setPartTilt(gl,light.tilt,mesh.tilt);
       gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);
       gl.vertexAttribPointer(vertex,3,gl.FLOAT,false,stride,0);
       gl.drawArrays(gl.TRIANGLES,0,mesh.length);
@@ -109,7 +120,7 @@ function roomRenderer(gl) {
     gl.enable(gl.CULL_FACE);
   }
   return (camera,pass)=>{
-    if(pass==='prepare') return relight();
+    if(pass==='prepare') return relight(camera.pose);
     if(pass==='background') {
       setup(camera);
       gl.bindTexture(gl.TEXTURE_2D,texture);

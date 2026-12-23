@@ -42,6 +42,7 @@ function resetCamera() {
 }
 function setPresentation(on,room=false) {
   if(mounting && seconds===mount.durationS) time=0;
+  fallen=false;
   mounting=!!(on && room && payload);
   document.body.classList.toggle('mount',mounting);
   pull=null;
@@ -158,7 +159,8 @@ function positionPanel(panel,x,y) {
   const w=panel.offsetWidth, h=panel.offsetHeight;
   const left=clamp(x-w/2,6,innerWidth-w-6);
   const limit=(window.visualViewport?.height||innerHeight)-78-h;
-  const top=clamp(y-h-32>48?y-h-32:y+32,Math.min(48,Math.max(0,limit)),Math.max(0,limit));
+  const gap=fallen && panel===action?84:32;
+  const top=clamp(y-h-gap>48?y-h-gap:y+gap,Math.min(48,Math.max(0,limit)),Math.max(0,limit));
   panel.style.left=left+'px';
   panel.style.top=top+'px';
   const line=$('leader').firstElementChild, dot=line.nextElementSibling;
@@ -170,26 +172,25 @@ function positionPanel(panel,x,y) {
   dot.setAttribute('cy',y);
 }
 function placeAction(project) {
-  const title=playing?'Pause':pausedStep!==null?'Resume':mounting?mountLabel()+' '+payload.name:time===count?'Reassemble':'Disassemble';
+  const title=playing?'Pause':pausedStep!==null?'Resume':mounting?mountTitle():time===count?'Reassemble':'Disassemble';
   if(watch.title!==title) {
     watch.title=title;
     watch.setAttribute('aria-label',title);
-    watch.querySelector('path').setAttribute('d',playing?'M7 5v14M17 5v14':'M6 4l13 8-13 8Z');
+    watch.querySelector('path').setAttribute('d',title==='Pause'?'M7 5v14M17 5v14':'M6 4l13 8-13 8Z');
   }
   const p=activePart();
   const editing=!editor.hidden;
   const movable=mounting?p===payload:!!p?.move;
-  pin.hidden=playing!==0 || !p || (!editing && !movable);
+  pin.hidden=playing!==0 || !p || (!editing && (!movable || dropping()));
   if(pin.hidden) return;
-  const point=p.pin?.map((v,k)=>v-p.center[k]+p.moved[k]) || p.moved;
+  const point=p.pin?pointOnPart(p,p.pin):p.moved;
   const [x,y]=project(mounting && !editing?mountPin():point);
   action.hidden=editing;
-  $('partAction').hidden=!movable;
+  $('partAction').hidden=!movable || dropping();
   if(movable) {
     const back=time>p.order;
     const verb=mounting?mountLabel():back?'Fit':'Remove';
-    const tug=mounting && seconds===mount.durationS && !reduced.matches;
-    const text=(tug?'Tug':verb)+(mounting?' the ':' ')+p.name;
+    const text=actionText(p,verb);
     if(action.lastChild.textContent!==text) action.lastChild.textContent=text;
     if($('partAction').textContent!==verb) $('partAction').textContent=verb;
   }

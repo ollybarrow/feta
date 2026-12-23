@@ -11,6 +11,7 @@ function mountAngles() {
   pitch=mix(.32,.19,zoomIn());
 }
 function rewindMount() {
+  fallen=false;
   seconds=0;
   pull=null;
   pausedStep=null;
@@ -36,6 +37,8 @@ function runMount(goal) {
   update();
 }
 function toggleMount() {
+  if(dropping()) return pauseDrop();
+  if(fallen) return resetDrop();
   if(playing) {
     playing=0;
     pausedStep=targetStep;
@@ -65,10 +68,10 @@ function mountOffset(t) {
   return offset;
 }
 
-// Only the verified +Y extraction lane is draggable. A release drops the
-// part back to its seat, with no bounce or sideways velocity.
+// Drag along the verified +Y extraction lane. A partial pull returns to
+// the seat. Only a full lift can hand off to the outward withdrawal.
 function startTug(e) {
-  if(e.shiftKey || !mounting || pull || playing || seconds!==mount.durationS || fingers.size!==1) return;
+  if(fallen || e.shiftKey || !mounting || pull || playing || seconds!==mount.durationS || fingers.size!==1) return;
   if(renderer(true,e.offsetX,e.offsetY,false)!==payload) return;
   pull={id:e.pointerId,y:e.clientY,amount:0};
 }
@@ -77,13 +80,15 @@ function tug(e) {
   const max=mount.offsetsM[1][1];
   pull.amount=clamp((pull.y-e.clientY)/(pixelsPerMetre*Math.max(.2,Math.cos(pitch))),0,max);
   if(!editor.hidden) closeEditor();
-  pin.classList.add('moving');
+  pull.armed=!!mount.drop && pull.amount===max;
+  pin.classList.toggle('moving',!pull.armed);
   clearHover();
   draw();
   return true;
 }
 function releaseTug(commit) {
   if(!pull || pull.id===undefined) return;
+  if(commit && pull.armed) return beginDrop(true);
   if(commit && pull.amount && !reduced.matches)
     pull={amount:pull.amount,height:pull.amount,lift:0,release:performance.now()};
   else pull=null;
@@ -91,6 +96,7 @@ function releaseTug(commit) {
   draw();
 }
 function advanceTug(now) {
+  if(dropping()) return advanceDrop(now);
   if(pull.id!==undefined) return;
   const dt=Math.max(now-pull.release,0)/1000;
   pull.amount=dt<pull.lift ? pull.height*ramp(dt,0,pull.lift)
@@ -102,10 +108,14 @@ function advanceTug(now) {
   draw();
 }
 function mountLabel() {
+  if(fallen) return 'Reset';
   return seconds===mount.durationS?'Lower':'Hang';
 }
 function mountAction(button) {
+  if(dropping()) return closeEditor();
+  if(fallen) return resetDrop();
   if(seconds===mount.durationS && button===action && !reduced.matches) {
+    if(mount.drop) return beginDrop(false);
     setSpin(false);
     pull={height:mount.offsetsM[1][1]*.8,amount:0,lift:.65,release:performance.now()};
     pin.classList.add('moving');
@@ -119,7 +129,7 @@ $('action').onpointerleave=()=>{
   if(mounting) {clearHover();draw();}
 };
 function mountPin() {
-  const [x,y,z]=payload.moved;
+  const [x,y,z]=payload.center;
   const [w,h,d]=payload.half;
-  return [x+w*.31,y+h*.44,z-d*.45];
+  return pointOnPart(payload,[x+w*.31,y+h*.44,z-d*.45]);
 }

@@ -121,7 +121,7 @@ def main():
     dest.mkdir()
     (dest / "scene.json").write_text(json.dumps(scene, separators=(",", ":"))+"\n")
     (dest / "rules.json").write_text(json.dumps(rules, indent=2)+"\n")
-    rules["mount"] = dict(part="board", heightMm=1400, ridge=True)
+    rules["mount"] = dict(part="board", heightMm=1400, ridge=True, drop=True)
     (dest / "mount.json").write_text(json.dumps(rules, indent=2)+"\n")
 
 

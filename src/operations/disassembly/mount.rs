@@ -12,6 +12,8 @@ pub(super) struct Mount {
     height_mm: f64,
     #[serde(default)]
     ridge: bool,
+    #[serde(default)]
+    drop: bool,
 }
 
 pub(super) fn schema(name: &Value) -> Value {
@@ -22,6 +24,8 @@ pub(super) fn schema(name: &Value) -> Value {
             "part":name,
             "heightMm":{"type":"number","exclusiveMinimum":0,"maximum":5000,
                 "description":"Height of the seated part's bounding box centre above the floor, in mm."},
+            "drop":{"type":"boolean","default":false,
+                "description":"Plan a full pull off the supports, tip and gravity drop. Returns the turn clearance and floor contact poses."},
             "ridge":{"type":"boolean","default":false,
                 "description":"Add the illustrative human and paint treatment for the Ridge snowboard example."}
         }
@@ -93,13 +97,22 @@ impl Mount {
             .max(extent / 0.87)
             .max((top + p.high[1] - floor) / 2.7)
             .max((fixed.high[2].max(p.high[2] + reach) - wall) / 3.);
-        Ok(json!({
+        let mut report = json!({
             "part":self.part,"ridge":self.ridge,"room":{"floor":floor,"wall":wall,"x":centre(0),"size":size},
             "offsetsM":[[0.,start,reach],[0.,top,reach],[0.,top,0.],[0.,0.,0.]],
             "timesS":[1.35,2.65,3.85,5.45],"durationS":9.3,
             "clearanceMm":{"lift":(p.low[2]+reach-fixed.high[2])*1000.,
                            "approach":(p.low[1]+top-fixed.high[1])*1000.},
             "scope":"Rigid part only. Bounding-box separation during lift and approach, reversed +Y sweep for seating. Room, person, loads and grip are illustrative."
-        }))
+        });
+        if self.drop {
+            let points = meshes
+                .iter()
+                .filter(|mesh| mesh.name == self.part)
+                .flat_map(|mesh| mesh.indices.iter().map(|&i| mesh.positions[i as usize]));
+            report["drop"] =
+                super::drop::plan(points, p, fixed.high[2], reach, centre(1) + top - floor)?;
+        }
+        Ok(report)
     }
 }

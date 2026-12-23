@@ -1,6 +1,7 @@
 //! Remove one closed, rigid part at a time. Plan in the assembled rest frame,
 //! then park earlier parts outside every subsequent swept bounding box.
 mod cli;
+mod drop;
 mod mount;
 mod planner;
 mod sweep;
