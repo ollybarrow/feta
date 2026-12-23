@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 
 from fascia.vanes import DEFAULT_NOSE, TOLERANCE, VANES, checkpoints, ideal, recipe, seed, survey
-from surface import connect, measure_glb, pretty
+from surface import connect, discover_surfaces, measure_parts, pretty, record_calls
 
 
 def discover(client, baseline):
@@ -40,16 +40,10 @@ def manual_steps(call, source, nose_mm):
     return steps
 
 
-def score(client, model, nose_mm):
-    count = 0
-    errors = {}
-    for name in VANES:
-        samples = checkpoints(name, nose_mm)
-        result = measure_glb(client, model, samples)
-        if result["pointCount"] != len(samples["points"]):
-            raise ValueError(f"Missing samples on {name}")
-        count += result["pointCount"]
-        errors[name] = result["delivered"]
+def score(client, model, checks, grouped):
+    reports = measure_parts(client, model, checks, grouped)
+    count = sum(row["pointCount"] for row in reports)
+    errors = {row["name"]: row["delivered"] for row in reports}
     misses = sum(row["outsideTolerance"] for row in errors.values())
     return {
         "pass": misses == 0, "pointCount": count, "toleranceMm": TOLERANCE,
@@ -80,21 +74,14 @@ def bounds(client, model, locked):
     return readings
 
 
-def run(request, output, baseline, nose_mm):
-    all_calls = []
-
-    def client(tool, args):
-        all_calls.append(tool)
-        return request(tool, args)
-
+def run(request, output, baseline, nose_mm, grouped=False):
+    client, all_calls = record_calls(request)
     discovery = discover(client, baseline)
+    if grouped:
+        discovery["verify_surfaces"] = discover_surfaces(client)
     source = seed()
     plan = recipe(source, nose_mm)
-    calls = []
-
-    def call(tool, args):
-        calls.append(tool)
-        return client(tool, args)
+    call, calls = record_calls(client)
 
     revision = call("load", dict(scene=source))["revision"]
     original = client("export", dict(format="glb", ifRevision=revision))
@@ -105,17 +92,20 @@ def run(request, output, baseline, nose_mm):
     if sorted(result["changedParts"]) != sorted(VANES):
         raise ValueError(f"Unexpected part changes: {result['changedParts']}")
     model = call("export", dict(format="glb", ifRevision=result["revision"]))
+    if grouped:
+        scene = client("export", dict(format="json", ifRevision=result["revision"]))
 
-    # Discovery, independent reference construction and verification are
-    # excluded from the construction count for both workflows.
+    # Only load, modelling and GLB delivery count towards construction.
+    # All other calls, including the editable scene export, count towards the total.
     locked = plan["lockParts"]
     before = bounds(client, original, locked)
     after = bounds(client, model, locked)
     drift = max(abs(after[key] - value) * 1000 for key, value in before.items())
     if drift != 0:
         raise ValueError(f"Locked bounds moved by {drift} mm")
-    initial = score(client, original, nose_mm)
-    final = score(client, model, nose_mm)
+    checks = [checkpoints(name, nose_mm) for name in VANES]
+    initial = score(client, original, checks, grouped)
+    final = score(client, model, checks, grouped)
     target = client("load", dict(scene=ideal(source, nose_mm)))
     reference = client("export", dict(format="glb", ifRevision=target["revision"]))
     report = dict(baseline=baseline, noseMm=nose_mm, discovery=discovery,
@@ -124,6 +114,8 @@ def run(request, output, baseline, nose_mm):
                   lockedParts=len(locked), maxBoundDriftMm=drift, seed=initial, model=final)
     files = {"seed.glb": original, "model.glb": model, "ideal.glb": reference,
              "seed.json": source, "recipe.json": plan, "report.json": report}
+    if grouped:
+        files.update({"scene.json": scene, "checks.json": {"checks": checks}})
     output.mkdir(parents=True, exist_ok=False)
     for name, data in files.items():
         with (output / name).open("xb") as stream:
@@ -136,6 +128,8 @@ def main():
     parser.add_argument("feta", help="Feta executable name or path")
     parser.add_argument("-o", "--output", type=Path, required=True, help="New output directory")
     parser.add_argument("--baseline", action="store_true", help="Fit and stage eight parts manually")
+    parser.add_argument("--grouped", action="store_true",
+                        help="Verify all vanes per GLB together and save scene.json and checks.json")
     parser.add_argument("--nose-mm", type=float, default=DEFAULT_NOSE,
                         help="Additional depth at the centre of each vane in mm (default 5)")
     args = parser.parse_args()
@@ -146,7 +140,7 @@ def main():
     try:
         with subprocess.Popen([args.feta, "mcp", "--compact"], encoding="utf-8",
                               stdin=subprocess.PIPE, stdout=subprocess.PIPE) as server:
-            report = run(connect(server), args.output, args.baseline, args.nose_mm)
+            report = run(connect(server), args.output, args.baseline, args.nose_mm, args.grouped)
         for field in ("seed", "model"):
             del report[field]["parts"]
         print(pretty(report), end="")

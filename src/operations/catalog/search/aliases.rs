@@ -57,6 +57,7 @@ const TASKS: &[(&str, &str)] = &[
     ("revolve_profile", "turned pulley|round lathe profile|turned part|turned shaft|revolve profile|round pulley|lathe fillets|filleted shaft|revolve cross section|tolerance controlled lathe|turned solid|grooved roller|turned bushing"),
     ("extrude_profile", "extrude profile|extrude rounded mounting plate with holes|mounting plate holes|plate with slots|sketch to solid|native extrusion"),
     ("measure_surface_error", "surface error|surface deviation|reference points|point cloud deviation|scan accuracy|modelling accuracy|measure glb accuracy|distance to surface|check exported surface"),
+    ("verify_surfaces", "verify assembly surfaces|verify multiple surfaces|batch surface checks|check several parts|multi part surface deviation"),
     ("reverse_image", "image sketch|image cad|trace image|trace sketch"),
     ("reverse_orthographic", "orthographic reconstruction|front top silhouettes"),
     ("design_product", "enclosure|case board|housing|project box|design plate|design tray"),

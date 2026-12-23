@@ -88,6 +88,8 @@ function showFinish(color) {
 }
 function refreshTiles(p,color) {
   p.entry.lastChild.style.backgroundColor=color;
+  const tile=$('checkList').children[checks.findIndex(c=>c.name===p.name)]?.firstChild;
+  if(tile?.tile) thumbnail(p,tile);
   for(const tile of [p.entry.firstChild,p.row.querySelector('canvas')])
     if(tile.tile) thumbnail(p,tile);
 }

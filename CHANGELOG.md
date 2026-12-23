@@ -6,6 +6,8 @@
 
 ### Added
 
+- [Surface checks](docs/surface-checks.md) verify up to 32 named parts in one `verify_surfaces` request. Open `feta visualize` with `--checks` to compare native and Packed deviations, isolate a part and save a change request pinned to its largest miss.
+
 - [Three offline workspaces](docs/disassembly.md#switch-between-the-three-workspaces) let you inspect and edit parts in **Build station**, test motion in an expandable **Simulate** window and follow animated assembly steps in **Build it**. Switching views preserves applied edits and pauses playback.
 
 - [Wall mount drops](docs/disassembly.md#pull-a-part-off-its-supports) let you tug a part off its supports, watch it tip and land, then select the fallen part to request an edit. Agents can check rotation clearance and floor contact without changing the exported assembly.

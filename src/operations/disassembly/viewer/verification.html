@@ -1,0 +1,30 @@
+<section id="checkShelf" aria-label="Checked surfaces">
+  <h2>Surface checks</h2>
+  <p id="checkSummary"></p>
+  <div id="checkList"></div>
+</section>
+<div id="checkTitle">
+  <div id="checkStatus"></div>
+  <p id="checkTotal"></p>
+</div>
+<section id="checkCard" aria-label="Deviation inspector">
+  <div class="row">
+    <button id="prevCheck" title="Previous surface" aria-label="Previous surface"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button>
+    <label id="checkChoice">
+      <span id="checkName"></span>
+      <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+      <select id="checkMenu" aria-label="Choose checked part"></select>
+    </label>
+    <button id="nextCheck" title="Next surface" aria-label="Next surface"><svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>
+    <button id="isolateCheck" aria-pressed="false" title="Fit this part alone">
+      <svg viewBox="0 0 24 24"><path d="m12 5 7 4v7l-7 4-7-4V9zM5 9l7 4 7-4m-7 4v7M2 6V2h4m12 0h4v4M2 18v4h4m12 0h4v-4"/></svg>
+      Isolate
+    </button>
+  </div>
+  <div id="checkStats" aria-live="polite" aria-atomic="true">
+    <button id="nativePeak" title="Locate the largest native deviation">Native max<b></b></button>
+    <button id="packedPeak" title="Locate the largest decoded Packed deviation">Packed max<b></b></button>
+    <div>Tolerance<b id="checkLimit"></b></div>
+  </div>
+  <p id="checkDetail"></p>
+</section>

@@ -54,7 +54,8 @@ $('restart').onclick=()=>{
 };
 document.addEventListener('keydown',e=>{
   if(presenting && e.key==='Escape') {
-    if(station==='build' && narrow.matches && !tray.hidden) $('hideParts').click();
+    if(checking) switchStation('build');
+    else if(station==='build' && narrow.matches && !tray.hidden) $('hideParts').click();
     else if(inset) switchStation('build');
     else if(editor.hidden) setPresentation(false);
     else closeEditor();
@@ -71,7 +72,8 @@ function hoverAt(e) {
   hoverFrame=requestAnimationFrame(()=>{
     if(!presenting || inset || station==='guide' || !renderer || playing || rotating || pull || fingers.size) return;
     const hit=renderer(true,e.offsetX,e.offsetY,false);
-    if(station==='build' && editor.hidden) tagPart(hit,e.clientX,e.clientY);
+    if(checking && !checkedPart(hit)) {clearHover();draw();return}
+    if(!checking && station==='build' && editor.hidden) tagPart(hit,e.clientX,e.clientY);
     if(hit!==hoverPart) {
       hoverPart=hit;
       canvas.style.cursor=hit?'pointer':'';
@@ -81,6 +83,10 @@ function hoverAt(e) {
 }
 canvas.addEventListener('pointerleave',()=>{clearHover();draw()});
 function pickPart(hit) {
+  if(checking) {
+    if(checkedPart(hit)) showCheck(checks.findIndex(c=>c.name===hit.name));
+    return;
+  }
   pausedStep=null;
   clearHover();
   closeEditor();

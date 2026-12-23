@@ -26,6 +26,8 @@ struct Viewer<'a> {
     blocked: &'a Value,
     anchor: &'a Value,
     mount: &'a Value,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    verification: Option<&'a Value>,
 }
 
 pub(super) fn viewer(session: &Session, result: &Value) -> Result<String, Fault> {
@@ -50,21 +52,25 @@ pub(super) fn viewer(session: &Session, result: &Value) -> Result<String, Fault>
         blocked: &result["blocked"],
         anchor: &result["anchor"],
         mount: &result["mount"],
+        verification: result.get("verification"),
     };
     let safe = serde_json::to_string(&data)?.replace('<', "\\u003c");
     Ok(template::HTML.replacen("__FETA_EXPLOSION__", &safe, 1))
 }
 
-const HELP: &str = "feta visualize SCENE.json -o NEW.html
+const HELP: &str = "feta visualize SCENE.json [--checks CHECKS.json] -o NEW.html
 Open a static model or snapshot in an offline 3D viewer. Select parts, preview colours
-and save an edited scene. For planned assembly playback use feta disassemble.";
+and save an edited scene. Use --checks to compare native and Packed surfaces against
+a verify_surfaces checks array wrapped in a JSON object. For planned assembly playback use feta disassemble.";
 
 pub fn visualize_cli(args: &[String]) -> Result<Value, Fault> {
     if args.is_empty() || args == ["--help"] || args == ["-h"] {
         return Ok(json!({"usage": HELP}));
     }
-    let [file, flag, dest] = args else {
-        return Err(HELP.into());
+    let (file, checks, flag, dest) = match args {
+        [file, flag, dest] => (file, None, flag, dest),
+        [file, key, checks, flag, dest] if key == "--checks" => (file, Some(checks), flag, dest),
+        _ => return Err(HELP.into()),
     };
     let path = Path::new(dest);
     if !matches!(flag.as_str(), "-o" | "--output") || path.extension().is_none_or(|v| v != "html") {
@@ -76,7 +82,16 @@ pub fn visualize_cli(args: &[String]) -> Result<Value, Fault> {
     if !(1..=MAX_PARTS).contains(&meshes.len()) || triangles > sweep::MAX_TRIANGLES {
         return Err("visualize expects 1–120 parts and at most 400000 triangles".into());
     }
-    let html = viewer(&session, &json!({"steps":[], "blocked":[]}))?;
+    let mut data = json!({"steps":[], "blocked":[]});
+    if let Some(plan) = checks {
+        data["verification"] = operations::verify_surfaces::for_viewer(&session, Path::new(plan))?;
+    }
+    let html = viewer(&session, &data)?;
     operations::write_new(path, html.as_bytes(), |_| Ok(()))?;
-    Ok(json!({"path":dest, "parts":meshes.len(), "triangles":triangles, "bytes":html.len()}))
+    let mut result =
+        json!({"path":dest, "parts":meshes.len(), "triangles":triangles, "bytes":html.len()});
+    if checks.is_some() {
+        result["verification"] = data["verification"].take();
+    }
+    Ok(result)
 }

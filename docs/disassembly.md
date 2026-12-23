@@ -46,7 +46,7 @@ Use **Parts** to reach a small or hidden component without moving the camera. On
 
 The **X**, **Y** and **Z** buttons align the camera to the right, top and front views. **Fit model** centres the view at the current angle. **Reset view** also restores the original angle.
 
-Append the fragment to the viewer address before opening it. Narrow screens may show just the cube, play and book icons. A static `feta visualize` file supports Build station only. Use [the speaker command](#try-the-speaker-driver) to generate a motion plan. **Simulate** plays the planned removal and reassembly, or the [wall mount action](#review-a-wall-mount-in-use) when the rules specify one.
+Append the fragment to the viewer address before opening it. Narrow screens may show just the cube, play and book icons. A static `feta visualize` file opens in Build station unless you add [`--checks CHECKS.json`](surface-checks.md) to start in Surface checks. Use `#build` to start that file in Build station. Use [the speaker command](#try-the-speaker-driver) to generate a motion plan. **Simulate** plays the planned removal and reassembly, or the [wall mount action](#review-a-wall-mount-in-use) when the rules specify one.
 
 **Build it** needs a complete plan. It reverses both the removal order and each movement direction, keeping the anchor fixed. Cove starts by lowering the diaphragm 29 mm along −Y onto the base and ends with the three screws. Ridge fits the board onto its existing brackets in one step. The travel distances describe the exploded layout. Check real insertion depth, tool access, threads, torque and load limits separately.
 
@@ -69,7 +69,7 @@ This static view accepts 1–120 named parts and at most 400,000 triangles. It w
 3. Pick a swatch or type `make this black`, `orange` or a six-digit hex colour such as `#DA632C`. **Preview** changes the display. **Apply** keeps the colour for this session. **Undo** restores the previous colour. Closing or switching parts cancels an unapplied preview.
 4. **Save scene** downloads the assembled scene with applied colours, in metres. Rebuild with `feta build scene.json -o revised.glb`. Keep the original project for semantic groups, recipes, history and disassembly rules. The viewer saves scene data only. Its flat shading approximates the colours of the final materials.
 
-For a request like “shorten this screw by 2 mm”, choose **Save request**. Give the agent both JSON downloads. The request contains the scene name, selected part, instruction, other part names in `lockParts`, and an approximate rest-space point in metres. Check `pointSource` for a depth-buffer pick or a bounds centre. Use actual geometry for dimensions. The page never sends or executes the instruction. Confirm the matching model, apply [guarded edits](guarded-edits.md) and repeat the relevant checks.
+For a request like “shorten this screw by 2 mm”, choose **Save request**. Give the agent both JSON downloads. The request contains the scene name, selected part, instruction, other part names in `lockParts`, and an approximate rest-space point in metres. Check `pointSource` for a depth-buffer pick, a bounds centre or a [measured surface](surface-checks.md). Use actual geometry for dimensions. The page never sends or executes the instruction. Confirm the matching model, apply [guarded edits](guarded-edits.md) and repeat the relevant checks.
 
 ### Hang a snowboard
 

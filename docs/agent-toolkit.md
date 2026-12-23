@@ -53,6 +53,7 @@ Use the same requests in `feta serve` or pass each `args` object directly to `di
 | `align measured landmarks` | `register_landmarks` | Fit a rigid pose and check selected surfaces in the export. |
 | `plate with slots` | `extrude_profile` | Make an editable part from an outline and through cuts. |
 | `fit surface to grid` | `fit_surface` | Fit an editable spline through measured points. |
+| `verify assembly surfaces` | [`verify_surfaces`](surface-checks.md) | Check multiple named parts in one GLB request. |
 | `point cloud deviation` | `measure_surface_error` | Find the worst miss on a live part or exported GLB. |
 | `is this watertight?` | `inspect_geometry` | Inspect welded mesh topology. |
 | `3D print this` | `print` | Estimate a job or prepare a build plate. |

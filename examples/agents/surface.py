@@ -67,6 +67,44 @@ def measure_glb(call, model, samples):
     return call("measure_surface_error", dict(samples, glbBase64=encoded))
 
 
+def record_calls(request):
+    calls = []
+
+    def call(tool, args):
+        calls.append(tool)
+        return request(tool, args)
+
+    return call, calls
+
+
+def discover_surfaces(call):
+    name = "verify_surfaces"
+    query = "verify assembly surfaces"
+    ranked = call("discover_tools", dict(query=query, limit=4))["ranked"]
+    if name not in ranked[:4]:
+        raise ValueError(f"Cannot discover {name} for {query!r}")
+    tool = call("discover_tools", dict(name=name))["tool"]
+    fields = tool["inputSchema"]["properties"]
+    if tool["name"] != name or "glbBase64" not in fields or "checks" not in fields:
+        raise ValueError("Missing grouped surface verification schema")
+    if not {"name", "unit", "points", "tolerance"} <= fields["checks"]["items"]["properties"].keys():
+        raise ValueError("Missing part measurement fields")
+    return ranked
+
+
+def measure_parts(call, model, checks, grouped):
+    if grouped:
+        args = dict(checks=checks, glbBase64=base64.b64encode(model).decode("ascii"))
+        reports = call("verify_surfaces", args)["parts"]
+    else:
+        reports = [measure_glb(call, model, check) for check in checks]
+    expected = {check["name"]: len(check["points"]) for check in checks}
+    actual = {report["name"]: report["pointCount"] for report in reports}
+    if len(expected) != len(checks) or len(actual) != len(reports) or expected != actual:
+        raise ValueError("Unexpected part names or sample counts in verification")
+    return reports
+
+
 def check(call, model, samples):
     if "glbBase64" in samples:
         raise ValueError("Select the model by path and omit glbBase64 from samples")

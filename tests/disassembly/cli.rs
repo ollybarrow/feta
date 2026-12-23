@@ -137,3 +137,61 @@ fn visualize_embeds_editable_open_surfaces_without_claiming_a_path() {
     assert!(!invoke("view.html").status.success());
     assert_eq!(fs::read_to_string(path).unwrap(), "keep me");
 }
+
+#[test]
+fn visualize_computes_checks_from_source_and_preserves_misses_in_the_page() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let name = "lid</script>";
+    fs::write(root.join("input.json"), touching(name).to_string()).unwrap();
+    let invoke = |checks: &str| {
+        fs::write(root.join("checks.json"), checks).unwrap();
+        Command::new(env!("CARGO_BIN_EXE_feta"))
+            .current_dir(root)
+            .args([
+                "visualize",
+                "input.json",
+                "--checks",
+                "checks.json",
+                "-o",
+                "review.html",
+            ])
+            .output()
+            .unwrap()
+    };
+    let path = root.join("review.html");
+    let mut plan = json!({"checks":[
+        {"name":"base","unit":"mm","points":[[0,10,0]],"tolerance":0.01},
+        {"name":name,"unit":"mm","points":[[0,15,0]],"tolerance":0.01}
+    ]});
+    for invalid in [
+        r#"{"checks":[],"checks":[]}"#.to_string(),
+        json!({"checks":plan["checks"],"glbBase64":""}).to_string(),
+        json!({"checks":plan["checks"],"pass":true}).to_string(),
+    ] {
+        assert!(!invoke(&invalid).status.success());
+        assert!(!path.exists());
+    }
+    plan["checks"][0]["glbBase64"] = json!("override");
+    assert!(!invoke(&plan.to_string()).status.success());
+    plan["checks"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("glbBase64");
+    let result = invoke(&plan.to_string());
+    assert!(result.status.success(), "{result:?}");
+    let report: Value = serde_json::from_slice(&result.stdout).unwrap();
+    let html = fs::read_to_string(&path).unwrap();
+    assert!(!html.contains(name));
+    let (_, payload) = html.split_once("type=\"application/json\">").unwrap();
+    let data: Value = serde_json::from_str(payload.split_once("</script>").unwrap().0).unwrap();
+    assert_eq!(data["verification"], report["verification"]);
+    assert_eq!(data["verification"]["failedParts"], 1);
+    assert_eq!(data["verification"]["parts"][1]["name"], name);
+    let lid = &data["verification"]["parts"][1];
+    for surface in ["native", "packed"] {
+        assert_eq!(lid[surface]["outsideTolerance"], 1);
+    }
+    assert!(data["source"].get("verification").is_none());
+    assert!(data["pass"].is_null());
+}

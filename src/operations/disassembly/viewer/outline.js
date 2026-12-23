@@ -111,5 +111,6 @@ function pinHit({part,u,v,depth},origin,axes,span) {
   const x=(u-.5)*span[0], y=(.5-v)*span[1], z=(.5-depth)*span[2];
   const offset=origin.map((value,k)=>
     value+x*right[k]+y*up[k]+z*eye[k]-part.moved[k]);
+  delete part.measurement;
   part.pin=turnX(offset,-(part.tilt||0)).map((v,k)=>v+part.center[k]);
 }

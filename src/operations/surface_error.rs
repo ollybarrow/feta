@@ -12,7 +12,7 @@ use crate::{
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-const MAX_POINTS: usize = 16_384;
+pub(super) const MAX_POINTS: usize = 16_384;
 
 pub(super) fn descriptors() -> Vec<Value> {
     let mut unit = crate::protocol::schema()["properties"]["unit"].clone();
@@ -43,14 +43,13 @@ pub(super) fn descriptors() -> Vec<Value> {
 }
 
 #[derive(Deserialize)]
-struct Request {
-    name: String,
-    points: Vec<V>,
+#[serde(deny_unknown_fields)]
+pub(super) struct Check {
+    pub name: String,
+    pub points: Vec<V>,
     tolerance: f64,
     #[serde(default)]
     unit: Unit,
-    #[serde(default, rename = "includeSamples")]
-    include_samples: bool,
 }
 
 fn validate(points: &[V], tolerance: f64) -> Result<(), &'static str> {
@@ -123,39 +122,64 @@ fn measure_batch(
     Ok(result)
 }
 
-pub(super) fn run(s: &Session, _: &str, args: Value) -> Result<Value, Fault> {
-    let mut req = Request::deserialize(&args)?;
-    if !valid_name(&req.name) {
-        return Err("invalid part name".into());
+impl Check {
+    pub fn normalize(&mut self) -> Result<(), Fault> {
+        if !valid_name(&self.name) {
+            return Err("invalid part name".into());
+        }
+        let factor = self.unit.metres();
+        self.tolerance *= factor;
+        for point in &mut self.points {
+            *point = scale(*point, factor);
+        }
+        validate(&self.points, self.tolerance)?;
+        Ok(())
     }
-    let factor = req.unit.metres();
-    req.tolerance *= factor;
-    for point in &mut req.points {
-        *point = scale(*point, factor);
+
+    pub fn compare(
+        &self,
+        live: Option<&[&Mesh]>,
+        decoded: &[Mesh],
+        samples: bool,
+    ) -> Result<Value, Fault> {
+        let check = |mesh: &Mesh| measure_batch(mesh, &self.points, self.tolerance, samples);
+        let mut report = json!({
+            "name":self.name,"pointCount":self.points.len(),"toleranceMm":self.tolerance * 1000.
+        });
+        if let Some(meshes) = live {
+            let mesh = meshes
+                .iter()
+                .find(|m| m.name == self.name)
+                .ok_or_else(|| format!("unknown part {:?}", self.name))?;
+            report["native"] = check(mesh)?;
+        }
+        let mesh = decoded
+            .iter()
+            .find(|m| m.name == self.name)
+            .ok_or_else(|| format!("GLB has no part {:?}", self.name))?;
+        let result = check(mesh)?;
+        report["pass"] =
+            json!(result["pass"] == true && (live.is_none() || report["native"]["pass"] == true));
+        report[if live.is_none() {
+            "delivered"
+        } else {
+            "packed"
+        }] = result;
+        Ok(report)
     }
-    validate(&req.points, req.tolerance)?;
-    let check = |mesh: &Mesh| measure_batch(mesh, &req.points, req.tolerance, req.include_samples);
-    let mut report = json!({
-        "name":req.name,"pointCount":req.points.len(),"toleranceMm":req.tolerance * 1000.
-    });
-    let supplied = args.get("glbBase64").is_some();
-    if !supplied {
-        let mesh = s
-            .meshes()
-            .into_iter()
-            .find(|m| m.name == req.name)
-            .ok_or_else(|| format!("unknown part {:?}", req.name))?;
-        report["native"] = check(mesh)?;
+}
+
+pub(super) fn run(s: &Session, _: &str, mut args: Value) -> Result<Value, Fault> {
+    let obj = args.as_object_mut().ok_or("expected arguments")?;
+    let supplied = obj.remove("glbBase64");
+    let samples = obj.remove("includeSamples").is_some_and(|v| v == true);
+    let mut check: Check = serde_json::from_value(args)?;
+    check.normalize()?;
+    let live = supplied.is_none().then(|| s.meshes());
+    let mut source = json!({});
+    if let Some(glb) = supplied {
+        source["glbBase64"] = glb;
     }
-    let glb = import::glb(&delivery::model(s, &args, false)?)?;
-    let mesh = glb
-        .meshes
-        .iter()
-        .find(|m| m.name == req.name)
-        .ok_or_else(|| format!("GLB has no part {:?}", req.name))?;
-    let decoded = check(mesh)?;
-    report["pass"] =
-        json!(decoded["pass"] == true && (supplied || report["native"]["pass"] == true));
-    report[if supplied { "delivered" } else { "packed" }] = decoded;
-    Ok(report)
+    let glb = import::glb(&delivery::model(s, &source, false)?)?;
+    check.compare(live.as_deref(), &glb.meshes, samples)
 }

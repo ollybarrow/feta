@@ -116,7 +116,8 @@ $('handoff').onclick=()=>{
   } else {
     download('change-request.json',{
       scene:source.name,part:selected.name,instruction,
-      pointM:selected.pin||selected.center,pointSource:selected.pin?'pickedSurface':'boundsCenter',
+      pointM:selected.pin||selected.center,pointSource:selected.measurement?'measuredSurface':selected.pin?'pickedSurface':'boundsCenter',
+      surfaceCheck:selected.measurement,
       lockParts:parts.filter(p=>p!==selected).map(p=>p.name)
     });
     $('note').textContent='Share the request and saved scene with your agent. No automatic execution.';

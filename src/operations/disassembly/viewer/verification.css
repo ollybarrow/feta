@@ -1,0 +1,83 @@
+#checkShelf,#checkCard,#checkTitle { display:none; position:fixed }
+body.checking {
+  --shelf:clamp(212px,22vw,272px); --results:max(166px,146px + var(--edge));
+  --left:calc(var(--shelf) + var(--edge)) !important;
+}
+.checking :is(#partsPanel,#dock,#benchInfo) { display:none!important }
+.checking #stage { bottom:var(--results) }
+.checking #compass { bottom:var(--results); right:6px }
+.checking #benchCamera { top:calc(50% - 38px) }
+.checking :is(#checkShelf,#checkCard) {
+  display:flex; flex-direction:column; border-radius:18px; background:white; box-shadow:var(--shadow);
+}
+#checkShelf {
+  left:var(--edge); width:var(--shelf); top:calc(var(--bar) + var(--edge));
+  padding:16px 8px 8px; max-height:calc(100dvh - var(--bar) - 2*var(--edge));
+}
+#checkShelf h2,#checkSummary { padding-inline:10px }
+#checkSummary,#checkTotal,#checkDetail { font-size:12px; color:var(--dim); margin-top:2px }
+#checkList { margin-top:12px; scrollbar-width:thin; overflow:auto }
+#checkList button { padding:8px; justify-content:flex-start; width:100%; text-align:left; border-radius:12px }
+#checkList span { min-width:0 }
+#checkList b,#checkName { display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; font-weight:600 }
+#checkList small { display:block; font-size:11px; margin-top:4px; letter-spacing:0; font-weight:500 }
+#checkList i {
+  margin-left:auto; font:700 13px/20px var(--sans); border-radius:50%; width:20px; flex:none; text-align:center;
+}
+#checkStatus,#checkList i { background:#dcf5eb; color:#00654c }
+#checkStatus.miss,#checkList .miss i { background:#ffeadf; color:#aa3815 }
+#checkList [aria-pressed=true] { background:var(--tint); color:var(--blue) }
+#checkList [aria-pressed=true] .tile { background:white }
+.checking #checkTitle {
+  display:block; top:calc(var(--bar) + var(--edge)); left:calc(var(--left) + var(--edge)); pointer-events:none;
+}
+#checkStatus { display:inline-block; padding:6px 11px; border-radius:18px; font-size:13px; font-weight:600 }
+#checkTotal { margin:6px 0 0 6px }
+#checkCard {
+  left:calc(50% + var(--left)/2); transform:translateX(-50%);
+  width:min(458px,100% - var(--left) - 24px); padding:10px 12px;
+  bottom:max(var(--edge),env(safe-area-inset-bottom)); gap:7px;
+}
+#checkCard .row { gap:2px }
+#checkChoice { display:flex; align-items:center; justify-content:center; gap:5px; position:relative; min-width:0; flex:1 }
+#checkChoice svg { width:15px }
+#checkMenu { position:absolute; inset:0; width:100%; min-height:36px; opacity:0; cursor:pointer; font-size:16px }
+#checkChoice:focus-within { outline:2px solid var(--blue); border-radius:4px }
+#checkName { font-size:15px; letter-spacing:-.02em }
+#isolateCheck { margin-left:8px; gap:6px; background:var(--soft); padding:9px 13px; border-radius:10px }
+#isolateCheck:hover { background:var(--tint) }
+#isolateCheck[aria-pressed=true] { color:white; background:var(--blue) }
+#checkStats { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; text-align:center }
+#checkStats > * { display:block; padding:7px 2px; font:500 12px/1.4 var(--sans); color:var(--dim); border-radius:10px }
+#checkStats b { display:block; color:var(--ink); font-size:14px; letter-spacing:-.02em }
+#checkStats [aria-pressed=true] { background:#e3f6ef; color:#036452 }
+#checkStats [aria-pressed=true].miss { background:#ffede5; color:#a83613 }
+#checkStats [aria-pressed=true] b { color:inherit }
+#checkDetail { text-align:center; margin:0 }
+.static:has(#toChecks:not([hidden])):not(.present) header { padding-right:325px }
+@media (max-width:740px) {
+  body.checking { --left:0px!important }
+  .checking #checkShelf,.static:has(#toChecks:not([hidden])) :is(#project,header .badge) { display:none }
+  .checking #benchCamera { top:auto; bottom:calc(var(--results) + 12px) }
+  .checking #compass { left:4px; bottom:calc(var(--results) + 8px) }
+  .checking #checkStatus { font-size:12px; padding:5px 8px }
+  .checking:has(#orbit.moved) #checkTitle { display:none }
+  #checkCard { padding:8px; bottom:max(10px,env(safe-area-inset-bottom)) }
+  #checkCard button { min-height:42px }
+  #isolateCheck { padding-inline:9px; margin-left:0 }
+  #checkStats b { font-size:13px }
+  #checkList .tile { display:none }
+}
+@media (max-width:440px) {
+  .static:has(#toChecks:not([hidden])) header .label { display:none }
+}
+@media (max-height:480px) {
+  body.checking { --shelf:min(286px,45vw); --results:0px; --left:var(--shelf)!important }
+  .checking #checkShelf,.checking #checkTitle,.checking #compass { display:none }
+  .checking #checkCard { left:8px; transform:none; width:var(--shelf); top:calc(var(--bar) + 12px); bottom:auto; max-height:calc(100dvh - var(--bar) - 20px); overflow:auto }
+  #isolateCheck svg { display:none }
+  #checkCard #isolateCheck { padding-inline:6px }
+  #checkDetail { font-size:11px }
+  #checkStats b { font-size:12px }
+  .checking #orbit { top:calc(var(--bar) + 4px); right:4px }
+}

@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 import subprocess
 
-from surface import connect, measure_glb, pretty
+from surface import connect, discover_surfaces, measure_parts, pretty, record_calls
 
 
 POSTS = {f"Post {i}": (x, y) for i, (x, y) in enumerate(
@@ -65,7 +65,7 @@ def design(resize=None):
     return recipe
 
 
-def verify(call, model, width):
+def checkpoints(width):
     # Probe the actual exported bore walls at mid-depth and both ends of the bezel.
     points = {"Back": [], "Bezel": []}
     for post, (x, y) in POSTS.items():
@@ -75,16 +75,21 @@ def verify(call, model, width):
                 a = math.tau * (i + 0.5) / 32
                 points[name].append([x + 2.2 * math.cos(a), y + 2.2 * math.sin(a), z])
     points["Bezel"].extend([[x, 0, 22.25] for x in (-width/2, width/2)])
-    errors = {}
-    for name, samples in points.items():
-        check = measure_glb(call, model, dict(name=name, unit="mm", tolerance=0.05, points=samples))
-        if not check["pass"]:
-            raise ValueError(f"Export outside tolerance on {name}")
-        errors[name] = check["delivered"]["maxErrorMm"]
-    return dict(sampleCount=sum(map(len, points.values())), maxErrorMm=max(errors.values()))
+    return [dict(name=name, unit="mm", tolerance=0.05, points=samples)
+            for name, samples in points.items()]
 
 
-def build(call, recipe, rev, output):
+def verify(call, model, checks, grouped):
+    reports = measure_parts(call, model, checks, grouped)
+    for row in reports:
+        if not row["pass"]:
+            raise ValueError(f"Export outside tolerance on {row['name']}")
+    return dict(sampleCount=sum(row["pointCount"] for row in reports),
+                maxErrorMm=max(row["delivered"]["maxErrorMm"] for row in reports))
+
+
+def build(call, recipe, rev, output, review=None):
+    grouped = review is not None
     proposal = dict(op="model_recipe", args=recipe)
     done = call("transaction", dict(ifRevision=rev, steps=[proposal]))
     expected = set(SHELL + BARS)
@@ -100,10 +105,18 @@ def build(call, recipe, rev, output):
         if not p["watertight"] or p["topology"]["components"] != 1 or not p["volumeM3"]:
             raise ValueError(f"Invalid solid: {p['part']}")
     model = call("export", dict(format="glb", ifRevision=revision))
+    if grouped:
+        scene = call("export", dict(format="json", ifRevision=revision))
     width = done["recipes"][0]["parameters"]["width"]
+    checks = checkpoints(width)
     report = dict(widthMm=width, changed=done["changedParts"], solids=len(parts),
-                  **verify(call, model, width))
+                  **verify(call, model, checks, grouped))
     output.mkdir(parents=True, exist_ok=False)
+    if grouped:
+        # Cumulative counts include discovery once for the entire session.
+        report.update(review, totalToolCalls=len(review["allToolCalls"]))
+        (output / "scene.json").write_bytes(scene)
+        (output / "checks.json").write_text(pretty(dict(checks=checks)), encoding="utf-8")
     (output / "recipe.json").write_text(pretty(recipe), encoding="utf-8")
     (output / "report.json").write_text(pretty(report), encoding="utf-8")
     (output / "model.glb").write_bytes(model)
@@ -116,6 +129,8 @@ def main():
     parser.add_argument("feta", help="Feta executable name or path")
     parser.add_argument("-o", "--output", required=True, type=Path)
     parser.add_argument("--width", default=188, type=int, help="New width in mm (161 to 260)")
+    parser.add_argument("--grouped", action="store_true",
+                        help="Verify all bores per GLB together and save scene.json and checks.json")
     args = parser.parse_args()
     if not 161 <= args.width <= 260:
         parser.error("--width must be between 161 and 260")
@@ -124,8 +139,13 @@ def main():
         with subprocess.Popen([args.feta, "mcp", "--compact"], encoding="utf-8",
                               stdin=subprocess.PIPE, stdout=subprocess.PIPE) as server:
             call = connect(server)
-            revision = build(call, design(), 0, args.output / "initial")
-            build(call, design(args.width), revision, args.output / "wider")
+            review = None
+            if args.grouped:
+                call, calls = record_calls(call)
+                review = dict(discovery={"verify_surfaces": discover_surfaces(call)},
+                              allToolCalls=calls)
+            revision = build(call, design(), 0, args.output / "initial", review)
+            build(call, design(args.width), revision, args.output / "wider", review)
     except (OSError, RuntimeError, ValueError, KeyError) as error:
         parser.error(str(error))
 

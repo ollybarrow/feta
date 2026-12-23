@@ -44,6 +44,7 @@ mod surface_error;
 mod sweep_tube;
 mod units;
 mod variants;
+mod verify_surfaces;
 mod video;
 mod vision;
 mod workflows;

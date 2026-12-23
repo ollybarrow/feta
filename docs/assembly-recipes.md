@@ -82,7 +82,7 @@ The [reference generator](../examples/agents/fascia/vanes.py) simulates known, p
 
 On Linux x86-64, the manual control on [18733e9](https://github.com/ollybarrow/feta/commit/18733e9b416abf5a437cd9c0f4f686ca0fc9cb8f) took **11 modelling calls**. It loaded the seed, fitted eight surfaces separately, applied the eight parts in one transaction and exported once. The recipe took **3** for load, transaction and export. Both produced identical GLB bytes and zero drift in the six exported bounds of every protected part. This counts modelling requests only. Both paths also discover the tools, export the starting model, check the GLBs and construct the independent reference. Including all of that work, the client made **36 versus 28** MCP tool calls. See `report.json` and `views.json`.
 
-With `--nose-mm 8`, peak error was 0.08485 mm and the two paths again produced identical model bytes. Verification remains the biggest source of repeat calls. The client sends each of two GLBs eight times to measure each named vane separately.
+With `--nose-mm 8`, peak error was 0.08485 mm and the two paths again produced identical model bytes. Add [`--grouped`](surface-checks.md) to check all eight vanes in one request per GLB and open the results in 3D.
 
 The manual fits already met tolerance, so this test favoured composing generators over another silhouette correction pass. It measures distance from samples to surfaces and visible overlap at 640 × 448. It assumes known correspondences and calibration. The vanes are surface panels. This test does not establish support at the ends or manufacturing clearances. Reconstructing hidden shapes from photographs and handling noisy correspondences remain open.
 

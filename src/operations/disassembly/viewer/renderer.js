@@ -123,11 +123,11 @@ function initRenderer() {
     const outline=presenting && (hoverPart||selected);
     if(pick||outline) {
       // A hover or selection change alone can reuse the previous depth pass.
-      const key=[w,h,station,guideIndex,mounting,camera.pose,origin,camera.basis,camera.scale].join(',');
+      const key=[w,h,station,checking && isolated?selected.name:'',guideIndex,mounting,camera.pose,origin,camera.basis,camera.scale].join(',');
       ids.refresh(width,height,key,drawParts);
       if(pick) {
         const hit=ids.at(x/w,y/h);
-        if(hit.part && setPin) pinHit(hit,origin,axes,[w/scale,h/scale,dz/.9]);
+        if(hit.part && setPin && !checking) pinHit(hit,origin,axes,[w/scale,h/scale,dz/.9]);
         return hit.part;
       }
     }
@@ -144,6 +144,7 @@ function initRenderer() {
       roomPass.motion(camera,axes,scale,w,h,true);
     }
     if(station==='build') showCompass(axes);
+    if(checking) drawCheck(project,w,h);
     if(station==='guide') return drawGuide(project);
     if(presenting) return placeAction(project);
     if(paths) {

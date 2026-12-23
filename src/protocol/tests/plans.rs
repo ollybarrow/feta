@@ -7,6 +7,7 @@ mod motion_path;
 mod motion_review;
 mod solve_motion;
 mod surface_error;
+mod verify_surfaces;
 use super::*;
 
 fn put() -> Value {

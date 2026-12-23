@@ -6,7 +6,7 @@ const canGuide=!!(count && pass && !blocked.length);
 function saveView() {
   if(station==='guide') leaveGuide();
   const drop=dropping()?{...pull,paused:true}:null;
-  views.set(station,{time,selected,seconds,fallen,pull:drop,yaw,pitch,zoom,panX,panY,
+  views.set(checking?'checks':station,{time,selected,seconds,fallen,pull:drop,yaw,pitch,zoom,panX,panY,
     pausedStep:playing?targetStep:pausedStep,moved:$('orbit').classList.contains('moved')});
 }
 function restoreView(view) {
@@ -18,10 +18,13 @@ function markStation() {
   document.body.classList.toggle('studio',station==='build'||station==='guide'||inset);
   if(inset) benchInfo();
   document.body.classList.toggle('inset',inset);
+  document.body.classList.toggle('checking',checking);
+  $('toChecks').hidden=!verification;
+  $('toChecks').setAttribute('aria-pressed',checking);
   $('toSim').hidden=!count;
   $('toGuide').hidden=!canGuide;
   for(const [button,mode] of [['toBuild','build'],['toSim','sim'],['toGuide','guide']])
-    $(button).setAttribute('aria-pressed',station===mode);
+    $(button).setAttribute('aria-pressed',!checking && station===mode);
   $('toSim').title=station!=='sim'?'Simulate':inset?'Expand simulation':'Open small simulation';
 }
 function switchStation(next,small=false,legacy=false) {
@@ -34,7 +37,9 @@ function switchStation(next,small=false,legacy=false) {
   const wasMounted=mounting && seconds===mount.durationS;
   playing=0;
   if(small) captureReference();
-  station=next;
+  const reviewed=checking && next==='build'?selected:null;
+  checking=next==='checks';
+  station=checking?'build':next;
   presenting=next!=='details';
   mounting=!!(next==='sim' && payload);
   inset=small;
@@ -55,6 +60,11 @@ function switchStation(next,small=false,legacy=false) {
     time=next==='build'?0:count;
     selected=null;
   }
+  if(reviewed) {
+    selected=reviewed;
+    pinMeasurement(reviewed);
+  }
+  if(checking) showCheck(checkIndex);
   if(next==='guide') enterGuide();
   canvas.focus({preventScroll:true,focusVisible:false});
   if(presenting) window.scrollTo(0,0);
@@ -96,7 +106,8 @@ function openWorkspace() {
   $('enter').hidden=false;
   $('mount').hidden=!payload;
   const fragment=location.hash;
-  if(fragment==='#build' || !count) switchStation('build');
+  if(verification && fragment!=='#build') switchStation('checks');
+  else if(fragment==='#build' || !count) switchStation('build');
   else if(fragment==='#build-it' && canGuide) switchStation('guide');
   else if(fragment==='#simulate') switchStation('sim',true);
   else if(payload && !['#present','#details'].includes(fragment)) setPresentation(true,true);
