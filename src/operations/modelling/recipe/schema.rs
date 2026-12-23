@@ -15,7 +15,7 @@ pub(super) static OPERATIONS: LazyLock<Vec<String>> = LazyLock::new(|| {
 pub(in crate::operations) fn descriptors() -> Vec<Value> {
     let name = json!({"type":"string","minLength":1,"maxLength":128});
     let mut d=tool("model_recipe",
-        "Build a parametric model with extrude_profile, revolve_profile, sweep_tube, fit_surface and scene edits. Protect approved parts with lockParts. Read-only. Returns the scene only when all checks pass. Use as a transaction step to apply in one revision.",
+        "Build a parametric model with extrude_profile, revolve_profile, sweep_tube, fit_surface and scene edits. Fit one dimension to registered XYZ samples with fit. Protect approved parts with lockParts. Read-only. Returns the scene only when all checks pass. Use as a transaction step to apply in one revision.",
         json!({
             "scene":{"type":"object","description":"Initial editable scene, or omit to use the session. Scene edits use metres. Generators use their own tool units."},
             "lockParts":{"type":"array","minItems":1,"maxItems":512,"uniqueItems":true,"items":name,
@@ -36,6 +36,7 @@ pub(in crate::operations) fn descriptors() -> Vec<Value> {
                       "description":"With saveAs, capture the generated part or surviving selection plus new names. Use added for new names only."}
                 }
             }},
+            "fit":super::calibration::schema(),
             "checks":checks::schema()
         }),&["steps"]);
     d["inputSchema"]["examples"] = json!([{

@@ -29,6 +29,9 @@ fn candidate(
     let mut edits = 0;
     for step in &steps {
         if step.op == "model_recipe" {
+            if step.args.get("fit").is_some() && steps.len() != 1 {
+                return Err("a fitted model_recipe must be the only transaction step".into());
+            }
             edits += step.args["steps"].as_array().map_or(1, Vec::len);
             guards += step.args["checks"].as_array().map_or(0, Vec::len);
         } else {

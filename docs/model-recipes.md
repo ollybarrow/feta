@@ -2,6 +2,8 @@
 
 Build a whole assembly in one MCP call. Keep the recipe JSON as the source for future variants. Rerun it from the same seed so offsets and arrays never accumulate. Feta regenerates and validates each intermediate scene locally. Only the final proposal leaves the server.
 
+When a dimension is uncertain, [fit one recipe parameter](recipe-calibration.md) to measured surfaces and test the result against independent observations before committing.
+
 ## Build a cooling fin array
 
 Call `discover_tools` with `{"query":"parametric modelling recipe"}`, then `{"name":"model_recipe"}` for the schema and a runnable example. Send the following arguments to `model_recipe` to try four fins on 8 mm centres.

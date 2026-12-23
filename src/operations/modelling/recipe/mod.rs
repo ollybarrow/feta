@@ -1,5 +1,6 @@
 //! Replay scene proposals against isolated, validated geometry. Never call
 //! the general dispatcher from a recipe, even for read-only operations.
+mod calibration;
 mod draft;
 mod generators;
 mod groups;
@@ -78,7 +79,25 @@ pub(in crate::operations) fn evaluate(input: &Session, mut args: Value) -> Resul
         Some(value) => serde_json::from_value(value)?,
         None => BTreeMap::new(),
     };
-    let (mut plan, parameters) = params::resolve(&args, &overrides)?;
+    let (mut proposal, guards) = match args.as_object_mut().and_then(|o| o.remove("fit")) {
+        Some(fit) => calibration::fit(input, &args, overrides, fit)?,
+        None => build(input, &args, &overrides)?,
+    };
+    let checks = match guards {
+        Some(specs) => checks::evaluate(&proposal.session, &specs)?,
+        None => vec![],
+    };
+    if checks.iter().any(|row| row["pass"] != true) {
+        proposal.report["pass"] = json!(false);
+    }
+    proposal.report["checks"] = Value::Array(checks);
+    Ok(proposal)
+}
+
+type Candidate = (Proposal, Option<Value>);
+
+fn build(input: &Session, args: &Value, overrides: &BTreeMap<String, f64>) -> Result<Candidate> {
+    let (mut plan, parameters) = params::resolve(args, overrides)?;
     let seed = input_scene(&mut plan)?;
     let locks = plan.as_object_mut().and_then(|p| p.remove("lockParts"));
     let mut draft = Draft::new(input, seed, locks)?;
@@ -106,14 +125,10 @@ pub(in crate::operations) fn evaluate(input: &Session, mut args: Value) -> Resul
         reports.push(report);
     }
     let session = draft.finish();
-    let checks = match plan.get("checks") {
-        Some(specs) => checks::evaluate(&session, specs)?,
-        None => vec![],
-    };
-    let pass = checks.iter().all(|row| row["pass"] == true);
-    let report = json!({"pass":pass,"parameters":parameters,"steps":reports,
-        "selections":groups.selections(),"checks":checks});
-    Ok(Proposal { session, report })
+    let report = json!({"pass":true,"parameters":parameters,"steps":reports,
+        "selections":groups.selections()});
+    let guards = plan.as_object_mut().and_then(|o| o.remove("checks"));
+    Ok((Proposal { session, report }, guards))
 }
 
 pub(in crate::operations) fn run(s: &Session, _: &str, args: Value) -> Result<Value> {

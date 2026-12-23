@@ -50,7 +50,7 @@ const TASKS: &[(&str, &str)] = &[
     ("pattern", "circular pattern|linear pattern|bolt holes"),
     ("edit_feature", "edit parameter|change dimension|suppress feature"),
     ("reverse", "reverse engineering|editable glb|recover mesh|import glb"),
-    ("model_recipe", "parametric modelling recipe|generate parts in a recipe|parametric part generators|batch fit surfaces|generate assembly|model recipe|batch scene edits|chain scene tools|modeling recipe|parametric assembly recipe|repeat modelling steps|array and material|batch modelling|named selections"),
+    ("model_recipe", "parametric modelling recipe|fit recipe parameter to surface samples|calibrate recipe|fit parameter|fit dimension|recover missing dimension|generate parts in a recipe|parametric part generators|batch fit surfaces|generate assembly|model recipe|batch scene edits|chain scene tools|modeling recipe|parametric assembly recipe|repeat modelling steps|array and material|batch modelling|named selections"),
     ("register_landmarks", "align measured landmarks|register point pairs|fit rigid pose|match survey points|align point pairs|rigid registration|align fiducials|align landmarks|landmark registration|register assembly"),
     ("fit_surface", "spline surface|fit surface to grid|bicubic patch|freeform panel|curved panel|fit grid|fit point grid|surface fitting"),
     ("sweep_tube", "bend a hollow tube|sweep tube|pipe bends|bent pipe|tube bending|hollow pipe|coolant tube|coolant line|bend schedule|bent tube|pipe sweep|hollow sweep|tube routing"),

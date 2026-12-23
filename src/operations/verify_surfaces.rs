@@ -34,18 +34,16 @@ pub(super) fn descriptors() -> Vec<Value> {
 }
 
 pub(super) fn run(s: &Session, _: &str, mut args: Value) -> Result<Value, Fault> {
-    let checks = parse_checks(&mut args)?;
+    let checks = parse_checks(args["checks"].take())?;
     measure(s, &args, &checks)
 }
 
-fn parse_checks(args: &mut Value) -> Result<Vec<Check>, Fault> {
-    let groups = args["checks"]
-        .as_array()
-        .ok_or("expected an array of checks")?;
+pub(super) fn parse_checks(raw: Value) -> Result<Vec<Check>, Fault> {
+    let groups = raw.as_array().ok_or("expected an array of checks")?;
     if !groups.iter().all(Value::is_object) {
         return Err("each surface check must be an object".into());
     }
-    let mut checks: Vec<Check> = serde_json::from_value(args["checks"].take())?;
+    let mut checks: Vec<Check> = serde_json::from_value(raw)?;
     if !(1..=MAX_GROUPS).contains(&checks.len()) {
         return Err("supply 1 to 32 named surface checks".into());
     }
@@ -65,12 +63,20 @@ fn parse_checks(args: &mut Value) -> Result<Vec<Check>, Fault> {
 }
 
 fn measure(s: &Session, args: &Value, checks: &[Check]) -> Result<Value, Fault> {
-    let points = checks.iter().map(|c| c.points.len()).sum::<usize>();
     let live = args.get("glbBase64").is_none().then(|| s.meshes());
     let glb = import::glb(&delivery::model(s, args, false)?)?;
+    report(live.as_deref(), &glb.meshes, checks)
+}
+
+pub(super) fn report(
+    live: Option<&[&crate::model::Mesh]>,
+    packed: &[crate::model::Mesh],
+    checks: &[Check],
+) -> Result<Value, Fault> {
+    let points = checks.iter().map(|c| c.points.len()).sum::<usize>();
     let reports = checks
         .iter()
-        .map(|c| c.compare(live.as_deref(), &glb.meshes, false))
+        .map(|c| c.compare(live, packed, false))
         .collect::<Result<Vec<_>, _>>()?;
     let failed = reports.iter().filter(|r| r["pass"] == false).count();
     Ok(
@@ -99,7 +105,7 @@ pub(super) fn for_viewer(
     {
         return Err("expected a JSON object containing only checks".into());
     }
-    let checks = parse_checks(&mut args)?;
+    let checks = parse_checks(args["checks"].take())?;
     let current = measure(s, &args, &checks)?;
     let previous = before.map(|old| measure(old, &args, &checks)).transpose()?;
     Ok((current, previous))

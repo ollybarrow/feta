@@ -1,3 +1,5 @@
+#[path = "model_recipe/calibration.rs"]
+mod calibration;
 #[path = "model_recipe/generators.rs"]
 mod generators;
 #[path = "model_recipe/transaction.rs"]

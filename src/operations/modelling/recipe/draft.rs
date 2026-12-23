@@ -42,12 +42,9 @@ impl<'a> Draft<'a> {
     }
 
     fn put(&mut self, part: Part) -> Result<()> {
-        if self.current.is_none() {
-            let mut staged = Session::default();
-            staged.load(self.input.scene())?;
-            self.current = Some(staged);
-        }
-        let session = self.current.as_mut().unwrap();
+        let session = self
+            .current
+            .get_or_insert_with(|| self.input.working_copy());
         // A serialized scene only changes by the size of the replaced
         // record or an appended record plus the separating comma.
         let mut bytes = match self.bytes {

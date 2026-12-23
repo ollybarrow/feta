@@ -25,6 +25,8 @@ For [guarded edits](docs/guarded-edits.md), use `scene_context` and `select_part
 
 For a [parametric assembly](docs/model-recipes.md), keep the `model_recipe` with its seed. [Generate parts directly](docs/assembly-recipes.md) with `extrude_profile`, `revolve_profile`, `sweep_tube` or `fit_surface`. To revise the current model, omit the seed, list approved names in `lockParts` and set `replace:true` on each generator step that should revise a part. Chain `scene_*` edits with `saveAs` and `use`. Replay with `overrides` in a guarded `transaction` and inspect `changedParts` and `recipes[].steps[].bakedParts`.
 
+To [recover one unknown dimension](docs/recipe-calibration.md), add `fit` to `model_recipe`. Use a bounded literal parameter, fixed `targets` and separate `verify` points. Keep `lockParts` and make the fitted recipe the sole transaction step. Inspect `committed` and `recipes[0].fit` before exporting.
+
 For [alignment to measured XYZ pairs](docs/landmark-registration.md), use `register_landmarks` with at least three non-collinear landmarks. Reserve separate `checkpoints` on named parts to verify the actual export. Require `pass`, review `bakedParts` and use `load` with the returned revision as `ifRevision`.
 
 For a [bent tube](docs/sweep-tube.md), give `sweep_tube` the tangent intersections, outside diameter, wall thickness and bend radii in mm. Keep the request for edits. Check the bend schedule, then `put` the returned part with `material.keep_positions` enabled.

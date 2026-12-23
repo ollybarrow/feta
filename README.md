@@ -182,6 +182,8 @@ Run `feta visualize examples/disassembly/scene.json -o speaker.html` and open th
 
 To [review a revision](docs/disassembly.md#compare-two-revisions), run `feta visualize current.json --compare before.json -o review.html`. Drag the divider across the model or step through the changed parts. Both sides stay at the same scale as you orbit and zoom.
 
+To [fit a missing dimension](docs/recipe-calibration.md), give a recipe named surface measurements and bounds for one parameter. Run `python3 -B examples/agents/calibrate.py feta -o out/fitted --view` to recover the intake depth and display width, then inspect both revisions offline.
+
 ### Take an assembly apart
 
 ```sh

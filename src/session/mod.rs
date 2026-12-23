@@ -19,6 +19,7 @@ pub struct Stats {
     max: [f32; 3],
 }
 
+#[derive(Clone)]
 struct Entry {
     source: Part,
     mesh: Mesh,
@@ -50,6 +51,20 @@ impl Default for Session {
 }
 
 impl Session {
+    // Trial recipes can reuse validated meshes. History and revision state
+    // belong to the caller and never to an isolated working copy.
+    pub(crate) fn working_copy(&self) -> Self {
+        Self {
+            name: self.name.clone(),
+            entries: self.entries.clone(),
+            indices: self.indices.clone(),
+            vertices: self.vertices,
+            triangles: self.triangles,
+            revision: 1,
+            journal: Default::default(),
+        }
+    }
+
     pub fn load(&mut self, scene: Scene) -> Result<(), String> {
         if scene.version != 1 || !model::valid_name(&scene.name) {
             return Err("scene requires version 1 and a valid name".into());

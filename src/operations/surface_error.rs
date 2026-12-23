@@ -136,6 +136,14 @@ impl Check {
         Ok(())
     }
 
+    pub fn native(&self, meshes: &[&Mesh], samples: bool) -> Result<Value, Fault> {
+        let mesh = meshes
+            .iter()
+            .find(|m| m.name == self.name)
+            .ok_or_else(|| format!("unknown part {:?}", self.name))?;
+        Ok(measure_batch(mesh, &self.points, self.tolerance, samples)?)
+    }
+
     pub fn compare(
         &self,
         live: Option<&[&Mesh]>,
@@ -147,11 +155,7 @@ impl Check {
             "name":self.name,"pointCount":self.points.len(),"toleranceMm":self.tolerance * 1000.
         });
         if let Some(meshes) = live {
-            let mesh = meshes
-                .iter()
-                .find(|m| m.name == self.name)
-                .ok_or_else(|| format!("unknown part {:?}", self.name))?;
-            report["native"] = check(mesh)?;
+            report["native"] = self.native(meshes, samples)?;
         }
         let mesh = decoded
             .iter()
