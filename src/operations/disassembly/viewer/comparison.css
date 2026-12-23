@@ -1,0 +1,95 @@
+#compareCard,#compareShelf,#wipe { display:none; position:fixed }
+body.comparing {
+  --shelf:clamp(214px,22vw,272px); --results:max(154px,132px + var(--edge));
+  --left:calc(var(--shelf) + var(--edge))!important;
+}
+.comparing :is(#partsPanel,#dock,#benchInfo) { display:none!important }
+.comparing #stage { bottom:var(--results) }
+.comparing #compass { bottom:var(--results); right:4px; top:calc(var(--bar) + 4px); left:calc(var(--left) + 4px) }
+.comparing #benchCamera { top:calc(50% - 40px) }
+.comparing :is(#compareCard,#compareShelf) {
+  display:flex; flex-direction:column; background:#fff; box-shadow:var(--shadow); border-radius:18px;
+}
+#compareShelf {
+  left:var(--edge); top:calc(var(--bar) + var(--edge)); width:var(--shelf); padding:16px 8px 8px;
+  max-height:calc(100dvh - var(--bar) - 2*var(--edge));
+}
+#compareShelf .row { padding:0 10px; gap:8px }
+#compareCount { background:var(--tint); color:var(--blue); font-size:12px; font-weight:600; padding:2px 7px; border-radius:7px }
+#compareSummary,#compareDetail { color:var(--dim); font-size:12px }
+#compareSummary { margin:2px 10px 10px }
+#compareList { overflow:auto; scrollbar-width:thin }
+#compareList button { padding:7px 9px; width:100%; text-align:left; border-radius:12px; justify-content:flex-start }
+#compareList span { min-width:0 }
+#compareList b,#compareName { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600 }
+#compareList small { display:block; font-size:11px; letter-spacing:0; margin-top:4px; font-weight:500 }
+#compareList [aria-pressed=true] { color:var(--blue); background:var(--tint) }
+#compareList [aria-pressed=true] .tile { background:white }
+.comparing #wipe {
+  display:block; inset:var(--bar) 0 var(--results) var(--left); pointer-events:none;
+  background:linear-gradient(90deg,#35457806 var(--cut),transparent var(--cut));
+}
+#wipeLine {
+  position:absolute; left:var(--cut); top:0; bottom:0; width:2px; transform:translateX(-50%);
+  background:linear-gradient(transparent,#fff 8% 95%,transparent); filter:drop-shadow(0 0 1px #142856aa);
+}
+#wipeHandle {
+  position:absolute; left:clamp(23px,var(--cut),100% - 23px); top:calc(100% - 44px); transform:translate(-50%,-50%);
+  cursor:ew-resize; pointer-events:auto; touch-action:none; width:44px; height:44px;
+  display:grid; place-items:center; color:var(--blue); border-radius:50%; user-select:none;
+}
+#wipeHandle svg { width:36px; height:36px; padding:6px; background:white; box-shadow:var(--lift); border-radius:50% }
+#wipeHandle:is(:hover,:active) svg { background:var(--blue); color:white }
+#wipeHandle:focus-visible,#compareChoice:focus-within { outline:2px solid var(--blue) }
+#compareCard {
+  left:calc(50% + var(--left)/2); transform:translateX(-50%); bottom:max(var(--edge),env(safe-area-inset-bottom));
+  width:min(462px,100% - var(--left) - 24px); padding:8px 12px; gap:5px;
+}
+#compareCard .row { gap:2px }
+#compareChoice { display:flex; align-items:center; justify-content:center; gap:4px; flex:1; min-width:0; position:relative }
+#compareChoice svg { width:15px }
+#compareMenu { position:absolute; width:100%; height:38px; cursor:pointer; opacity:0; font-size:16px }
+#compareName { font-size:15px; letter-spacing:-.02em }
+#soloPart { background:var(--soft); margin-left:6px; border-radius:10px; padding:10px 14px }
+#soloPart[aria-pressed=true] { background:var(--blue); color:white }
+#wipeViews { display:grid; grid-template-columns:1fr 44px 1fr; gap:5px }
+#wipeViews button { border-radius:11px; background:var(--soft); padding:6px 3px; min-width:0 }
+#wipeViews button:hover { box-shadow:inset 0 0 0 1px var(--blue) }
+#wipeViews button:not(#showSplit) { display:block; font-size:12px; color:var(--dim); font-weight:500 }
+#wipeViews b { display:block; margin-top:3px; font-size:13px; color:var(--ink); overflow-wrap:anywhere }
+#wipeViews .pass b { color:#00684f }
+#wipeViews .miss b { color:#b53c13 }
+#wipeViews [aria-pressed=true] { background:var(--tint); color:var(--blue)!important }
+#compareDetail { text-align:center }
+.static:has(#toCompare:not([hidden])):not(.present) header { padding-right:440px }
+@media (max-width:740px) {
+  body.comparing { --left:0px!important }
+  .comparing #compareShelf,.static:has(#toCompare:not([hidden])) :is(#project,header .badge) { display:none }
+  .static:has(#toCompare:not([hidden])):not(.present) header { padding-right:0 }
+  .comparing #benchCamera {
+    top:calc(var(--bar) + var(--edge) + 52px); right:var(--edge); bottom:auto; transform:none;
+    flex-direction:row;
+  }
+  .comparing #benchCamera #fit { border-top:none; border-left:1px solid var(--rule) }
+  .comparing #compass { left:0 }
+  #compareCard { padding:7px 8px; bottom:max(10px,env(safe-area-inset-bottom)) }
+  #compareCard button { min-height:42px }
+  #wipeViews b { font-size:12px }
+}
+@media (max-height:560px) {
+  .comparing :is(#compass,#benchCamera) { display:none!important }
+}
+@media (max-width:500px) {
+  .static:has(#toCompare:not([hidden])) header .label { display:none }
+  #stations:has(#toCompare:not([hidden])) :is(#toChecks,#toBuild) span { display:none }
+  #stations:has(#toCompare:not([hidden])) :is(#toChecks,#toBuild) svg { display:block }
+  #stations:has(#toCompare:not([hidden])) button { min-width:44px }
+}
+@media (max-height:480px) {
+  body.comparing { --shelf:min(286px,45vw); --left:var(--shelf)!important; --results:0px }
+  .comparing #compareShelf { display:none }
+  .comparing #compareCard { width:var(--shelf); left:6px; transform:none; bottom:auto; top:calc(var(--bar) + 8px);
+    max-height:calc(100dvh - var(--bar) - 16px); overflow:auto }
+  #compareCard #soloPart { padding-inline:6px; margin:0 }
+  .comparing #orbit { right:4px; top:calc(var(--bar) + 4px) }
+}

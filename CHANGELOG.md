@@ -6,6 +6,8 @@
 
 ### Added
 
+- [Compare revisions](docs/disassembly.md#compare-two-revisions) in one offline 3D viewer with `feta visualize CURRENT.json --compare BEFORE.json -o review.html`. Drag between aligned views, isolate named changes and add `--checks` to measure both revisions against the same references.
+
 - [Surface checks](docs/surface-checks.md) verify up to 32 named parts in one `verify_surfaces` request. Open `feta visualize` with `--checks` to compare native and Packed deviations, isolate a part and save a change request pinned to its largest miss.
 
 - [Three offline workspaces](docs/disassembly.md#switch-between-the-three-workspaces) let you inspect and edit parts in **Build station**, test motion in an expandable **Simulate** window and follow animated assembly steps in **Build it**. Switching views preserves applied edits and pauses playback.

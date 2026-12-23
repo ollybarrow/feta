@@ -17,6 +17,8 @@ cd out/checked
 
 Open the files in a WebGL browser. **Surface checks** starts on the first failing part, or the first checked part if all passed.
 
+To [inspect both revisions together](disassembly.md#compare-two-revisions), replace the two viewer commands with `"$feta" visualize scene.json --compare seed.json --checks checks.json -o review.html`. In **Compare**, select a vane and open **Surface checks** to inspect its current result.
+
 ![Caldera before revision. The selected right vane has a 2.971 mm peak error in the Packed export.](images/caldera-checks.png)
 
 1. Select a measured part in the model, list or part menu. Use the arrows to visit checks in input order. **Isolate** hides neighbouring geometry and fits the selected part. Toggle it again to restore the assembly.
@@ -53,3 +55,9 @@ Compared with [6f18d58](https://github.com/ollybarrow/feta/commit/6f18d582a00e73
 For another assembly, run `python3 -B examples/agents/display_case.py target/debug/feta --width 188 --grouped -o out/case` from the repository root. Inspect `initial` and `wider` with their own scenes and checks. Each covers six named parts and 386 points, including four bores. The two-size job took 12 calls with grouping and 18 without it. Both GLBs matched the control byte for byte.
 
 [Open3D 0.20's RaycastingScene](https://github.com/isl-org/Open3D/blob/v0.20.0/cpp/open3d/t/geometry/RaycastingScene.h) illustrates batched closest-point queries and geometry IDs. Feta groups points by name before the search, reusing its triangle collider for each group. The client can therefore test overlapping parts independently.
+
+## Check the comparison camera
+
+[Onshape Compare](https://cad.onshape.com/help/Content/compare.htm) groups revision differences for inspection. The [Three.js r188 comparison example](https://github.com/mrdoob/three.js/blob/r188/examples/webgl_multiple_scenes_comparison.html) draws two scenes through a common camera with complementary scissor rectangles. Feta applies the same split to the visible model and the picking pass. The [browser test](../tests/disassembly/comparison_browser.py) checks the projection of a fixed landmark and the identity under the pointer after moving the divider.
+
+At 890 × 720, isolating **Duct vane 1 R** at the default angle in two separate Surface checks files fitted the seed and revised geometry at 1,687 and 2,006 pixels per metre respectively. The shared review retained one projection across Before, Split and After. This changes the inspection workflow only. The intake client still used 17 MCP calls and both GLBs matched the separate-view run byte for byte.

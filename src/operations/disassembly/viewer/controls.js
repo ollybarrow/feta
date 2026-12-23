@@ -76,7 +76,7 @@ canvas.onpointerup=e=>{
     const hit=renderer(true,e.clientX-box.left,e.clientY-box.top);
     if(presenting) {
       clickStart=null;
-      pickPart(hit);
+      if(comparing) chooseRevision(hit); else pickPart(hit);
       return;
     }
     select(hit);

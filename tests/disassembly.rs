@@ -2,6 +2,8 @@
 mod clearance;
 #[path = "disassembly/cli.rs"]
 mod cli;
+#[path = "disassembly/compare.rs"]
+mod compare;
 #[path = "disassembly/drop.rs"]
 mod drop;
 #[path = "disassembly/mount.rs"]

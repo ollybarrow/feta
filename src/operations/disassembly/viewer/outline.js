@@ -85,7 +85,7 @@ function partIds(gl) {
     gl.readPixels(col,height-1-row,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     const depth=(pixel[1]+pixel[2]/255)/255;
-    return {part:parts[pixel[0]-1]||null, u:(col+.5)/width, v:(row+.5)/height, depth};
+    return {part:pickables[pixel[0]-1]||null, u:(col+.5)/width, v:(row+.5)/height, depth};
   }
   function trace(part,dpr) {
     gl.disable(gl.DEPTH_TEST);

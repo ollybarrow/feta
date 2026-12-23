@@ -34,6 +34,11 @@ pub(super) fn descriptors() -> Vec<Value> {
 }
 
 pub(super) fn run(s: &Session, _: &str, mut args: Value) -> Result<Value, Fault> {
+    let checks = parse_checks(&mut args)?;
+    measure(s, &args, &checks)
+}
+
+fn parse_checks(args: &mut Value) -> Result<Vec<Check>, Fault> {
     let groups = args["checks"]
         .as_array()
         .ok_or("expected an array of checks")?;
@@ -56,8 +61,13 @@ pub(super) fn run(s: &Session, _: &str, mut args: Value) -> Result<Value, Fault>
         }
     }
 
+    Ok(checks)
+}
+
+fn measure(s: &Session, args: &Value, checks: &[Check]) -> Result<Value, Fault> {
+    let points = checks.iter().map(|c| c.points.len()).sum::<usize>();
     let live = args.get("glbBase64").is_none().then(|| s.meshes());
-    let glb = import::glb(&delivery::model(s, &args, false)?)?;
+    let glb = import::glb(&delivery::model(s, args, false)?)?;
     let reports = checks
         .iter()
         .map(|c| c.compare(live.as_deref(), &glb.meshes, false))
@@ -70,7 +80,11 @@ pub(super) fn run(s: &Session, _: &str, mut args: Value) -> Result<Value, Fault>
 }
 
 /// Always measure the scene being displayed, never accept a precomputed report.
-pub(super) fn for_viewer(s: &Session, path: &Path) -> Result<Value, Fault> {
+pub(super) fn for_viewer(
+    s: &Session,
+    before: Option<&Session>,
+    path: &Path,
+) -> Result<(Value, Option<Value>), Fault> {
     let mut bytes = Vec::new();
     File::open(path)?
         .take(super::MAX_SCENE_BYTES + 1)
@@ -78,12 +92,15 @@ pub(super) fn for_viewer(s: &Session, path: &Path) -> Result<Value, Fault> {
     if bytes.len() as u64 > super::MAX_SCENE_BYTES {
         return Err("checks exceed 8 MiB".into());
     }
-    let args = crate::protocol::parse_unique(&bytes)?;
+    let mut args = crate::protocol::parse_unique(&bytes)?;
     if !args
         .as_object()
         .is_some_and(|o| o.len() == 1 && o.contains_key("checks"))
     {
         return Err("expected a JSON object containing only checks".into());
     }
-    run(s, "verify_surfaces", args)
+    let checks = parse_checks(&mut args)?;
+    let current = measure(s, &args, &checks)?;
+    let previous = before.map(|old| measure(old, &args, &checks)).transpose()?;
+    Ok((current, previous))
 }

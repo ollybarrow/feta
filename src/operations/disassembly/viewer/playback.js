@@ -1,6 +1,6 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const {name,parts,steps,anchor,pass,blocked,source,mount,verification} = JSON.parse($('model').textContent);
+const {name,parts,steps,anchor,pass,blocked,source,mount,verification,comparison} = JSON.parse($('model').textContent);
 const canvas = $('viewport'), overlay = $('guides'), ctx = overlay.getContext('2d');
 const count = steps.length, lookup = new Map(parts.map(p=>[p.name,p]));
 const blockedNames = new Set(blocked.map(s=>s.part)), zero = [0,0,0];

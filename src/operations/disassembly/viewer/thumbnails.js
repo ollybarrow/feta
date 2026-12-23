@@ -66,19 +66,20 @@ function thumbnailLight(p) {
 function thumbnail(p,canvas) {
   if(!p?.tile || !canvas) return;
   if(!p.tile.color) thumbnailLight(p);
-  if(canvas.tile===p.tile && canvas.tint===p.rgb) return;
+  const rgb=canvas.closest('#compareList')?p.savedRGB:p.rgb;
+  if(canvas.tile===p.tile && canvas.tint===rgb) return;
   canvas.width=canvas.height=tileSize;
   const ctx=canvas.getContext('2d'), image=ctx.createImageData(tileSize,tileSize);
   const {color,paint}=p.tile, data=image.data;
   for(let i=0;i<color.length;i++) {
     if(!color[i]) continue;
     const rim=color[i]>>8&255, light=((color[i]&255)-rim)*2, ink=paint?.[i];
-    data[4*i]=(ink?(ink>>16)/255:p.rgb[0])*light+rim;
-    data[4*i+1]=(ink?((ink>>8)&255)/255:p.rgb[1])*light+rim;
-    data[4*i+2]=(ink?(ink&255)/255:p.rgb[2])*light+rim;
+    data[4*i]=(ink?(ink>>16)/255:rgb[0])*light+rim;
+    data[4*i+1]=(ink?((ink>>8)&255)/255:rgb[1])*light+rim;
+    data[4*i+2]=(ink?(ink&255)/255:rgb[2])*light+rim;
     data[4*i+3]=255;
   }
   ctx.putImageData(image,0,0);
   canvas.tile=p.tile;
-  canvas.tint=p.rgb;
+  canvas.tint=rgb;
 }

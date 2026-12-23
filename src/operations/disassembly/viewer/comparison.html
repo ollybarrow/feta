@@ -1,0 +1,30 @@
+<section id="compareShelf" aria-label="Revision differences">
+  <div class="row"><h2>Changes</h2><span id="compareCount"></span></div>
+  <p id="compareSummary"></p>
+  <div id="compareList"></div>
+</section>
+<div id="wipe">
+  <div id="wipeLine"></div>
+  <div id="wipeHandle" role="slider" aria-label="Before fraction" aria-valuemin="0" aria-valuemax="100" tabindex="0">
+    <svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4"/></svg>
+  </div>
+</div>
+<section id="compareCard" aria-label="Compare revisions">
+  <div class="row">
+    <button id="prevRevision" aria-label="Previous change"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+    <label id="compareChoice">
+      <b id="compareName"></b><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+      <select id="compareMenu" aria-label="Part to compare"></select>
+    </label>
+    <button id="nextRevision" aria-label="Next change"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+    <button id="soloPart" aria-pressed="false">Isolate</button>
+  </div>
+  <div id="wipeViews">
+    <button id="showBefore"><span>Before</span><b></b></button>
+    <button id="showSplit" title="Split view" aria-label="Split view">
+      <svg viewBox="0 0 24 24"><path d="M12 2v20M9 5H4v14h5m6 0h5V5h-5"/></svg>
+    </button>
+    <button id="showAfter"><span>After</span><b></b></button>
+  </div>
+  <p id="compareDetail" aria-live="polite"></p>
+</section>

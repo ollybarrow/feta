@@ -46,11 +46,33 @@ Use **Parts** to reach a small or hidden component without moving the camera. On
 
 The **X**, **Y** and **Z** buttons align the camera to the right, top and front views. **Fit model** centres the view at the current angle. **Reset view** also restores the original angle.
 
-Append the fragment to the viewer address before opening it. Narrow screens may show just the cube, play and book icons. A static `feta visualize` file opens in Build station unless you add [`--checks CHECKS.json`](surface-checks.md) to start in Surface checks. Use `#build` to start that file in Build station. Use [the speaker command](#try-the-speaker-driver) to generate a motion plan. **Simulate** plays the planned removal and reassembly, or the [wall mount action](#review-a-wall-mount-in-use) when the rules specify one.
+Append the fragment to the viewer address before opening it. Narrow screens may show just the cube, play and book icons. A static `feta visualize` file opens in Build station by default, Surface checks with [`--checks`](surface-checks.md), or [Compare](#compare-two-revisions) with `--compare`. Use `#build` to start that file in Build station. Use [the speaker command](#try-the-speaker-driver) to generate a motion plan. **Simulate** plays the planned removal and reassembly, or the [wall mount action](#review-a-wall-mount-in-use) when the rules specify one.
 
 **Build it** needs a complete plan. It reverses both the removal order and each movement direction, keeping the anchor fixed. Cove starts by lowering the diaphragm 29 mm along −Y onto the base and ends with the three screws. Ridge fits the board onto its existing brackets in one step. The travel distances describe the exploded layout. Check real insertion depth, tool access, threads, torque and load limits separately.
 
 Run the [workspace browser tests](../tests/disassembly/stations_browser.py) with `python3 -B tests/disassembly/stations_browser.py target/debug/feta` and the Playwright setup below.
+
+## Compare two revisions
+
+Use two scenes or snapshots in the same world frame. For a ready-made example, [generate the Caldera intake](surface-checks.md#try-the-caldera-intake) and run this in the output directory.
+
+```sh
+"$feta" visualize scene.json --compare seed.json --checks checks.json -o review.html
+```
+
+![Caldera in Compare with a shared camera. The isolated vane has a peak error of 2.971 mm before and 0.07065 mm after.](images/caldera-compare.png)
+
+Open **review.html** offline. The left side shows the earlier model and the right shows the current one. Try **Duct vane 1 R**, then **Isolate**. Drag the round handle across the vane, or focus it and use the arrow keys. **Home** shows the current revision and **End** shows the earlier one. The buttons below the model also switch between full and split views. Orbit and zoom affect both sides. Camera fit includes both versions of the visible parts.
+
+- Click a visible part on either side. The arrows step through changes. The part menu also includes unchanged parts and **Whole assembly**. A new or removed part is absent on one side.
+- Without `--checks`, selected parts show world-axis bounding box sizes in mm. With [a shared plan](surface-checks.md), both models must contain every checked name. The overview counts passing parts. A checked part shows the larger native or Packed peak error on each side. Open **Surface checks** for the current revision's worst point.
+- Switch to **Build station** to edit a part that exists in the current model. **Save scene** includes only that model. Compare always shows the original inputs. Generate a new review after saving edits. Append `#build` or `#checks` to start in another available view.
+
+The CLI reports `comparison.added`, `removed`, `changed`, `geometry` and `appearance` by exact part name, the `unchanged` count and whether common parts were `reordered`. Renaming counts as removal and addition. Feta compares normalized part definitions exactly. Rounding or a different construction can flag equivalent shapes. The viewer shows flat colours and lists material changes. Each scene has the usual 120-part and 400,000-triangle limits. Both meshes are embedded, so share the HTML only with people who may see both designs.
+
+With checks, read `comparison.beforeVerification` and `verification` for the earlier and current results. They measure fresh exports. Verify the actual file separately when handing off a GLB.
+
+Run the [comparison browser test](../tests/disassembly/comparison_browser.py) with `python3 -B tests/disassembly/comparison_browser.py target/debug/feta` and the Playwright setup below.
 
 ## Present and edit a model
 

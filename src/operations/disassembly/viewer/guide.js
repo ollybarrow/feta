@@ -3,6 +3,7 @@
 let guideIndex=0, guideTime=count;
 const guideSteps=$('guideSteps');
 function guideVisible(p) {
+  if(comparing) return !solo || p.name===compared.name;
   if(checking && isolated) return p===selected;
   return station!=='guide' || p.order===undefined || p.order>=count-guideIndex-1;
 }

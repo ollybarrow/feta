@@ -2,7 +2,7 @@
 function inspectionFrame(axes,w,h) {
   const low=[Infinity,Infinity,Infinity], high=low.map(v=>-v);
   const spans=axes.map(abs);
-  for(const p of parts) {
+  for(const p of comparing?bothRevisions:parts) {
     p.tilt=0;
     const blend=ease(clamp(time-(p.order??count),0,1));
     p.moved=p.move?.map((v,k)=>p.center[k]+v*blend) || p.center;

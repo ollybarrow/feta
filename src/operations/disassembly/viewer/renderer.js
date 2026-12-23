@@ -53,6 +53,7 @@ function initRenderer() {
   const software=softwareMotion(gl);
   const pos=gl.getAttribLocation(program,'position'), normal=gl.getAttribLocation(program,'normal');
   parts.forEach((p,i)=>upload(gl,p,i,software));
+  if(comparison) uploadPrevious(gl);
   const roomPass=mount?roomRenderer(gl,software):null;
   let cold=software;
   $('model').textContent='';
@@ -105,29 +106,33 @@ function initRenderer() {
       gl.uniformMatrix3fv(uniforms.basis,false,camera.basis);
       gl.uniform3fv(uniforms.scale,camera.scale);
       gl.uniform1i(uniforms.pick,picking?1:0);
-      for(const p of parts) {
-        if(!guideVisible(p)) continue;
-        gl.bindBuffer(gl.ARRAY_BUFFER,p.buffer);
-        gl.vertexAttribPointer(pos,3,gl.FLOAT,false,24,0);
-        gl.vertexAttribPointer(normal,3,gl.FLOAT,false,24,12);
-        gl.uniform3fv(uniforms.center,sub(p.moved,origin));
-        setPartTilt(gl,uniforms.tilt,p.tilt);
-        const decorated=mounting || station==='build' || station==='guide';
-        gl.uniform1i(ridge,decorated && mount?.ridge && p===payload?1:0);
-        gl.uniform3fv(uniforms.color,picking?p.pick:p.rgb);
-        gl.uniform1f(uniforms.highlight,presenting?0:focusPart===p?1:selected?-1:0);
-        gl.drawArrays(gl.TRIANGLES,0,p.length);
+      function drawGroup(group) {
+        for(const p of group) {
+          if(!guideVisible(p)) continue;
+          gl.bindBuffer(gl.ARRAY_BUFFER,p.buffer);
+          gl.vertexAttribPointer(pos,3,gl.FLOAT,false,24,0);
+          gl.vertexAttribPointer(normal,3,gl.FLOAT,false,24,12);
+          gl.uniform3fv(uniforms.center,sub(p.moved,origin));
+          setPartTilt(gl,uniforms.tilt,p.tilt);
+          const decorated=mounting || station==='build' || station==='guide';
+          gl.uniform1i(ridge,decorated && mount?.ridge && p===payload?1:0);
+          gl.uniform3fv(uniforms.color,picking?p.pick:comparing?p.savedRGB:p.rgb);
+          gl.uniform1f(uniforms.highlight,presenting?0:focusPart===p?1:selected?-1:0);
+          gl.drawArrays(gl.TRIANGLES,0,p.length);
+        }
       }
+      if(comparing) drawSplit(gl,width,height,drawGroup);
+      else drawGroup(parts);
       if(mounting) roomPass(camera,picking?'mask':'person');
     }
-    const outline=presenting && (hoverPart||selected);
+    const outline=presenting && (hoverPart||(comparing?compared:selected));
     if(pick||outline) {
       // A hover or selection change alone can reuse the previous depth pass.
-      const key=[w,h,station,checking && isolated?selected.name:'',guideIndex,mounting,camera.pose,origin,camera.basis,camera.scale].join(',');
+      const key=[w,h,station,comparisonKey(),checking && isolated?selected.name:'',guideIndex,mounting,camera.pose,origin,camera.basis,camera.scale].join(',');
       ids.refresh(width,height,key,drawParts);
       if(pick) {
         const hit=ids.at(x/w,y/h);
-        if(hit.part && setPin && !checking) pinHit(hit,origin,axes,[w/scale,h/scale,dz/.9]);
+        if(hit.part && setPin && !checking && !comparing) pinHit(hit,origin,axes,[w/scale,h/scale,dz/.9]);
         return hit.part;
       }
     }

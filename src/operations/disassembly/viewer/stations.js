@@ -6,7 +6,7 @@ const canGuide=!!(count && pass && !blocked.length);
 function saveView() {
   if(station==='guide') leaveGuide();
   const drop=dropping()?{...pull,paused:true}:null;
-  views.set(checking?'checks':station,{time,selected,seconds,fallen,pull:drop,yaw,pitch,zoom,panX,panY,
+  views.set(comparing?'compare':checking?'checks':station,{time,selected,seconds,fallen,pull:drop,yaw,pitch,zoom,panX,panY,
     pausedStep:playing?targetStep:pausedStep,moved:$('orbit').classList.contains('moved')});
 }
 function restoreView(view) {
@@ -19,12 +19,15 @@ function markStation() {
   if(inset) benchInfo();
   document.body.classList.toggle('inset',inset);
   document.body.classList.toggle('checking',checking);
+  document.body.classList.toggle('comparing',comparing);
+  $('toCompare').hidden=!comparison;
+  $('toCompare').setAttribute('aria-pressed',comparing);
   $('toChecks').hidden=!verification;
   $('toChecks').setAttribute('aria-pressed',checking);
   $('toSim').hidden=!count;
   $('toGuide').hidden=!canGuide;
   for(const [button,mode] of [['toBuild','build'],['toSim','sim'],['toGuide','guide']])
-    $(button).setAttribute('aria-pressed',!checking && station===mode);
+    $(button).setAttribute('aria-pressed',!comparing && !checking && station===mode);
   $('toSim').title=station!=='sim'?'Simulate':inset?'Expand simulation':'Open small simulation';
 }
 function switchStation(next,small=false,legacy=false) {
@@ -38,8 +41,11 @@ function switchStation(next,small=false,legacy=false) {
   playing=0;
   if(small) captureReference();
   const reviewed=checking && next==='build'?selected:null;
+  const reviewPart=comparing?lookup.get(compared?.name):null;
+  const targetCheck=checkedPart(reviewPart)?checks.findIndex(c=>c.name===reviewPart.name):checkIndex;
   checking=next==='checks';
-  station=checking?'build':next;
+  comparing=next==='compare';
+  station=checking||comparing?'build':next;
   presenting=next!=='details';
   mounting=!!(next==='sim' && payload);
   inset=small;
@@ -60,11 +66,12 @@ function switchStation(next,small=false,legacy=false) {
     time=next==='build'?0:count;
     selected=null;
   }
+  if(reviewPart && next==='build') selected=reviewPart;
   if(reviewed) {
     selected=reviewed;
     pinMeasurement(reviewed);
   }
-  if(checking) showCheck(checkIndex);
+  if(checking) showCheck(targetCheck);
   if(next==='guide') enterGuide();
   canvas.focus({preventScroll:true,focusVisible:false});
   if(presenting) window.scrollTo(0,0);
@@ -101,12 +108,14 @@ function benchInfo() {
 }
 function openWorkspace() {
   buildPalette();
+  if(comparison) buildComparison();
   stations.hidden=false;
   markStation();
   $('enter').hidden=false;
   $('mount').hidden=!payload;
   const fragment=location.hash;
-  if(verification && fragment!=='#build') switchStation('checks');
+  if(comparison && fragment!=='#build' && !(verification && fragment==='#checks')) switchStation('compare');
+  else if(verification && fragment!=='#build') switchStation('checks');
   else if(fragment==='#build' || !count) switchStation('build');
   else if(fragment==='#build-it' && canGuide) switchStation('guide');
   else if(fragment==='#simulate') switchStation('sim',true);
