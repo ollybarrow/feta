@@ -40,6 +40,7 @@ canvas.onpointerdown=e=>{
   if(presenting) setSpin(false);
   canvas.setPointerCapture(e.pointerId);
   fingers.set(e.pointerId,[e.clientX,e.clientY]);
+  if(fingers.size===1) startTug(e); else releaseTug(false);
   clickStart=fingers.size===1?[e.clientX,e.clientY]:null;
 };
 canvas.onpointermove=e=>{
@@ -51,6 +52,7 @@ canvas.onpointermove=e=>{
   const point=[e.clientX,e.clientY];
   if(clickStart && Math.hypot(...sub(point,clickStart))<4) return;
   clickStart=null;
+  if(tug(e)) {fingers.set(e.pointerId,point);return;}
   if(presenting) cameraChanged();
   const old=fingers.size===2?separation():0;
   fingers.set(e.pointerId,point);
@@ -67,6 +69,7 @@ canvas.onpointermove=e=>{
 };
 canvas.onpointerup=e=>{
   fingers.delete(e.pointerId);
+  releaseTug(!clickStart);
   if(clickStart && renderer) {
     const box=canvas.getBoundingClientRect();
     const hit=renderer(true,e.clientX-box.left,e.clientY-box.top);
@@ -81,10 +84,10 @@ canvas.onpointerup=e=>{
   }
   clickStart=null;
 };
-canvas.onlostpointercapture=canvas.onpointercancel=e=>{fingers.delete(e.pointerId);clickStart=null};
+canvas.onlostpointercapture=canvas.onpointercancel=e=>{fingers.delete(e.pointerId);clickStart=null;releaseTug(false)};
 function unavailable() {
   if(presenting) setPresentation(false);
-  $('enter').hidden=true;
+  $('mount').hidden=$('enter').hidden=true;
   renderer=null;
   canvas.style.display=overlay.style.display='none';
   $('camera').style.display='none';
@@ -95,7 +98,9 @@ try { renderer=initRenderer() }
 catch (e) { console.warn(e); unavailable() }
 if(renderer) {
   $('enter').hidden=false;
-  if(!count || location.hash==='#present') setPresentation(true);
+  $('mount').hidden=!payload;
+  if(payload && !['#present','#details'].includes(location.hash)) setPresentation(true,true);
+  else if(!count || location.hash==='#present') setPresentation(true);
 }
 new ResizeObserver(draw).observe($('stage'));
 update();

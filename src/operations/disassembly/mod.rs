@@ -1,6 +1,7 @@
 //! Remove one closed, rigid part at a time. Plan in the assembled rest frame,
 //! then park earlier parts outside every subsequent swept bounding box.
 mod cli;
+mod mount;
 mod planner;
 mod sweep;
 mod template;
@@ -30,6 +31,7 @@ struct Options {
     before: Vec<[String; 2]>,
     gap_mm: Option<f64>,
     progress: Option<f64>,
+    mount: Option<mount::Mount>,
 }
 
 pub(super) fn descriptors() -> Vec<Value> {
@@ -44,6 +46,7 @@ pub(super) fn descriptors() -> Vec<Value> {
         "before":{"type":"array","maxItems":4096,"uniqueItems":true,"items":{"type":"array","minItems":2,"maxItems":2,"items":name},"description":"Required ordering pairs [first,second]."},
         "gapMm":{"type":"number","minimum":0.01,"maximum":100000,"description":"Exploded spacing in millimetres. Defaults to 15% of the largest scene span. This is not a running clearance."}
     });
+    properties["mount"] = mount::schema(&name);
     let example = json!({"scene":{"name":"Cover","version":1,"parts":[
       {"name":"base","shape":{"type":"box","center":[0,0.003,0],"size":[0.08,0.006,0.06]}},
       {"name":"spacer","shape":{"type":"box","center":[0,0.009,0],"size":[0.04,0.006,0.04]}},
@@ -84,6 +87,9 @@ pub(super) fn run(active: &Session, op: &str, args: Value) -> Result<Value, Faul
         ]
     });
     if pass {
+        if let Some(mount) = options.mount {
+            report["mount"] = mount.transfer(source, &report["steps"][0])?;
+        }
         report["motion"] = motion(&plan.steps);
         if op == "exploded_view" {
             let scene = pose(source, &plan.steps, progress)?;

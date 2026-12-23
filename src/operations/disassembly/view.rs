@@ -25,6 +25,7 @@ struct Viewer<'a> {
     pass: &'a Value,
     blocked: &'a Value,
     anchor: &'a Value,
+    mount: &'a Value,
 }
 
 pub(super) fn viewer(session: &Session, result: &Value) -> Result<String, Fault> {
@@ -48,6 +49,7 @@ pub(super) fn viewer(session: &Session, result: &Value) -> Result<String, Fault>
         pass: &result["pass"],
         blocked: &result["blocked"],
         anchor: &result["anchor"],
+        mount: &result["mount"],
     };
     let safe = serde_json::to_string(&data)?.replace('<', "\\u003c");
     Ok(template::HTML.replacen("__FETA_EXPLOSION__", &safe, 1))

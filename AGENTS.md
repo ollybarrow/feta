@@ -109,6 +109,8 @@ For [interactive inspection](docs/disassembly.md#present-and-edit-a-model), run 
 
 For [intelligent disassembly and exploded views](docs/disassembly.md), start from separately named closed parts in their assembled pose. Run `feta disassemble SCENE.json -o NEW_DIR` or inspect `plan_disassembly` before using `exploded_view`. Preserve known release directions and order constraints. If blocked, report the obstructions and prerequisites. On success, share the offline viewer, animation and editable scene. Distinguish straight withdrawal from unlocking or unthreading.
 
+For a [wall mount review](docs/disassembly.md#review-a-wall-mount-in-use), add `"mount":{"part":"panel","heightMm":1350}` to the plan with the actual name and seated centre height. Require a complete plan with that part first along +Y. Check `mount.clearanceMm` and pass the same rules to `feta disassemble SCENE.json --plan RULES.json -o NEW_DIR`. Share `viewer.html` for the floor-to-wall motion. The GLB retains the normal disassembly sequence.
+
 ## Animate a design
 
 For a static file, try `feta understand model.glb -o NEW_DIR` first. Review the [assembly evidence](docs/mechanics.md), warnings and proposed joints. If `recognized` is false, keep it static or author a plan from verified information. For a disconnected single mesh, try `--split`. Replay accepted motion against the generated `source.glb` because node handles may have changed. Treat the inferred ranges as demonstration settings.

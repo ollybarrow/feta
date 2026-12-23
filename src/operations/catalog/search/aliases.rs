@@ -2,8 +2,8 @@
 //! Each | separates alternatives. All terms within one alternative must be
 //! present, so e.g. "take ... apart" also covers named parts and assemblies.
 const TASKS: &[(&str, &str)] = &[
-    ("plan_disassembly", "take apart|disassemble|tear down|teardown|remove order|remove screw|pull screw out|take off lid|separate parts|dismantle|separate assembly|disassembly order|disassemble sequence"),
-    ("exploded_view", "explode view|explode assembly|explode|separate parts|take apart|disassemble|pull apart|separate pieces|separate assembly|separate model"),
+    ("plan_disassembly", "wall mount|hang a board|mounting path|take apart|disassemble|tear down|teardown|remove order|remove screw|pull screw out|take off lid|separate parts|dismantle|separate assembly|disassembly order|disassemble sequence"),
+    ("exploded_view", "wall mount|hang a board|mounting path|explode view|explode assembly|explode|separate parts|take apart|disassemble|pull apart|separate pieces|separate assembly|separate model"),
     ("scene_explode", "manual explode|radial explode|separate parts"),
     ("assembly", "assembly constraints|solve mates|assemble parts|reassemble|put back together"),
     ("scene_mate", "mate faces|mate parts"),

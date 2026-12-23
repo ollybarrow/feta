@@ -62,9 +62,41 @@ feta disassemble ridge/scene.json --plan ridge/rules.json -o rack
 
 Open `rack/viewer.html`, choose **Present** and press **Fit board** to seat the board. **Remove board** lifts it 283.74 mm. You can also open a review with the fragment `#present`. The dock restarts or plays the sequence. Tap a part to edit its colour or run **Fit** or **Remove**. Feta traverses intermediate steps in order, including any prerequisites. The board and bindings travel together. The straight path checks clearance, leaving human handling, gravity, retention strength and fastener loads untested.
 
-Press Escape to close the editor, then Escape again to return to the detailed view. On touchscreens choose **Change** then **Details**. The detailed viewer remains the default for disassembly bundles.
+Press Escape to close the editor, then Escape again to return to the detailed view. On touchscreens choose **Change** then **Details**. The detailed viewer opens by default unless the rules request a wall mount.
 
 The interaction draws on [Claude 3D Builds](https://claude.com/resources/articles/claude-3d-builds) (21 December 2026), [model-viewer surface annotations](https://modelviewer.dev/examples/annotations/) and [Three.js GPU picking](https://github.com/mrdoob/three.js/blob/r188/examples/webgl_interactive_cubes_gpu.html). Feta uses its own WebGL pass to pick a visible fragment and recover a point that follows the moving part. To repeat the [browser checks](../tests/disassembly/browser.py), install Python Playwright and Chromium, then run `python3 -B tests/disassembly/browser.py target/debug/feta`. Set `CHROMIUM` to use a system browser.
+
+### Review a wall mount in use
+
+Start with the Ridge scene above or generate a second assembly with two independent brackets.
+
+```sh
+feta disassemble ridge/scene.json --plan ridge/mount.json -o ridge-room
+python3 -B examples/disassembly/shelf.py linde
+feta disassemble linde/scene.json --plan linde/mount.json -o linde-room
+```
+
+Open either output's `viewer.html` offline. Hover **Hang the board** to trace the visible edges. Click it to watch the handler crouch, lift and seat the board. After the hands release, the camera moves in. Use the dock's middle button to pause, resume or reverse. **Restart** returns to the floor. The cabinet follows its own route without the snowboard handler.
+
+![Ridge floor, lift and mounted poses in the offline viewer](images/ridge-mount.jpg)
+
+- Drag the seated part upward to test the removal direction. Release it to drop straight back onto the brackets. **Tug** demonstrates the same motion. For reduced motion, the prompt switches to **Lower** and the transfer jumps between endpoints.
+- Drag the room to orbit, Shift-drag to pan or pinch to zoom. Tap a part to preview a colour or save a request. **Reset view** restores framing without changing the pose.
+- Press Escape or choose **Change → Details** for the usual inspector. **Mount** reopens the room. Use `#details` or `#present` to open a bundle directly in either earlier mode. Without a mount rule, the inspector still opens first.
+
+For your own model, use the assembled pose with Y up and the wall behind the parts along negative Z. For example, a two-part rack can use these rules.
+
+```json
+{"anchor":"supports","directions":{"panel":["+y"]},"mount":{"part":"panel","heightMm":1350}}
+```
+
+Agents can search `discover_tools` for `wall mount` and pass the same rules to `plan_disassembly` or `exploded_view`. Require a complete plan with the named part first along +Y. Use `before` to resolve competing removals. Check `pass` first. Blocked plans keep their diagnostics and omit the room.
+
+The report's `mount.offsetsM` are rest-relative translations at `timesS`. The first pose is held through 1.35 s. The part rises in front of all fixed bounds, moves back above them and follows the checked extraction ray in reverse to seat at 5.45 s. `clearanceMm` measures separation along Z during lift and Y during approach. For Ridge both gaps are 156 mm. For Linde both are 125 mm. These gaps exclude the final seating contact.
+
+The articulated grip and paint pattern are calibrated for Ridge only. The room, lighting, person, livery and mounting motion stay out of the editable scene and GLBs. Only the payload moves in the review. The tug is constrained to one axis with a gravity-based return. It cannot predict tipping, retention, support loads, fastener strength or collisions with the illustrative surroundings. Check real hardware separately.
+
+For the [browser regression](../tests/disassembly/mount_browser.py), use the same Playwright setup as above and run `python3 -B tests/disassembly/mount_browser.py target/debug/feta`. The hand targets follow the object's trajectory, an approach also explored in [OMOMO](https://lijiaman.github.io/projects/omomo/) (SIGGRAPH Asia 2023). Feta solves the limbs analytically. The WebGL shadow pass uses projected depth and filtered coverage, related to the [Three.js r188 contact shadow example](https://github.com/mrdoob/three.js/blob/r188/examples/webgl_shadow_contact.html).
 
 ## Specify service constraints
 
@@ -79,6 +111,7 @@ A rules file accepts these optional fields. Use exact names, including case.
 | `directions` | Map a moving part name to a nonempty array of allowed directions. For example, `{"lid":["+y"]}` requires an upward lift. Other moving parts may use all six directions. |
 | `before` | Ordering pairs such as `[["screw-1","lid"]]`. Every first part must be out before the second is eligible. Duplicate pairs, cycles and dependencies requiring the anchor to move are invalid. |
 | `fasteners` | Prioritise the named parts when accessible. Omit for word-based recognition of screw, nut, bolt, washer, fastener, rivet and clip. An empty list disables detection. |
+| `mount` | Optional [wall mount review](#review-a-wall-mount-in-use). Set `part` and `heightMm` (seated bounding box centre above the floor, positive up to 5,000 mm). The floor must clear the assembly and allow a lift. Reserve `ridge: true` for the 1,400 mm snowboard fixture. |
 | `gapMm` | Display spacing in millimetres, from 0.01 to 100,000. Defaults to 15% of the largest span, clamped to that range. It has no effect on path clearance. |
 
 ## Use from an agent

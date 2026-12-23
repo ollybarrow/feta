@@ -6,6 +6,8 @@
 
 ### Added
 
+- [Wall mount reviews](docs/disassembly.md#review-a-wall-mount-in-use) let you lift, seat and tug a named part in the offline 3D viewer. Try the articulated snowboard demonstration or the wall cabinet. Agents can check the transfer clearances without changing the assembly or its GLBs.
+
 - [Interactive visualisation](docs/disassembly.md#present-and-edit-a-model) opens solids or open surfaces offline with `feta visualize`. Tap a part to preview a colour, save an edited scene or hand off a change request. Assembly reviews also gain a full-screen **Present** mode with reversible steps.
 
 - [Assembly recipes](docs/assembly-recipes.md) can now extrude profiles, turn solids, sweep tubes and fit surfaces in one `model_recipe` transaction. Lock approved parts and replace named geometry while keeping its finish.

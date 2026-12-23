@@ -1,0 +1,56 @@
+// Fit the complete exploded travel once per angle, so fixed parts stay put.
+function inspectionFrame(axes,w,h) {
+  const low=[Infinity,Infinity,Infinity], high=low.map(v=>-v);
+  const spans=axes.map(abs);
+  for(const p of parts) {
+    const blend=ease(clamp(time-(p.order??count),0,1));
+    p.moved=p.move?.map((v,k)=>p.center[k]+v*blend) || p.center;
+    for(let k=0;k<3;k++) {
+      const start=dot(p.center,axes[k]), end=start+dot(p.move||zero,axes[k]);
+      const half=dot(p.half,spans[k]);
+      low[k]=Math.min(low[k],Math.min(start,end)-half);
+      high[k]=Math.max(high[k],Math.max(start,end)+half);
+    }
+  }
+  const mid=low.map((v,k)=>(v+high[k])/2);
+  const [dx,dy,dz]=sub(high,low);
+  const roomW=w*(presenting ? .71 : .82), roomH=Math.max(1,h-(presenting?144:96));
+  const scale=zoom*Math.min(roomW/Math.max(dx,1e-10),roomH/Math.max(dy,1e-10));
+  return {mid,scale,dz};
+}
+
+// Measure the projected edges of the actual payload, including curved tips.
+// Freeze the two lens settings through manual orbit to avoid side-view zoom.
+function mountLenses(positions,indices) {
+  return [.67,.20].map(yaw=>{
+    const right=[Math.cos(yaw),0,-Math.sin(yaw)];
+    let lo=Infinity, hi=-Infinity;
+    for(const i of indices) {
+      const x=dot(positions[i],right);
+      lo=Math.min(lo,x);
+      hi=Math.max(hi,x);
+    }
+    return Math.max(.001,hi-lo);
+  });
+}
+function mountFrame(axes,w,h) {
+  const offset=mountOffset(seconds);
+  if(pull) offset[1]+=pull.amount;
+  for(const p of parts) p.moved=p===payload?p.center.map((v,k)=>v+offset[k]):p.center;
+  const {room,offsetsM}=mount, center=payload.center, t=zoomIn();
+  const [wide,close]=payload.lenses;
+  const rise=offsetsM[1][1]-offsetsM[0][1]+payload.half[1]*2;
+  const height=Math.max(1,h-128);
+  const start=Math.min((w<h*.75 ? .74 : .42)*w/wide,height/(rise*1.055));
+  const end=Math.min((w<h*.75 ? .88 : .71)*w/close,height/Math.max(.001,payload.half[1]*2.8));
+  // Look into the room in profile, then recentre on the reverse side.
+  const side=ramp(Math.abs(axes[0][2]),.67,1);
+  const around=1-ramp(axes[2][2],-.35,.8);
+  const scale=zoom*mix(start,end*(1-.26*around-.18*side),t);
+  pixelsPerMetre=scale;
+  const mid=axes.map(a=>dot(center,a));
+  const dz=room.size*14;
+  mid[0]-=mix(.068,.02-.186*side*axes[0][2],t)*w*zoom/scale;
+  mid[1]-=mix(-offsetsM[0][1]*.47,.105*h/end,t);
+  return {mid,scale,dz};
+}

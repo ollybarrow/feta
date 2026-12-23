@@ -54,3 +54,10 @@ body.present { max-width:none; padding:0; overflow:hidden }
 @media (prefers-reduced-motion:reduce) {
   #pin,#orbit { transition:none }
 }
+.mount #viewport { filter:none }
+.mount #stage { background:#e9e1cf }
+#modes #mount { background:#213a3b; color:#fff }
+@media(max-width:580px) {
+  #modes:has(#mount:not([hidden])) { flex-wrap:wrap }
+  #modes:has(#mount:not([hidden])) button { flex:1 0 42% }
+}

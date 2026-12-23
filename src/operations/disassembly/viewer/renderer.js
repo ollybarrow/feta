@@ -16,6 +16,7 @@ function upload(gl,p,id) {
   }
   p.center=low.map((v,k)=>(v+high[k])/2);
   p.half=low.map((v,k)=>(high[k]-v)/2);
+  if(p===payload) p.lenses=mountLenses(positions,indices);
   const data=new Float32Array(indices.length*6);
   for(let i=0;i<indices.length;i+=3) {
     const a=positions[indices[i]], b=positions[indices[i+1]], c=positions[indices[i+2]];
@@ -44,8 +45,9 @@ function initRenderer() {
     attribute vec3 position, normal;
     uniform mat3 basis;
     uniform vec3 center, scale;
-    varying mediump vec3 n;
+    varying mediump vec3 n,localPoint;
     void main() {
+      localPoint=position;
       n = basis * normal;
       gl_Position = vec4((basis * (position + center)) * scale,1.);
     }
@@ -57,8 +59,9 @@ function initRenderer() {
     #endif
     uniform vec3 color;
     uniform float highlight;
-    uniform bool pick;
-    varying mediump vec3 n;
+    uniform bool pick, ridge;
+    varying mediump vec3 n,localPoint;
+    ${ridgeLivery}
     void main() {
       if (pick) {
         // At most 120 parts. Store the ID in red and depth in green and blue.
@@ -71,7 +74,9 @@ function initRenderer() {
       float light = .62 + .34 * max(0.,dot(N,normalize(vec3(-.55,.88,.52)))) + .16*N.y;
       float sheen = .16*pow(max(0.,dot(N,normalize(vec3(-.28,.45,.82)))),18.);
       float rim = pow(1. - max(0.,N.z),3.);
-      vec3 rgb = color*light + vec3(.06,.09,.12)*(1.-light) + sheen + rim*.12;
+      vec3 rgb = (ridge?finish(color):color)*light + vec3(.06,.09,.12)*(1.-light) + sheen + rim*.12;
+      if(ridge && localPoint.z<-.08)
+        rgb+=.29*exp(-23.*pow(abs(localPoint.x+.17+.48*n.x),2.))*max(0.,n.z);
       if(highlight>0.) rgb = mix(rgb,vec3(1.,.62,.13)*light,.72)+.08;
       if(highlight<0.) rgb = mix(rgb,vec3(.78,.85,.85),.54);
       gl_FragColor = vec4(rgb,1.);
@@ -82,12 +87,15 @@ function initRenderer() {
   const uniforms={};
   for(const key of ['basis','center','scale','color','highlight','pick'])
     uniforms[key]=gl.getUniformLocation(program,key);
+  const ridge=gl.getUniformLocation(program,'ridge');
+  const roomPass=mount?roomRenderer(gl):null;
   const pos=gl.getAttribLocation(program,'position'), normal=gl.getAttribLocation(program,'normal');
   parts.forEach((p,i)=>upload(gl,p,i));
   $('model').textContent='';
 
   return function render(pick,x,y,setPin=true) {
-    const w=canvas.clientWidth, h=canvas.clientHeight, dpr=Math.min(devicePixelRatio||1,2);
+    const w=canvas.clientWidth, h=canvas.clientHeight;
+    const dpr=mounting && playing && lateFrames>=2 ? .55 : Math.min(devicePixelRatio||1,2);
     if(w===0 || h===0) return;
     const width=Math.round(w*dpr), height=Math.round(h*dpr);
     if(canvas.width!==width || canvas.height!==height) {
@@ -98,49 +106,38 @@ function initRenderer() {
     const right=[Math.cos(yaw),0,-Math.sin(yaw)];
     const eye=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
     const up=cross(eye,right), axes=[right,up,eye];
-    const low=[Infinity,Infinity,Infinity], high=low.map(v=>-v);
-    const spans=axes.map(abs);
-    for(const p of parts) {
-      const f=clamp(time-(p.order??count),0,1), blend=f*f*(3-2*f);
-      p.moved=p.move?.map((v,k)=>p.center[k]+v*blend) || p.center;
-      for(let k=0;k<3;k++) {
-        // Frame the complete travel once per camera angle. Fixed parts stay
-        // put on screen while a moving part crosses the previous bounds.
-        const start=dot(p.center,axes[k]), end=start+dot(p.move||zero,axes[k]);
-        const half=dot(p.half,spans[k]);
-        low[k]=Math.min(low[k],Math.min(start,end)-half);
-        high[k]=Math.max(high[k],Math.max(start,end)+half);
-      }
-    }
-    const mid=low.map((v,k)=>(v+high[k])/2);
-    const [dx,dy,dz]=sub(high,low);
-    const roomW=w*(presenting ? .71 : .82), roomH=Math.max(1,h-(presenting?144:96));
-    const scale=zoom*Math.min(roomW/Math.max(dx,1e-10),roomH/Math.max(dy,1e-10));
+    const {mid,scale,dz}=mounting?mountFrame(axes,w,h):inspectionFrame(axes,w,h);
     mid[0]-=panX/scale;
     mid[1]+=panY/scale;
     const origin=zero.map((_,k)=>right[k]*mid[0]+up[k]*mid[1]+eye[k]*mid[2]);
-    gl.useProgram(program);
-    gl.enableVertexAttribArray(pos);
-    gl.enableVertexAttribArray(normal);
-    gl.uniformMatrix3fv(uniforms.basis,false,zero.flatMap((_,i)=>axes.map(axis=>axis[i])));
-    gl.uniform3f(uniforms.scale,scale*2/w,scale*2/h,-1.8/Math.max(dz,1e-10));
+    const camera={origin,eye,basis:zero.flatMap((_,i)=>axes.map(axis=>axis[i])),
+      scale:[scale*2/w,scale*2/h,-1.8/Math.max(dz,1e-10)]};
+    if(mounting) roomPass(camera,'prepare');
     function drawParts(picking) {
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      if(mounting && !picking) roomPass(camera,'background');
+      gl.useProgram(program);
+      gl.enableVertexAttribArray(pos);
+      gl.enableVertexAttribArray(normal);
+      gl.uniformMatrix3fv(uniforms.basis,false,camera.basis);
+      gl.uniform3fv(uniforms.scale,camera.scale);
       gl.uniform1i(uniforms.pick,picking?1:0);
       for(const p of parts) {
         gl.bindBuffer(gl.ARRAY_BUFFER,p.buffer);
         gl.vertexAttribPointer(pos,3,gl.FLOAT,false,24,0);
         gl.vertexAttribPointer(normal,3,gl.FLOAT,false,24,12);
         gl.uniform3fv(uniforms.center,sub(p.moved,origin));
+        gl.uniform1i(ridge,mounting && mount.ridge && p===payload?1:0);
         gl.uniform3fv(uniforms.color,picking?p.pick:p.rgb);
         gl.uniform1f(uniforms.highlight,presenting?0:focusPart===p?1:selected?-1:0);
         gl.drawArrays(gl.TRIANGLES,0,p.length);
       }
+      if(mounting) roomPass(camera,picking?'mask':'person');
     }
     const outline=presenting && (hoverPart||selected);
     if(pick||outline) {
       // A hover or selection change alone can reuse the previous depth pass.
-      const key=[w,h,presenting,time,yaw,pitch,zoom,panX,panY].join(',');
+      const key=[w,h,mounting,seconds,pull?.amount,presenting,time,yaw,pitch,zoom,panX,panY].join(',');
       ids.refresh(width,height,key,drawParts);
       if(pick) {
         const hit=ids.at(x/w,y/h);

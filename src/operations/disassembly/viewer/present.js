@@ -32,6 +32,7 @@ function resetCamera() {
   clearHover();
   yaw=count===1 ? .28 : .62;
   pitch=count===1 ? .22 : .48;
+  if(mounting) mountAngles();
   zoom=1;
   panX=panY=0;
   $('orbit').classList.remove('moved');
@@ -39,23 +40,30 @@ function resetCamera() {
   pin.classList.remove('moving');
   draw();
 }
-function setPresentation(on) {
+function setPresentation(on,room=false) {
+  if(mounting && seconds===mount.durationS) time=0;
+  mounting=!!(on && room && payload);
+  document.body.classList.toggle('mount',mounting);
+  pull=null;
   pausedStep=null;
   closeEditor();
   playing=0;
   presenting=on;
+  if(mounting) {seconds=0;selected=null;}
   document.body.classList.toggle('present',on);
   resetCamera();
   if(!on) $('reset').click();
-  canvas.focus({preventScroll:true});
+  canvas.focus({preventScroll:true,focusVisible:false});
   if(on) window.scrollTo(0,0);
   update();
 }
+$('mount').onclick=()=>setPresentation(true,true);
 $('enter').onclick=()=>setPresentation(true);
 $('details').onclick=$('inspect').onclick=()=>setPresentation(false);
 $('homeView').onclick=resetCamera;
 $('spin').onclick=()=>setSpin(!rotating);
 $('restart').onclick=()=>{
+  if(mounting) return rewindMount();
   pausedStep=null;
   closeEditor();
   resetCamera();
@@ -104,6 +112,7 @@ function moveTo(t) {
   update();
 }
 watch.onclick=()=>{
+  if(mounting) return toggleMount();
   if(playing) {
     pausedStep=targetStep;
     playing=0;
@@ -116,12 +125,14 @@ watch.onclick=()=>{
   }
 };
 function advanceView(now) {
+  if(pull) advanceTug(now);
   if(rotating) {
     yaw+=clamp(now-spinTime,0,100)*.00048;
     spinTime=now;
     draw();
   }
   if(playing) {
+    if(mounting) return advanceMount(now);
     const dt=clamp(now-last,0,500)/500;
     time+=playing*Math.min(dt,Math.abs(targetStep-time));
     last=now;
@@ -133,11 +144,13 @@ function advanceView(now) {
   }
 }
 function activePart() {
+  if(mounting) return selected || payload;
   return selected || lookup.get(steps[Math.max(0,Math.ceil(time)-1)]?.part);
 }
-$('partAction').onclick=action.onclick=()=>{
+$('partAction').onclick=action.onclick=e=>{
   const p=activePart();
-  if(!p?.move || playing) return;
+  if(mounting && p===payload && !playing) return mountAction(e.currentTarget);
+  if(!p?.move || playing || mounting) return;
   selected=p;
   moveTo(time>p.order?p.order:p.order+1);
 };
@@ -157,7 +170,7 @@ function positionPanel(panel,x,y) {
   dot.setAttribute('cy',y);
 }
 function placeAction(project) {
-  const title=playing?'Pause':pausedStep!==null?'Resume':time===count?'Reassemble':'Disassemble';
+  const title=playing?'Pause':pausedStep!==null?'Resume':mounting?mountLabel()+' '+payload.name:time===count?'Reassemble':'Disassemble';
   if(watch.title!==title) {
     watch.title=title;
     watch.setAttribute('aria-label',title);
@@ -165,16 +178,18 @@ function placeAction(project) {
   }
   const p=activePart();
   const editing=!editor.hidden;
-  pin.hidden=playing!==0 || !p || (!editing && !p.move);
+  const movable=mounting?p===payload:!!p?.move;
+  pin.hidden=playing!==0 || !p || (!editing && !movable);
   if(pin.hidden) return;
   const point=p.pin?.map((v,k)=>v-p.center[k]+p.moved[k]) || p.moved;
-  const [x,y]=project(point);
+  const [x,y]=project(mounting && !editing?mountPin():point);
   action.hidden=editing;
-  $('partAction').hidden=!p.move;
-  if(p.move) {
+  $('partAction').hidden=!movable;
+  if(movable) {
     const back=time>p.order;
-    const verb=back?'Fit':'Remove';
-    const text=verb+' '+p.name;
+    const verb=mounting?mountLabel():back?'Fit':'Remove';
+    const tug=mounting && seconds===mount.durationS && !reduced.matches;
+    const text=(tug?'Tug':verb)+(mounting?' the ':' ')+p.name;
     if(action.lastChild.textContent!==text) action.lastChild.textContent=text;
     if($('partAction').textContent!==verb) $('partAction').textContent=verb;
   }
