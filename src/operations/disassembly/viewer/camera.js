@@ -17,7 +17,12 @@ function inspectionFrame(axes,w,h) {
   }
   const mid=low.map((v,k)=>(v+high[k])/2);
   const [dx,dy,dz]=sub(high,low);
-  const roomW=w*(presenting ? .71 : .82), roomH=Math.max(1,h-(inset?40:presenting?144:96));
+  const bench=station==='build', fitting=station==='guide';
+  // Keep both tips of long parts clear of the camera buttons on desktop.
+  const side=bench && !narrow.matches ? 76 : 0;
+  const width=bench||fitting ? .9 : presenting ? .71 : .82;
+  const pad=bench ? Math.min(174,h*.46) : fitting||inset ? 40 : presenting ? 144 : 96;
+  const roomW=Math.max(1,Math.min(w*width,w-side*2)), roomH=Math.max(1,h-pad);
   const scale=zoom*Math.min(roomW/Math.max(dx,1e-10),roomH/Math.max(dy,1e-10));
   return {mid,scale,dz};
 }

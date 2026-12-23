@@ -38,9 +38,13 @@ Open `cove/viewer.html` and use the top-right controls. Each view remembers its 
 
 | Workspace | Try it | Open directly |
 | --- | --- | --- |
-| **Build station** | Inspect the assembled model, explode it, select a part to see its XYZ bounds in millimetres, then use **Change**. The dimensions refer to the original geometry, even when parts are spread apart. | `#build` |
+| **Build station** | Hover over a part to see its name and XYZ dimensions in millimetres. Tap it to edit. **Explode** separates the parts. Dimensions always describe the original geometry. | `#build` |
 | **Simulate** | Play, pause or orbit the live 3D window beside a still of the assembled model. Use the corner arrows to expand it, or press **Simulate** again to toggle its size. | `#simulate` |
 | **Build it** | Choose a step by name. Follow the blue arrow and press **Fit part**. Pause, replay or move to the next step. Future pieces stay hidden until needed. **Start over** returns to step one. | `#build-it` |
+
+Use **Parts** to reach a small or hidden component without moving the camera. On a phone, tap **Parts** to open the list. Models with five or more parts have a search field. Try typing `screw` in Cove, choose **Screw-1**, then tap an orange swatch. **Apply** carries the colour into the simulation and the step preview in **Build it**. **Undo** restores the previous colour.
+
+The **X**, **Y** and **Z** buttons align the camera to the right, top and front views. **Fit model** centres the view at the current angle. **Reset view** also restores the original angle.
 
 Append the fragment to the viewer address before opening it. Narrow screens may show just the cube, play and book icons. A static `feta visualize` file supports Build station only. Use [the speaker command](#try-the-speaker-driver) to generate a motion plan. **Simulate** plays the planned removal and reassembly, or the [wall mount action](#review-a-wall-mount-in-use) when the rules specify one.
 
@@ -62,7 +66,7 @@ This static view accepts 1–120 named parts and at most 400,000 triangles. It w
 
 1. Drag to orbit, Shift-drag to pan and scroll or pinch to zoom. The arrow and plus/minus keys work with the canvas focused. **Rotate** starts a continuous orbit. **Reset view** restores the camera and keeps the selected part.
 2. Tap a visible screw or use **Change** and the part selector. The white leader follows the picked point during camera movement. Only visible edges get a blue outline.
-3. Type `make this black`, `orange` or a six-digit hex colour such as `#DA632C`. **Preview** changes the display. **Apply** keeps the colour for this session. **Undo** restores the previous colour. Closing or switching parts cancels an unapplied preview.
+3. Pick a swatch or type `make this black`, `orange` or a six-digit hex colour such as `#DA632C`. **Preview** changes the display. **Apply** keeps the colour for this session. **Undo** restores the previous colour. Closing or switching parts cancels an unapplied preview.
 4. **Save scene** downloads the assembled scene with applied colours, in metres. Rebuild with `feta build scene.json -o revised.glb`. Keep the original project for semantic groups, recipes, history and disassembly rules. The viewer saves scene data only. Its flat shading approximates the colours of the final materials.
 
 For a request like “shorten this screw by 2 mm”, choose **Save request**. Give the agent both JSON downloads. The request contains the scene name, selected part, instruction, other part names in `lockParts`, and an approximate rest-space point in metres. Check `pointSource` for a depth-buffer pick or a bounds centre. Use actual geometry for dimensions. The page never sends or executes the instruction. Confirm the matching model, apply [guarded edits](guarded-edits.md) and repeat the relevant checks.

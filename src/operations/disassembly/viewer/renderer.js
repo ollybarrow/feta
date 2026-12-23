@@ -28,6 +28,7 @@ function upload(gl,p,id,software) {
     }
   }
   if(software) p.stream=motionGeometry(p,id);
+  thumbnailSource(p);
   p.length=indices.length;
   p.buffer=gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER,p.buffer);
@@ -142,6 +143,7 @@ function initRenderer() {
       gl.flush();
       roomPass.motion(camera,axes,scale,w,h,true);
     }
+    if(station==='build') showCompass(axes);
     if(station==='guide') return drawGuide(project);
     if(presenting) return placeAction(project);
     if(paths) {

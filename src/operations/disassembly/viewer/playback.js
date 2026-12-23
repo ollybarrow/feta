@@ -112,6 +112,10 @@ function update() {
   $('play').title=playing?'Pause':'Play';
   $('play').setAttribute('aria-label',$('play').title);
   $('glyph').setAttribute('d',playing?'M7 5h3v14H7zM14 5h3v14h-3z':'M7 4l12 8-12 8Z');
+  if(station==='build') {
+    benchInfo();
+    selectEntry();
+  }
   draw();
 }
 function draw() {

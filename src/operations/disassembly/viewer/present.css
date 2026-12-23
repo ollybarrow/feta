@@ -1,16 +1,16 @@
 [hidden] { display:none!important }
-body:not(.present) #presentation,.present :is(header,#title,aside,footer,#camera,#status,#transport),
+body:not(.present) #presentation,.present header,.present :is(#title,aside,footer,#camera,#status,#transport),
 .static :is(#transport,#paths,#exploded,#assembled,#restart,#watch),body:not(.static) #inspect { display:none }
-#modes #enter { background:var(--teal); color:white }
+#modes #enter { background:var(--blue); color:white }
 .static .step .vector,.static .step .num { display:none }
 .static .step { padding:9px }
 body.present { max-width:none; padding:0; overflow:hidden }
 .present main,.present article,.present #stage { display:block; height:100vh; height:100dvh; border:0; border-radius:0 }
 .present #stage {
-  background:radial-gradient(ellipse at 42% 35%,#faf5e8 0%,#e6dece 58%,#cdc1ad);
+  background:var(--board);
 }
-.present #viewport { filter:drop-shadow(9px 16px 10px #51362438) }
-#presentation { color:#1b1b1b; font:14px/1.3 system-ui,sans-serif; user-select:none }
+.present #viewport { filter:drop-shadow(6px 17px 12px #172c4930) }
+#presentation { color:#1b1b1b; font:14px/1.3 var(--sans); user-select:none }
 #presentation button { font:inherit; padding:0 8px; height:100%; gap:5px }
 #presentation svg { width:16px; height:16px; stroke-width:1.6 }
 .float { position:fixed; z-index:3; display:flex; align-items:center; background:#1b1b1b;
@@ -35,16 +35,23 @@ body.present { max-width:none; padding:0; overflow:hidden }
 #presentation #action { padding:0 10px; height:33px; max-width:min(88vw,290px); font-size:13px }
 #action span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 #action:hover { color:#0964b9 }
-#editor { width:min(328px,96vw); padding:10px; border-radius:14px; max-height:75dvh; overflow:auto }
+#editor { width:min(360px,96vw); padding:12px; border-radius:17px; max-height:calc(100dvh - 145px);
+  box-shadow:var(--lift); border:none; color:var(--ink); overflow:auto; z-index:4 }
 #editor .row { gap:6px }
-#sample { width:13px; height:13px; border-radius:50%; border:1px solid #0002 }
+#sample { width:15px; height:15px; flex:none; border-radius:50%; border:1px solid #0002 }
 #editor select,#request { color:inherit; font:inherit; min-width:0; flex:1; background:white }
-#editor select { border:0; font-weight:600; height:30px }
-#request { border:1px solid #acacac; border-radius:7px; padding:7px }
-#editor button { font-size:13px; height:34px; padding-inline:5px; white-space:nowrap }
-#editor .row:last-child { justify-content:space-between; gap:0 }
-#editor #try { background:#1b1b1b; color:#fff }
-#note { margin:8px 3px 2px; font-size:12px; color:#545454 }
+#editor select { border:0; font-weight:600; height:30px; font-size:15px }
+#request { border:1px solid #d9dfe9; border-radius:9px; padding:9px 10px }
+#editor button { font-size:13px; height:36px; padding-inline:6px; white-space:nowrap }
+#editor .row:last-child { border-top:1px solid var(--rule); padding-top:6px; margin-bottom:-4px; justify-content:space-between; gap:0 }
+#editor #try { background:var(--blue); color:#fff; min-width:72px; border-radius:9px; font-weight:600 }
+#editor :is(#partAction,#details,#handoff) { color:var(--blue); font-weight:600 }
+#editor #partAction { background:var(--tint) }
+#note { margin:9px 3px; font-size:12px; color:var(--dim) }
+#finishes { display:flex; align-items:center; justify-content:space-between; margin:4px 0 11px }
+#finishes button { flex:1; padding:0 }
+#finishes button::before { content:''; width:22px; height:22px; border-radius:50%; background:var(--finish); box-shadow:inset 0 0 0 1px #141a3426 }
+#finishes [aria-pressed=true]::before { outline:2px solid var(--blue); outline-offset:2px }
 @media (pointer:coarse) {
   #editor #request { font-size:16px }
   #editor button,#presentation #action { min-height:38px }
@@ -56,7 +63,7 @@ body.present { max-width:none; padding:0; overflow:hidden }
 }
 .mount #viewport { filter:none }
 .mount #stage { background:#e9e1cf }
-#modes #mount { background:#213a3b; color:#fff }
+#modes #mount { background:#202432; color:#fff }
 @media(max-width:580px) {
   #modes:has(#mount:not([hidden])) { flex-wrap:wrap }
   #modes:has(#mount:not([hidden])) button { flex:1 0 42% }

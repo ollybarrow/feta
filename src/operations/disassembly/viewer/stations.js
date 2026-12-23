@@ -15,6 +15,8 @@ function restoreView(view) {
 }
 function markStation() {
   document.body.dataset.station=station;
+  document.body.classList.toggle('studio',station==='build'||station==='guide'||inset);
+  if(inset) benchInfo();
   document.body.classList.toggle('inset',inset);
   $('toSim').hidden=!count;
   $('toGuide').hidden=!canGuide;
@@ -75,18 +77,20 @@ $('benchExplode').onclick=()=>{
   update();
 };
 function benchInfo() {
-  const p=selected, group=p?[p]:parts;
+  const p=inset?null:selected, group=p?[p]:parts;
   const size=zero.map((_,k)=>{
     const low=Math.min(...group.map(part=>part.center[k]-part.half[k]));
     const high=Math.max(...group.map(part=>part.center[k]+part.half[k]));
     return Number(((high-low)*1000).toPrecision(5));
   });
-  $('benchName').textContent=p?p.name:name;
+  const state=!inset && time?'Exploded':'Assembled';
+  $('benchName').textContent=p?p.name:state;
   $('benchSize').textContent=(p?'XYZ':parts.length+(parts.length===1?' part':' parts'))+
     ' · '+size.join(' × ')+' mm';
-  $('benchExplode').textContent=time?'Assemble':'Explode';
+  $('benchExplode').lastElementChild.textContent=time?'Assemble':'Explode';
 }
 function openWorkspace() {
+  buildPalette();
   stations.hidden=false;
   markStation();
   $('enter').hidden=false;

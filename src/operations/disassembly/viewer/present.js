@@ -54,13 +54,15 @@ $('restart').onclick=()=>{
 };
 document.addEventListener('keydown',e=>{
   if(presenting && e.key==='Escape') {
-    if(inset) switchStation('build');
+    if(station==='build' && narrow.matches && !tray.hidden) $('hideParts').click();
+    else if(inset) switchStation('build');
     else if(editor.hidden) setPresentation(false);
     else closeEditor();
   }
 });
 function clearHover() {
   cancelAnimationFrame(hoverFrame);
+  clearTag();
   hoverPart=null;
   canvas.style.cursor='';
 }
@@ -69,6 +71,7 @@ function hoverAt(e) {
   hoverFrame=requestAnimationFrame(()=>{
     if(!presenting || inset || station==='guide' || !renderer || playing || rotating || pull || fingers.size) return;
     const hit=renderer(true,e.offsetX,e.offsetY,false);
+    if(station==='build' && editor.hidden) tagPart(hit,e.clientX,e.clientY);
     if(hit!==hoverPart) {
       hoverPart=hit;
       canvas.style.cursor=hit?'pointer':'';
@@ -142,10 +145,15 @@ $('partAction').onclick=action.onclick=e=>{
 };
 function positionPanel(panel,x,y) {
   const w=panel.offsetWidth, h=panel.offsetHeight;
-  const left=clamp(x-w/2,6,innerWidth-w-6);
+  const bench=station==='build';
+  const rect=canvas.getBoundingClientRect();
+  x+=rect.left;
+  y+=rect.top;
+  const left=clamp(x-w/2,rect.left+6,innerWidth-w-6);
   const limit=(window.visualViewport?.height||innerHeight)-78-h;
   const gap=fallen && panel===action?84:32;
-  const top=clamp(y-h-gap>48?y-h-gap:y+gap,Math.min(48,Math.max(0,limit)),Math.max(0,limit));
+  const min=bench?rect.top+8:48;
+  const top=clamp(y-h-gap>min?y-h-gap:y+gap,Math.min(min,Math.max(0,limit)),Math.max(0,limit));
   panel.style.left=left+'px';
   panel.style.top=top+'px';
   const line=$('leader').firstElementChild, dot=line.nextElementSibling;
@@ -158,10 +166,7 @@ function positionPanel(panel,x,y) {
 }
 function placeAction(project) {
   if(inset) return miniControls();
-  if(station==='build') {
-    benchInfo();
-    if(editor.hidden) { pin.hidden=true; return; }
-  }
+  if(station==='build' && editor.hidden) { pin.hidden=true; return; }
   const title=playing?'Pause':pausedStep!==null?'Resume':mounting?mountTitle():time===count?'Reassemble':'Disassemble';
   if(watch.title!==title) {
     watch.title=title;

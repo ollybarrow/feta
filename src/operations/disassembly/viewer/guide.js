@@ -47,6 +47,8 @@ function syncGuide() {
   $('guideNext').disabled=guideIndex===count-1;
   $('guideVerb').textContent=verb;
   $('guidePlay').setAttribute('aria-label',verb+' · '+step.part);
+  playIcon('guidePlay',verb);
+  thumbnail(selected,$('guideTile'));
   setGuideFill();
   update();
 }

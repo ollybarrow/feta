@@ -7,6 +7,7 @@ import sys
 import tempfile
 
 from browser import download, measure, open_view, sync_playwright, wait
+from palette_browser import desktop_palette, mobile_palette
 
 
 def guide_pose(page, index, seated=False):
@@ -15,6 +16,7 @@ def guide_pose(page, index, seated=False):
     assert page.evaluate("""index=>{
         if(station!=='guide' || selected!==lookup.get(steps[count-index-1].part)) return false;
         if(guideSteps.selectedIndex!==index) return false;
+        if($('guideTile').tile!==selected.tile || $('guideTile').tint!==selected.rgb) return false;
         if(parts.filter(guideVisible).length!==parts.length-count+index+1) return false;
         return parts.every(p=>p.moved.every((v,k)=>{
           const offset=p.move && p.order<time ? p.move[k] : 0;
@@ -28,6 +30,7 @@ def cove(page):
     get = page.locator
     get("#toBuild").click()
     wait(page, "station==='build' && time===0 && !dirty")
+    desktop_palette(page)
     get("#benchExplode").click()
     wait(page, "time===count && !dirty")
     get("#viewport").press("ArrowLeft")
@@ -104,6 +107,7 @@ def ridge(page):
     assert page.evaluate("mounting && seconds===0")
     get("#toBuild").tap()
     wait(page, "station==='build' && time===0 && !dirty")
+    mobile_palette(page)
     for control in ("#toBuild", "#toSim", "#toGuide"):
         box = get(control).bounding_box()
         assert box and 0 <= box["x"] and box["x"]+box["width"] <= 321

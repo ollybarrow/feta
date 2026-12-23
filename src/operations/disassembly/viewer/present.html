@@ -15,6 +15,7 @@
       <button type="button" id="partAction" hidden>Fit</button>
       <button type="button" id="dismiss" aria-label="Close editor"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
+    <div id="finishes" role="group" aria-label="Preview a colour"></div>
     <div class="row">
       <input type="text" id="request" maxlength="500" placeholder="Make this black" aria-label="Colour or request for an agent">
       <button type="submit" id="try">Preview</button>
@@ -27,10 +28,15 @@
     </div>
   </form>
   <div class="float" id="dock">
-    <button id="benchExplode">Explode</button>
+    <button id="toggleParts" aria-controls="partsPanel" title="Parts" aria-label="Parts">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16M6 9h1m-1 3h1"/></svg><span>Parts</span>
+    </button>
+    <button id="benchExplode">
+      <svg viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><span>Explode</span>
+    </button>
     <button id="restart">Restart</button>
     <button id="watch" aria-label="Reassemble" title="Reassemble"><svg viewBox="0 0 24 24"><path d="M6 4l13 8-13 8Z"/></svg></button>
-    <button id="inspect" title="Detailed view" aria-label="Detailed view"><svg viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></svg></button>
+    <button id="inspect" title="Detailed view" aria-label="Detailed view"><svg viewBox="0 0 24 24"><path d="M9 5h12M9 12h12M9 19h12M3 5h1m-1 7h1m-1 7h1"/></svg><span>Details</span></button>
     <button id="change"><svg viewBox="0 0 24 24"><path d="M15 6a7 7 0 1 0-12 7l-1 4 4-1M20 18a5.6 5.6 0 1 0-3 2l5 1Z"/></svg>Change</button>
   </div>
 </div>

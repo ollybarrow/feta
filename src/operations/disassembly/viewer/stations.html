@@ -1,10 +1,10 @@
-<nav id="stations" class="float" aria-label="Model workspace" hidden>
+<nav id="stations" aria-label="Model workspace" hidden>
   <button id="toBuild" title="Build station" aria-label="Build station">
     <svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7 5l9 5"/></svg>
     <span>Build station</span>
   </button>
   <button id="toSim" title="Simulate" aria-label="Simulate">
-    <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="m10 9 5 3-5 3z"/></svg>
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path fill="currentColor" stroke="none" d="m10 7.5 6.5 4.5-6.5 4.5z"/></svg>
     <span>Simulate</span>
   </button>
   <button id="toGuide" title="Build it" aria-label="Build it">
@@ -12,6 +12,31 @@
     <span>Build it</span>
   </button>
 </nav>
+<section id="partsPanel" aria-label="Model parts" hidden>
+  <div class="row">
+    <h2>Parts</h2><span id="partTotal"></span>
+    <button id="hideParts" title="Hide parts" aria-label="Hide parts"><svg viewBox="0 0 24 24"><path d="m10 6-6 6 6 6m8-12-6 6 6 6"/></svg></button>
+  </div>
+  <label id="filterBox">
+    <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+    <input id="partFilter" placeholder="Find a part" aria-label="Find a part" type="search" autocomplete="off">
+  </label>
+  <div id="partList"></div>
+  <p id="noParts" hidden>No matching parts</p>
+</section>
+<div id="benchCamera" role="group" aria-label="Build camera">
+  <button id="zoomIn" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+  <button id="zoomOut" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button id="fit" title="Fit model" aria-label="Fit model"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
+</div>
+<div id="compass" role="group" aria-label="View along axis">
+  <svg viewBox="0 0 88 88" aria-hidden="true"><line x1="44" y1="44"/><line x1="44" y1="44"/><line x1="44" y1="44"/></svg>
+  <button title="Right view">X</button><button title="Top view">Y</button><button title="Front view">Z</button>
+</div>
+<div id="partTag" hidden aria-hidden="true">
+  <svg><path/><circle r="4"/></svg>
+  <div><b></b><small></small></div>
+</div>
 <div id="benchInfo">
   <span id="benchName"></span>
   <div id="benchSize"></div>
@@ -22,14 +47,14 @@
 </div>
 <div id="simWindow" aria-label="Simulation" role="group">
   <div class="row">
-    <span id="simTitle"></span>
+    <span id="simTitle"></span><span id="simState"></span>
     <button id="expandSim" title="Expand simulation" aria-label="Expand simulation">
       <svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
     </button>
   </div>
   <div id="simControls">
     <button id="miniRestart" aria-label="Restart simulation" title="Restart"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
-    <button id="miniPlay"></button>
+    <button id="miniPlay"><svg viewBox="0 0 24 24"><path/></svg><span></span></button>
     <button id="miniReset" aria-label="Reset simulation view" title="Reset view"><svg viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/>
     </svg></button>
@@ -45,13 +70,13 @@
     </label>
     <button id="guideReset" title="Start over" aria-label="Start assembly over"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>Start over</button>
   </div>
-  <div aria-live="polite" aria-atomic="true">
-    <h2 id="guideTitle"></h2>
-    <p id="guideHint"></p>
+  <div class="instruction" aria-live="polite" aria-atomic="true">
+    <canvas id="guideTile" class="tile" aria-hidden="true"></canvas>
+    <div><h2 id="guideTitle"></h2><p id="guideHint"></p></div>
   </div>
   <div class="row" id="stepControls">
     <button id="guidePrev" aria-label="Previous assembly step"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg>Back</button>
-    <button id="guidePlay"><span id="guideVerb">Fit part</span></button>
+    <button id="guidePlay"><svg viewBox="0 0 24 24"><path/></svg><span id="guideVerb">Fit part</span></button>
     <button id="guideNext" aria-label="Next assembly step">Next<svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>
   </div>
 </section>

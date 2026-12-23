@@ -8,7 +8,8 @@ for(const p of parts) chooser.add(new Option(p.name,p.name));
 function paint(p,color) {
   p.rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255);
   p.row.querySelector('.swatch').style.backgroundColor=color;
-  if(selected===p) $('sample').style.backgroundColor=color;
+  refreshTiles(p,color);
+  if(selected===p) showFinish(color);
   draw();
 }
 function discard() {
@@ -30,13 +31,15 @@ function closeEditor() {
 function openEditor(p) {
   if(!p) return;
   discard();
+  clearHover();
   setSpin(false);
   pausedStep=null;
   playing=0;
   selected=p;
   chooser.value=p.name;
   request.value='';
-  $('sample').style.backgroundColor=p.color;
+  if(station==='build' && narrow.matches) setTray(false);
+  showFinish(p.color);
   editor.hidden=false;
   editor.style.left='6px';
   editor.style.top='50px';

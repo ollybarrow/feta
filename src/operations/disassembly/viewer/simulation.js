@@ -59,7 +59,11 @@ function miniControls() {
   const label=dropping()?pull.paused?'Resume':'Pause':playing?'Pause':pausedStep!==null?'Resume':
     mounting?actionText(payload,mountLabel()):time===count?'Assemble':'Disassemble';
   if($('simTitle').textContent!==title) $('simTitle').textContent=title;
-  if($('miniPlay').textContent!==label) $('miniPlay').textContent=label;
+  if($('miniPlay').textContent!==label) {
+    $('miniPlay').lastElementChild.textContent=label;
+    playIcon('miniPlay',label);
+    $('simState').textContent=label==='Pause'?'Playing':label==='Resume'?'Paused':'Ready';
+  }
 }
 $('miniPlay').onclick=()=>{
   if(mounting && !dropping() && !playing && pausedStep===null) mountAction(action);

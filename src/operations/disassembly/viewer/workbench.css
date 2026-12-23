@@ -1,0 +1,107 @@
+[data-station=build] { --left:0px }
+[data-station=build] #stage { position:absolute; inset:var(--bar) 0 0 var(--left); height:auto }
+[data-station=build] :is(#toggleParts,#partsPanel,#benchCamera,#dock #inspect),
+[data-station=build]:not(.static) #benchExplode { display:flex }
+#partsPanel,#benchCamera,#benchInfo,#compass { position:fixed }
+#partsPanel,#benchCamera { box-shadow:var(--shadow); background:white }
+#partsPanel {
+  left:var(--edge); top:calc(var(--bar) + var(--edge)); max-height:calc(100dvh - var(--bar) - var(--edge)*2);
+  width:clamp(220px,21vw,268px); flex-direction:column; padding:8px; border-radius:18px; z-index:3;
+}
+#partsPanel .row { padding:4px 2px 8px 10px; gap:8px }
+#partTotal { font-size:12px; font-weight:600; color:var(--dim); background:var(--soft); padding:1px 7px; border-radius:6px }
+#hideParts { margin-left:auto; color:var(--dim); padding:6px }
+#filterBox {
+  display:flex; align-items:center; gap:8px; padding:0 10px; margin:0 6px 10px;
+  border-radius:9px; background:var(--soft); color:#737d91; flex-shrink:0;
+}
+#filterBox svg,#hideParts svg { width:17px; height:17px }
+#filterBox:focus-within { box-shadow:0 0 0 2px var(--blue) }
+#partFilter { width:100%; background:none; border:0; font:13px var(--sans); color:var(--ink); outline:none; height:34px; min-width:0 }
+#partList { overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#d9dee8 transparent }
+#partList button { width:100%; padding:6px 10px 6px 6px; text-align:left; justify-content:start; border-radius:11px; gap:12px }
+#partList button[aria-pressed=true] { color:var(--blue); background:var(--tint) }
+#partList button[aria-pressed=true] .tile { background:#fff }
+#partList span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; line-height:1.5 }
+#partList span::first-letter,#guideTitle::first-letter { text-transform:uppercase }
+#partList .swatch { margin-left:auto }
+#noParts { padding:16px; text-align:center; color:var(--dim) }
+[data-station=build] #benchInfo,.inset #benchInfo {
+  display:block; top:calc(var(--bar) + var(--edge)); left:calc(var(--left,0px) + var(--edge));
+  font-size:16px; letter-spacing:-.02em; font-weight:600; pointer-events:none;
+  max-width:calc(100vw - var(--left,0px) - 218px);
+}
+#benchName { display:block }
+#benchSize { color:var(--dim); font:12px/1.5 ui-monospace,"Liberation Mono",monospace; letter-spacing:0; margin-top:3px }
+#benchCamera {
+  top:50%; transform:translateY(-50%); right:var(--edge); padding:4px;
+  border-radius:13px; flex-direction:column; gap:3px;
+}
+#benchCamera button { padding:8px }
+#benchCamera #fit { border-top:1px solid var(--rule) }
+#compass { bottom:12px; right:var(--edge); width:88px; height:88px; --x:#ec5660; --y:#10a578; --z:#3166ef }
+#compass svg { width:100%; height:100%; stroke-width:2 }
+#compass line:nth-child(1),#compass button:nth-of-type(1) { stroke:var(--x); background:var(--x) }
+#compass line:nth-child(2),#compass button:nth-of-type(2) { stroke:var(--y); background:var(--y) }
+#compass line:nth-child(3),#compass button:nth-of-type(3) { stroke:var(--z); background:var(--z) }
+#compass button {
+  position:absolute; width:20px; height:20px; transform:translate(-50%,-50%); border-radius:50%;
+  color:white; font-size:11px; box-shadow:0 0 0 2px #ffffffde;
+}
+#compass button:hover { filter:brightness(.85) }
+[data-station=build] #compass { display:block }
+[data-station=build] #dock {
+  left:calc(50% + var(--left)/2); width:max-content; height:52px; padding:6px; gap:3px; border-radius:16px;
+  background:#1c202c; box-shadow:0 6px 20px #09122b33,0 1px 3px #15214224;
+}
+[data-station=build] #dock button { font-size:13px; font-weight:500; padding:0 13px; gap:7px; border-radius:10px }
+[data-station=build] #dock svg { width:18px; height:18px }
+[data-station=build] #dock #change { background:#3766f8; margin-left:3px; font-weight:600 }
+[data-station=build] #dock #change:hover { background:#4b76ff }
+[data-station=build] #toggleParts[aria-expanded=true] { background:#ffffff1f }
+@media (min-width:741px) and (min-height:481px) {
+  [data-station=build]:has(#partsPanel:not([hidden])) { --left:calc(clamp(220px,21vw,268px) + var(--edge)) }
+}
+@media (max-width:960px) {
+  [data-station=build] #dock button { padding-inline:10px }
+  [data-station=build] #dock #inspect span { display:none }
+  [data-station=build] #compass { right:0; bottom:76px }
+  [data-station=build] #benchInfo { font-size:14px }
+}
+@media (max-width:740px) and (min-height:481px) {
+  [data-station=build] #stage { bottom:var(--bar) }
+}
+@media (max-width:740px), (max-height:480px) {
+  #partsPanel { width:min(310px,92vw); z-index:4; max-height:calc(100dvh - var(--bar) - 118px) }
+  #partsPanel .row { padding-block:0 4px }
+  #hideParts { padding:10px }
+  #partFilter { font-size:16px; height:40px }
+  [data-station=build] #benchInfo { max-width:calc(100vw - 140px) }
+  [data-station=build]:has(#orbit.moved) #benchInfo { max-width:calc(100vw - 208px) }
+  #benchSize { font-size:11px }
+  #benchCamera { right:10px; top:auto; bottom:94px; transform:none }
+  #benchCamera button { padding:10px }
+  [data-station=build] #compass { left:4px; bottom:90px; transform:scale(.9) }
+}
+@media (max-width:380px) {
+  [data-station=build] #toggleParts span { display:none }
+}
+@media (max-height:480px) {
+  [data-station=build] #compass,#benchCamera { display:none }
+  [data-station=build] #dock { bottom:8px }
+}
+#benchName::first-letter,#partTag b::first-letter { text-transform:uppercase }
+#partList .targeted { color:var(--blue); background:var(--tint) }
+#partTag { pointer-events:none; position:fixed; inset:0; z-index:2 }
+#partTag svg { width:100%; height:100%; stroke:var(--blue); stroke-width:1.5; filter:drop-shadow(0 0 1px #fff) }
+#partTag circle { fill:var(--blue); stroke:white; stroke-width:2 }
+#partTag div {
+  position:absolute; max-width:min(260px,80vw); padding:10px 14px; background:white;
+  border-radius:12px; box-shadow:var(--lift);
+}
+#partTag b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#partTag small { margin-top:2px }
+@media (pointer:coarse) {
+  #compass button::after { content:''; position:absolute; inset:-5px; border-radius:50% }
+  #benchCamera button { padding:11px }
+}
