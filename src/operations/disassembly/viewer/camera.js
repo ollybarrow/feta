@@ -6,8 +6,10 @@ function inspectionFrame(axes,w,h) {
     p.tilt=0;
     const blend=ease(clamp(time-(p.order??count),0,1));
     p.moved=p.move?.map((v,k)=>p.center[k]+v*blend) || p.center;
+    if(!guideVisible(p)) continue;
+    const travels=station==='build'?time>0:station!=='guide'||p===selected;
     for(let k=0;k<3;k++) {
-      const start=dot(p.center,axes[k]), end=start+dot(p.move||zero,axes[k]);
+      const start=dot(p.center,axes[k]), end=start+(travels?dot(p.move||zero,axes[k]):0);
       const half=dot(p.half,spans[k]);
       low[k]=Math.min(low[k],Math.min(start,end)-half);
       high[k]=Math.max(high[k],Math.max(start,end)+half);
@@ -15,7 +17,7 @@ function inspectionFrame(axes,w,h) {
   }
   const mid=low.map((v,k)=>(v+high[k])/2);
   const [dx,dy,dz]=sub(high,low);
-  const roomW=w*(presenting ? .71 : .82), roomH=Math.max(1,h-(presenting?144:96));
+  const roomW=w*(presenting ? .71 : .82), roomH=Math.max(1,h-(inset?40:presenting?144:96));
   const scale=zoom*Math.min(roomW/Math.max(dx,1e-10),roomH/Math.max(dy,1e-10));
   return {mid,scale,dz};
 }
@@ -46,7 +48,7 @@ function mountFrame(axes,w,h) {
   const {room,offsetsM}=mount, center=payload.center, t=zoomIn();
   const [wide,close]=payload.lenses;
   const rise=offsetsM[1][1]-offsetsM[0][1]+payload.half[1]*2;
-  const height=Math.max(1,h-128);
+  const height=Math.max(1,h-(inset?24:128));
   const start=Math.min((w<h*.75 ? .74 : .42)*w/wide,height/(rise*1.055));
   const end=Math.min((w<h*.75 ? .88 : .71)*w/close,height/Math.max(.001,payload.half[1]*2.8));
   // Look into the room in profile, then recentre on the reverse side.

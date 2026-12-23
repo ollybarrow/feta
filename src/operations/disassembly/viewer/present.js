@@ -40,24 +40,6 @@ function resetCamera() {
   pin.classList.remove('moving');
   draw();
 }
-function setPresentation(on,room=false) {
-  if(mounting && seconds===mount.durationS) time=0;
-  fallen=false;
-  mounting=!!(on && room && payload);
-  document.body.classList.toggle('mount',mounting);
-  pull=null;
-  pausedStep=null;
-  closeEditor();
-  playing=0;
-  presenting=on;
-  if(mounting) {seconds=0;selected=null;}
-  document.body.classList.toggle('present',on);
-  resetCamera();
-  if(!on) $('reset').click();
-  canvas.focus({preventScroll:true,focusVisible:false});
-  if(on) window.scrollTo(0,0);
-  update();
-}
 $('mount').onclick=()=>setPresentation(true,true);
 $('enter').onclick=()=>setPresentation(true);
 $('details').onclick=$('inspect').onclick=()=>setPresentation(false);
@@ -72,7 +54,8 @@ $('restart').onclick=()=>{
 };
 document.addEventListener('keydown',e=>{
   if(presenting && e.key==='Escape') {
-    if(editor.hidden) setPresentation(false);
+    if(inset) switchStation('build');
+    else if(editor.hidden) setPresentation(false);
     else closeEditor();
   }
 });
@@ -84,7 +67,7 @@ function clearHover() {
 function hoverAt(e) {
   cancelAnimationFrame(hoverFrame);
   hoverFrame=requestAnimationFrame(()=>{
-    if(!presenting || !renderer || playing || rotating || pull || fingers.size) return;
+    if(!presenting || inset || station==='guide' || !renderer || playing || rotating || pull || fingers.size) return;
     const hit=renderer(true,e.offsetX,e.offsetY,false);
     if(hit!==hoverPart) {
       hoverPart=hit;
@@ -133,6 +116,7 @@ function advanceView(now) {
     spinTime=now;
     draw();
   }
+  if(station==='guide') return advanceGuide(now);
   if(playing) {
     if(mounting) return advanceMount(now);
     const dt=clamp(now-last,0,500)/500;
@@ -173,6 +157,11 @@ function positionPanel(panel,x,y) {
   dot.setAttribute('cy',y);
 }
 function placeAction(project) {
+  if(inset) return miniControls();
+  if(station==='build') {
+    benchInfo();
+    if(editor.hidden) { pin.hidden=true; return; }
+  }
   const title=playing?'Pause':pausedStep!==null?'Resume':mounting?mountTitle():time===count?'Reassemble':'Disassemble';
   if(watch.title!==title) {
     watch.title=title;
@@ -181,7 +170,7 @@ function placeAction(project) {
   }
   const p=activePart();
   const editing=!editor.hidden;
-  const movable=mounting?p===payload:!!p?.move;
+  const movable=station!=='build' && (mounting?p===payload:!!p?.move);
   pin.hidden=playing!==0 || !p || (!editing && (!movable || dropping()));
   if(pin.hidden || (rotating && !editing)) return;
   const point=p.pin?pointOnPart(p,p.pin):p.moved;

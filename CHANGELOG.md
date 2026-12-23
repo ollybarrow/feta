@@ -6,6 +6,8 @@
 
 ### Added
 
+- [Three offline workspaces](docs/disassembly.md#switch-between-the-three-workspaces) let you inspect and edit parts in **Build station**, test motion in an expandable **Simulate** window and follow animated assembly steps in **Build it**. Switching views preserves applied edits and pauses playback.
+
 - [Wall mount drops](docs/disassembly.md#pull-a-part-off-its-supports) let you tug a part off its supports, watch it tip and land, then select the fallen part to request an edit. Agents can check rotation clearance and floor contact without changing the exported assembly.
 
 - [Wall mount reviews](docs/disassembly.md#review-a-wall-mount-in-use) let you lift, seat and tug a named part in the offline 3D viewer. Try the articulated snowboard demonstration or the wall cabinet. Agents can check the transfer clearances without changing the assembly or its GLBs.

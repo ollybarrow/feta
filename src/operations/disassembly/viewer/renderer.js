@@ -56,7 +56,7 @@ function initRenderer() {
   let cold=software;
   $('model').textContent='';
 
-  return function render(pick,x,y,setPin=true) {
+  return function render(pick,x,y,setPin=true,capture=null) {
     const w=canvas.clientWidth, h=canvas.clientHeight;
     const moving=mounting && (playing || rotating || (pull && !pull.paused) || (fingers.size && !clickStart));
     const fast=moving && software && !pick;
@@ -105,12 +105,14 @@ function initRenderer() {
       gl.uniform3fv(uniforms.scale,camera.scale);
       gl.uniform1i(uniforms.pick,picking?1:0);
       for(const p of parts) {
+        if(!guideVisible(p)) continue;
         gl.bindBuffer(gl.ARRAY_BUFFER,p.buffer);
         gl.vertexAttribPointer(pos,3,gl.FLOAT,false,24,0);
         gl.vertexAttribPointer(normal,3,gl.FLOAT,false,24,12);
         gl.uniform3fv(uniforms.center,sub(p.moved,origin));
         setPartTilt(gl,uniforms.tilt,p.tilt);
-        gl.uniform1i(ridge,mounting && mount.ridge && p===payload?1:0);
+        const decorated=mounting || station==='build' || station==='guide';
+        gl.uniform1i(ridge,decorated && mount?.ridge && p===payload?1:0);
         gl.uniform3fv(uniforms.color,picking?p.pick:p.rgb);
         gl.uniform1f(uniforms.highlight,presenting?0:focusPart===p?1:selected?-1:0);
         gl.drawArrays(gl.TRIANGLES,0,p.length);
@@ -120,7 +122,7 @@ function initRenderer() {
     const outline=presenting && (hoverPart||selected);
     if(pick||outline) {
       // A hover or selection change alone can reuse the previous depth pass.
-      const key=[w,h,mounting,camera.pose,origin,camera.basis,camera.scale].join(',');
+      const key=[w,h,station,guideIndex,mounting,camera.pose,origin,camera.basis,camera.scale].join(',');
       ids.refresh(width,height,key,drawParts);
       if(pick) {
         const hit=ids.at(x/w,y/h);
@@ -129,6 +131,7 @@ function initRenderer() {
       }
     }
     drawParts(false);
+    if(capture) capture(project,dpr);
     if(outline) ids.trace(outline,dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.clearRect(0,0,w,h);
@@ -139,6 +142,7 @@ function initRenderer() {
       gl.flush();
       roomPass.motion(camera,axes,scale,w,h,true);
     }
+    if(station==='guide') return drawGuide(project);
     if(presenting) return placeAction(project);
     if(paths) {
       ctx.setLineDash([4,5]);

@@ -32,6 +32,22 @@ feta pose cove/animated.glb --time 1 -o two-screws.glb
 feta render cove/exploded.glb --studio --transparent --4k -o cove-4k.png
 ```
 
+## Switch between the three workspaces
+
+Open `cove/viewer.html` and use the top-right controls. Each view remembers its camera and pauses its motion when you switch. Applied colours carry across the views. Save the scene before closing the file. Switching views closes the editor and drops any unapplied preview.
+
+| Workspace | Try it | Open directly |
+| --- | --- | --- |
+| **Build station** | Inspect the assembled model, explode it, select a part to see its XYZ bounds in millimetres, then use **Change**. The dimensions refer to the original geometry, even when parts are spread apart. | `#build` |
+| **Simulate** | Play, pause or orbit the live 3D window beside a still of the assembled model. Use the corner arrows to expand it, or press **Simulate** again to toggle its size. | `#simulate` |
+| **Build it** | Choose a step by name. Follow the blue arrow and press **Fit part**. Pause, replay or move to the next step. Future pieces stay hidden until needed. **Start over** returns to step one. | `#build-it` |
+
+Append the fragment to the viewer address before opening it. Narrow screens may show just the cube, play and book icons. A static `feta visualize` file supports Build station only. Use [the speaker command](#try-the-speaker-driver) to generate a motion plan. **Simulate** plays the planned removal and reassembly, or the [wall mount action](#review-a-wall-mount-in-use) when the rules specify one.
+
+**Build it** needs a complete plan. It reverses both the removal order and each movement direction, keeping the anchor fixed. Cove starts by lowering the diaphragm 29 mm along −Y onto the base and ends with the three screws. Ridge fits the board onto its existing brackets in one step. The travel distances describe the exploded layout. Check real insertion depth, tool access, threads, torque and load limits separately.
+
+Run the [workspace browser tests](../tests/disassembly/stations_browser.py) with `python3 -B tests/disassembly/stations_browser.py target/debug/feta` and the Playwright setup below.
+
 ## Present and edit a model
 
 For an editable scene or snapshot, open the following output locally in a browser with WebGL.

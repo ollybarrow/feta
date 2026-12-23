@@ -71,7 +71,7 @@ canvas.onpointerup=e=>{
   fingers.delete(e.pointerId);
   releaseTug(!clickStart);
   if(mounting && !clickStart) draw();
-  if(clickStart && renderer) {
+  if(clickStart && renderer && !inset && station!=='guide') {
     const box=canvas.getBoundingClientRect();
     const hit=renderer(true,e.clientX-box.left,e.clientY-box.top);
     if(presenting) {
@@ -88,7 +88,7 @@ canvas.onpointerup=e=>{
 canvas.onlostpointercapture=canvas.onpointercancel=e=>{fingers.delete(e.pointerId);clickStart=null;releaseTug(false);if(mounting) draw()};
 function unavailable() {
   if(presenting) setPresentation(false);
-  $('mount').hidden=$('enter').hidden=true;
+  stations.hidden=$('mount').hidden=$('enter').hidden=true;
   renderer=null;
   canvas.style.display=overlay.style.display='none';
   $('camera').style.display='none';
@@ -97,11 +97,6 @@ function unavailable() {
 canvas.addEventListener('webglcontextlost',unavailable);
 try { renderer=initRenderer() }
 catch (e) { console.warn(e); unavailable() }
-if(renderer) {
-  $('enter').hidden=false;
-  $('mount').hidden=!payload;
-  if(payload && !['#present','#details'].includes(location.hash)) setPresentation(true,true);
-  else if(!count || location.hash==='#present') setPresentation(true);
-}
+if(renderer) openWorkspace();
 new ResizeObserver(draw).observe($('stage'));
 update();

@@ -1,0 +1,115 @@
+/* Keep the view controls in their usual corner. The workspace shifts as Reset appears. */
+#stations {
+  z-index:5; right:103px; top:max(7px,env(safe-area-inset-top)); height:36px;
+  font:14px/1.2 system-ui,sans-serif; gap:2px; transition:right .18s;
+}
+#stations svg,#simWindow svg,#guide svg,#reference svg { width:16px; height:16px; stroke-width:1.65 }
+#stations button { font:inherit; gap:6px; padding:0 11px; height:100%; color:#f6f6f6 }
+#stations [aria-pressed=true] { color:#1b1b1b; background:#fafafa; box-shadow:0 1px 4px #0003 }
+.present:has(#orbit.moved):not(.inset) #stations { right:190px }
+body:not(.present) #stations { position:absolute; top:18px; right:clamp(14px,4vw,72px) }
+body:not(.present) { position:relative }
+body:not(.present):not(.static) header { padding-right:375px }
+body:not(.present).static header { padding-right:155px }
+#benchInfo,#reference,#guide,#simWindow,#benchExplode,
+[data-station=guide] :is(#pin,#dock),[data-station=build] :is(#watch,#restart),
+.inset #presentation { display:none }
+body:is([data-station=build],[data-station=guide],.inset) {
+  --board:radial-gradient(#7e77712b .8px,transparent .9px) center / 19px 19px,
+    radial-gradient(ellipse at 46% 35%,#fffcf6,#ebe7de);
+  color:#222; background:var(--board)
+}
+body:is([data-station=build],[data-station=guide],.inset) :is(main,article,#stage) { background:transparent }
+[data-station=build] #benchInfo,.inset #benchInfo {
+  display:block; position:fixed; top:18px; left:22px; max-width:calc(100vw - 570px);
+  font-size:16px; letter-spacing:-.025em; font-weight:600; pointer-events:none;
+}
+#benchName,#guideTitle { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#benchSize { font-size:12px; color:#57534e; letter-spacing:0; font-weight:400; margin-top:3px }
+[data-station=build]:not(.static) #benchExplode,[data-station=build] #dock #inspect { display:flex }
+[data-station=build] #dock #inspect { flex:none; width:32px }
+[data-station=build] #dock { width:203px }
+[data-station=build].static #dock { width:134px }
+#guide,#simWindow {
+  background:#fffefa; border:1px solid #0001; border-radius:18px;
+  box-shadow:0 8px 32px #35281115,0 2px 6px #3528110e; position:fixed;
+}
+[data-station=guide] #stage { height:calc(100dvh - var(--guide-height,176px) - 16px) }
+[data-station=guide] #guide {
+  display:block; bottom:max(18px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
+  width:min(460px,96vw); padding:10px 16px 14px; overflow:hidden; font-size:14px;
+}
+#guide .row { justify-content:space-between }
+#guide .track { position:absolute; height:4px; background:#eae6de; inset:0 0 auto }
+#guideFill { height:100%; background:#1888ef }
+#stepMenu { display:flex; align-items:center; gap:4px; position:relative; height:36px; font-weight:600 }
+#stepMenu:focus-within { outline:2px solid #198aeb; border-radius:4px }
+#guideSteps { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer }
+#guideReset { font:inherit; color:#655f54; gap:6px; padding:8px 0 }
+#guideTitle { font-size:21px; line-height:1.2; margin-top:4px }
+#guideHint { line-height:1.4; margin:4px 0 12px; color:#595650; overflow-wrap:anywhere; max-height:4.2em; overflow:auto }
+#stepControls { gap:8px }
+#stepControls button { gap:3px; height:38px; border-radius:10px; font-weight:500; background:#eeece7; padding-inline:13px }
+#stepControls #guidePlay,#returnBuild { flex:1; background:#1b1b1b; color:white }
+#stepControls button:not(:disabled):hover,#returnBuild:hover { filter:brightness(.86) }
+body.inset { --win:min(40vw,446px); --win-h:min(calc(var(--win)*.95),100dvh - 180px); --top:60px }
+.inset #stations { right:12px }
+.inset #reference { display:block; position:fixed; inset:68px calc(var(--win) + 26px) 14px 10px }
+.inset #still { object-fit:contain; filter:drop-shadow(5px 12px 9px #32241225) }
+#returnBuild { position:absolute; left:50%; bottom:14px; transform:translateX(-50%); white-space:nowrap;
+  font:14px system-ui,sans-serif; border-radius:11px; padding:11px 15px }
+.inset #simWindow { display:block; right:12px; top:var(--top); width:var(--win); border:0; overflow:hidden }
+#simWindow .row { height:44px; padding-left:15px; justify-content:space-between; font-weight:600; font-size:14px }
+#expandSim { height:44px; width:44px }
+body.inset #stage { position:fixed; right:12px; top:calc(var(--top) + 44px); z-index:1;
+  width:var(--win); height:var(--win-h); background:#eee7d7 }
+#simControls { margin-top:var(--win-h); padding:7px; display:flex; align-items:center; gap:4px }
+#simControls button { height:40px; min-width:40px; border-radius:10px }
+#simControls #miniPlay { background:#1b1b1b; color:#fff; flex:1; min-width:0; padding-inline:4px;
+  font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block }
+@media (max-width: 840px) {
+  body:not(.present) #stations { top:12px }
+  body:is([data-station=build],.inset) #benchInfo { left:14px; top:56px; max-width:calc(100vw - 28px); font-size:14px }
+  #stations button { padding:0 7px }
+  body:not(.present):not(.static) header { padding-right:307px }
+}
+@media (max-width: 660px) {
+  #stations button { padding:0; width:35px; flex:none }
+  #stations button span { display:none }
+  body:not(.present):not(.static) header { padding-right:123px }
+  body:not(.present).static header { padding-right:50px }
+  header .label { display:none }
+  body.inset { --win:min(95vw,420px); --win-h:min(calc(var(--win)*.79),44dvh); --top:60px }
+  .inset #simWindow,body.inset #stage { right:calc(50% - var(--win)*.5) }
+  .inset #reference { inset:calc(var(--top) + var(--win-h) + 105px) 10px 0 }
+  .inset #still { height:calc(100% - 65px) }
+  body.inset #benchInfo { top:9px; max-width:calc(100% - 148px) }
+  .inset #benchSize { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  #stepControls button { padding-inline:8px }
+  #guideHint { font-size:13px }
+}
+@media (pointer:coarse) {
+  #stations { height:44px }
+  #stepMenu,#stepControls button,#simControls button { height:44px }
+}
+@media (max-height:480px) {
+  #guideHint { max-height:2.8em; font-size:12px }
+  body.inset { --win:48vw; --win-h:calc(100dvh - 166px) }
+  .inset #simWindow,body.inset #stage { right:8px }
+  .inset #reference { inset:70px calc(var(--win) + 12px) 0 0 }
+}
+@media (prefers-reduced-motion:reduce) { #stations { transition:none } }
+
+#stepMenu:has(:disabled) svg { display:none }
+#guideTitle::first-letter { text-transform:uppercase }
+#still { inset:5%; width:90%; height:90% }
+.inset #still { top:0; height:calc(100% - 66px) }
+@media (min-width:370px) and (max-width:660px) {
+  .present:not(.inset):not(:has(#orbit.moved)) #stations button { width:auto; padding:0 9px; font-size:13px }
+  .present:not(.inset):not(:has(#orbit.moved)) #stations button span { display:inline }
+  .present:not(.inset):not(:has(#orbit.moved)) #stations svg { display:none }
+}
+@media (max-height:480px) and (min-width:540px) {
+  [data-station=guide] #stage { width:54%; height:calc(100dvh - 50px); margin-top:50px }
+  [data-station=guide] #guide { left:auto; right:10px; width:44%; transform:none; bottom:10px }
+}
