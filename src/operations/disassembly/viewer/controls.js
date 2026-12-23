@@ -1,3 +1,26 @@
+function clearHover() {
+  cancelAnimationFrame(hoverFrame);
+  if(measuring) resetProbe();
+  clearTag();
+  hoverPart=null;
+  canvas.style.cursor='';
+}
+function hoverAt(e) {
+  cancelAnimationFrame(hoverFrame);
+  hoverFrame=requestAnimationFrame(()=>{
+    if(measuring) return hoverProbe(e);
+    if(!presenting || inset || station==='guide' || !renderer || playing || rotating || pull || fingers.size) return;
+    const hit=renderer(true,e.offsetX,e.offsetY,false);
+    if(checking && !checkedPart(hit)) {clearHover();draw();return}
+    if(!checking && !comparing && station==='build' && editor.hidden) tagPart(hit,e.clientX,e.clientY);
+    if(hit!==hoverPart) {
+      hoverPart=hit;
+      canvas.style.cursor=hit?'pointer':'';
+      draw();
+    }
+  });
+}
+canvas.addEventListener('pointerleave',()=>{clearHover();draw()});
 function magnify(factor,x=0,y=0) {
   if(presenting) cameraChanged();
   const prev=zoom;
@@ -15,6 +38,7 @@ $('paths').onclick=()=>{
   draw();
 };
 canvas.onkeydown=e=>{
+  if(measureKey(e)) return;
   switch(e.key) {
     case 'ArrowLeft': yaw-=.14; break;
     case 'ArrowRight': yaw+=.14; break;
@@ -37,6 +61,7 @@ const fingers=new Map();
 const separation=()=>Math.max(1,Math.hypot(...sub(...fingers.values())));
 let clickStart;
 canvas.onpointerdown=e=>{
+  if(measuring) resetProbe();
   if(presenting) setSpin(false);
   canvas.setPointerCapture(e.pointerId);
   fingers.set(e.pointerId,[e.clientX,e.clientY]);
@@ -73,6 +98,11 @@ canvas.onpointerup=e=>{
   if(mounting && !clickStart) draw();
   if(clickStart && renderer && !inset && station!=='guide') {
     const box=canvas.getBoundingClientRect();
+    if(measuring) {
+      clickStart=null;
+      pickMeasure(e.clientX-box.left,e.clientY-box.top);
+      return;
+    }
     const hit=renderer(true,e.clientX-box.left,e.clientY-box.top);
     if(presenting) {
       clickStart=null;

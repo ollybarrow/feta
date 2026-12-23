@@ -6,6 +6,8 @@
 
 ### Added
 
+- [Measure two points](docs/viewer-measure.md) in Build station, snap to visible vertices and save surface checks or a change request. The new MCP example adjusts the span by moving one part and verifies the exported GLB.
+
 - [Fit a missing dimension](docs/recipe-calibration.md) with `model_recipe.fit`. One guarded transaction can rebuild dependent parts from named surface measurements, verify separate points on native and Packed geometry and reject an inaccurate revision.
 
 - [Compare revisions](docs/disassembly.md#compare-two-revisions) in one offline 3D viewer with `feta visualize CURRENT.json --compare BEFORE.json -o review.html`. Drag between aligned views, isolate named changes and add `--checks` to measure both revisions against the same references.

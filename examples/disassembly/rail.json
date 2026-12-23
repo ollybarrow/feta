@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "name": "Index rail",
+  "unit": "mm",
+  "parts": [
+    {
+      "name": "Rail", "color": "#364962",
+      "shape": {
+        "type": "profile_extrusion", "plane": "xy", "origin": [0, 0, -9],
+        "distance": 9, "tolerance": 0.02,
+        "profile": {"type": "rectangle", "center": [0, 0], "size": [164, 42], "radius": 8},
+        "holes": [
+          {"type": "rectangle", "center": [0, 0], "size": [126, 7], "radius": 3},
+          {"type": "circle", "center": [-73, 0], "radius": 3.5},
+          {"type": "circle", "center": [73, 0], "radius": 3.5}
+        ]
+      }
+    },
+    {
+      "name": "Stop", "color": "#25ACAE",
+      "shape": {
+        "type": "profile_extrusion", "plane": "xy", "origin": [0, 0, 0],
+        "distance": 16, "tolerance": 0.02,
+        "profile": {"type": "polygon", "points": [[-46,-12],[-41,-17],[-26,-17],[-26,17],[-41,17],[-46,12]]},
+        "holes": [{"type": "circle", "center": [-36, 0], "radius": 3.5}]
+      }
+    },
+    {
+      "name": "Slider", "color": "#F57827",
+      "shape": {
+        "type": "profile_extrusion", "plane": "xy", "origin": [0, 0, 0],
+        "distance": 16, "tolerance": 0.02,
+        "profile": {"type": "polygon", "points": [[26,-17],[41,-17],[46,-12],[46,12],[41,17],[26,17]]},
+        "holes": [{"type": "circle", "center": [36, 0], "radius": 3.5}]
+      }
+    }
+  ]
+}

@@ -54,35 +54,16 @@ $('restart').onclick=()=>{
 };
 document.addEventListener('keydown',e=>{
   if(presenting && e.key==='Escape') {
-    if(checking || comparing) switchStation('build');
+    if(measuring) endMeasure();
+    else if(checking || comparing) switchStation('build');
     else if(station==='build' && narrow.matches && !tray.hidden) $('hideParts').click();
     else if(inset) switchStation('build');
     else if(editor.hidden) setPresentation(false);
     else closeEditor();
   }
 });
-function clearHover() {
-  cancelAnimationFrame(hoverFrame);
-  clearTag();
-  hoverPart=null;
-  canvas.style.cursor='';
-}
-function hoverAt(e) {
-  cancelAnimationFrame(hoverFrame);
-  hoverFrame=requestAnimationFrame(()=>{
-    if(!presenting || inset || station==='guide' || !renderer || playing || rotating || pull || fingers.size) return;
-    const hit=renderer(true,e.offsetX,e.offsetY,false);
-    if(checking && !checkedPart(hit)) {clearHover();draw();return}
-    if(!checking && !comparing && station==='build' && editor.hidden) tagPart(hit,e.clientX,e.clientY);
-    if(hit!==hoverPart) {
-      hoverPart=hit;
-      canvas.style.cursor=hit?'pointer':'';
-      draw();
-    }
-  });
-}
-canvas.addEventListener('pointerleave',()=>{clearHover();draw()});
 function pickPart(hit) {
+  endMeasure();
   if(checking) {
     if(checkedPart(hit)) showCheck(checks.findIndex(c=>c.name===hit.name));
     return;

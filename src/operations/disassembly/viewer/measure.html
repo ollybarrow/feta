@@ -1,0 +1,36 @@
+<section id="caliper" aria-label="Measure two points" hidden>
+  <div class="row">
+    <strong id="spanLabel" aria-live="polite"></strong>
+    <button id="snap" aria-pressed="true" title="Snap new points to visible vertices within 10 pixels">
+      <svg viewBox="0 0 24 24"><path d="M9 5H5v4m10-4h4v4M9 19H5v-4m10 4h4v-4"/><circle cx="12" cy="12" r="2.5"/></svg>
+      Snap
+    </button>
+    <button id="clearMeasure" title="Start over" aria-label="Start over">
+      <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>
+    </button>
+    <button id="closeMeasure" aria-label="Close measurement" title="Close measurement (Esc)">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg>
+    </button>
+  </div>
+  <div id="measureHint" role="status"></div>
+  <div id="endpoints"><div><i>A</i><span></span></div><div><i>B</i><span></span></div></div>
+  <div id="measureResult" hidden>
+    <div id="components" aria-label="Offsets from A to B in millimetres">
+      <div>X <span></span></div><div>Y <span></span></div><div>Z <span></span></div>
+    </div>
+    <div class="row">
+      <button id="saveChecks" title="Download two surface checks at 0.1 mm tolerance">
+        <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+        Save checks
+      </button>
+      <button id="requestMeasure" aria-controls="dimensionForm" aria-expanded="false">Change B</button>
+    </div>
+    <form id="dimensionForm" hidden>
+      <label for="dimensionRequest" id="changeTarget"></label>
+      <div class="row">
+        <input id="dimensionRequest" maxlength="500" placeholder="Describe the change" required>
+        <button id="saveMeasureRequest" type="submit">Save request</button>
+      </div>
+    </form>
+  </div>
+</section>

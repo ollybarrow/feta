@@ -42,6 +42,8 @@ Open `cove/viewer.html` and use the top-right controls. Each view remembers its 
 | **Simulate** | Play, pause or orbit the live 3D window beside a still of the assembled model. Use the corner arrows to expand it, or press **Simulate** again to toggle its size. | `#simulate` |
 | **Build it** | Choose a step by name. Follow the blue arrow and press **Fit part**. Pause, replay or move to the next step. Future pieces stay hidden until needed. **Start over** returns to step one. | `#build-it` |
 
+Choose **Measure** to [mark two points](viewer-measure.md) on the assembled model. Save surface checks or attach the span to a change request for the second part.
+
 Use **Parts** to reach a small or hidden component without moving the camera. On a phone, tap **Parts** to open the list. Models with five or more parts have a search field. Try typing `screw` in Cove, choose **Screw-1**, then tap an orange swatch. **Apply** carries the colour into the simulation and the step preview in **Build it**. **Undo** restores the previous colour.
 
 The **X**, **Y** and **Z** buttons align the camera to the right, top and front views. **Fit model** centres the view at the current angle. **Reset view** also restores the original angle.

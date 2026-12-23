@@ -29,6 +29,7 @@ function upload(gl,p,id,software) {
   }
   if(software) p.stream=motionGeometry(p,id);
   thumbnailSource(p);
+  if(parts[id]===p) p.geometry=p.tile;
   p.length=indices.length;
   p.buffer=gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER,p.buffer);
@@ -132,6 +133,7 @@ function initRenderer() {
       ids.refresh(width,height,key,drawParts);
       if(pick) {
         const hit=ids.at(x/w,y/h);
+        if(setPin==='probe') return surfaceProbe(hit,axes,mid,scale,w,h,x,y,snapEnabled);
         if(hit.part && setPin && !checking && !comparing) pinHit(hit,origin,axes,[w/scale,h/scale,dz/.9]);
         return hit.part;
       }
@@ -149,6 +151,7 @@ function initRenderer() {
       roomPass.motion(camera,axes,scale,w,h,true);
     }
     if(station==='build') showCompass(axes);
+    if(measuring) drawDimension(project,w,h);
     if(checking) drawCheck(project,w,h);
     if(station==='guide') return drawGuide(project);
     if(presenting) return placeAction(project);

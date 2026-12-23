@@ -32,6 +32,7 @@ function markStation() {
 }
 function switchStation(next,small=false,legacy=false) {
   if(!renderer || (next==='guide' && !canGuide) || (next==='sim' && !count)) return;
+  endMeasure();
   closeEditor();
   clearHover();
   fingers.clear();
@@ -104,7 +105,10 @@ function benchInfo() {
   $('benchName').textContent=p?p.name:state;
   $('benchSize').textContent=(p?'XYZ':parts.length+(parts.length===1?' part':' parts'))+
     ' · '+size.join(' × ')+' mm';
-  $('benchExplode').lastElementChild.textContent=time?'Assemble':'Explode';
+  const verb=time?'Assemble':'Explode';
+  $('benchExplode').lastElementChild.textContent=verb;
+  $('benchExplode').setAttribute('aria-label',verb);
+  $('benchExplode').title=verb;
 }
 function openWorkspace() {
   buildPalette();

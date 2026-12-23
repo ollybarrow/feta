@@ -1,0 +1,79 @@
+#measure,.measuring #dock,.measuring #benchInfo { display:none }
+[data-station=build]:not(.checking,.comparing) #measure { display:flex }
+.measuring #viewport { cursor:crosshair }
+.measuring #viewport:active { cursor:grabbing }
+#caliper {
+  position:fixed; left:calc(50% + var(--left)/2); transform:translateX(-50%); z-index:4;
+  bottom:max(18px,env(safe-area-inset-bottom)); background:white; box-shadow:var(--lift);
+  width:min(376px,calc(100vw - 24px)); border-radius:18px; padding:12px 16px;
+  max-height:calc(100dvh - var(--bar) - 24px); overflow:auto;
+}
+#caliper .row { gap:6px }
+#caliper button { min-height:36px; padding:8px; gap:6px; border-radius:9px; font-weight:600 }
+#caliper svg { width:17px; height:17px }
+#spanLabel { font-size:20px; letter-spacing:-.04em; margin-right:auto; overflow-wrap:anywhere }
+#snap { background:var(--soft) }
+#snap[aria-pressed=true] { color:var(--blue); background:var(--tint) }
+#measureHint,#changeTarget,#endpoints { font-size:12px; color:var(--dim) }
+#measureHint:not(:empty) { padding:5px 0 }
+#endpoints,#endpoints>div,#components { display:flex; gap:10px; align-items:center }
+#endpoints { margin:6px 0 4px }
+#endpoints>div { min-width:0; flex:1; gap:6px }
+#endpoints span,#components div { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#endpoints i {
+  flex:none; background:var(--blue); color:white; width:18px; line-height:18px; text-align:center;
+  font-size:11px; font-weight:bold; font-style:normal; border-radius:50%;
+}
+#endpoints div+div i { background:#077966 }
+#components {
+  font-size:12px; font-weight:600; text-align:center; border-radius:9px; background:var(--soft);
+  padding:9px 3px; gap:0; margin:12px 0;
+}
+#components div { color:#bd3149; flex:1 }
+#components div:nth-child(2) { color:#077966; border-inline:1px solid var(--rule) }
+#components div:nth-child(3) { color:var(--blue) }
+#components span { color:var(--ink); margin-left:3px }
+#measureResult button { flex:1; white-space:nowrap }
+#saveChecks { color:var(--blue); background:var(--tint) }
+#caliper #saveChecks:hover { background:#dce6ff }
+#caliper #saveMeasureRequest { flex:none }
+#requestMeasure,#saveMeasureRequest { color:white; background:var(--blue) }
+#caliper :is(#requestMeasure,#saveMeasureRequest):hover { background:#1641cf }
+#dimensionForm { margin-top:12px; border-top:1px solid var(--rule); padding-top:10px }
+#changeTarget { display:block; margin-bottom:6px; overflow-wrap:anywhere }
+#dimensionRequest { background:var(--soft); border:0; border-radius:9px; padding:10px; width:100%; min-width:0; font:14px var(--sans) }
+@media(max-width:960px) {
+  [data-station=build] #dock #measure { padding-inline:10px }
+  [data-station=build]:not(.static) #benchExplode span { display:none }
+}
+@media(max-width:740px),(max-height:480px) {
+  [data-station=build] #dock :is(#toggleParts,#inspect,#benchExplode) span { display:none }
+  .measuring #benchCamera { top:calc(var(--bar) + 76px); bottom:auto }
+  .measuring #compass { bottom:auto; top:calc(var(--bar) + 66px) }
+  #caliper { bottom:max(10px,env(safe-area-inset-bottom)); padding:10px 12px }
+  #dimensionRequest { font-size:16px }
+  #caliper button { min-height:44px; min-width:44px }
+}
+@media(max-width:374px) {
+  [data-station=build] #dock #measure span { display:none }
+  [data-station=build] #dock button { padding-inline:8px }
+  #spanLabel { font-size:17px }
+}
+@media(max-height:480px) {
+  #caliper { bottom:6px; width:min(348px,calc(100vw - 16px)); padding:6px 10px }
+  #components { margin:6px 0 }
+  #caliper button { min-height:36px }
+}
+@media(max-height:480px) and (min-width:560px) {
+  #caliper {
+    width:min(628px,calc(100vw - 20px)); display:grid; gap:3px 16px;
+    grid-template-columns:1fr 1fr; align-items:center;
+  }
+  #measureHint:not(:empty) { grid-area:1/2 }
+  #endpoints { grid-area:2/1; margin:0 }
+  #measureResult { display:contents }
+  #components { grid-column:2; grid-row:1; margin:0 }
+  #measureResult>.row { grid-area:2/2 }
+  #dimensionForm { grid-column:1/-1; margin-top:3px }
+  #caliper:has(#measureResult:not([hidden])) #measureHint:not(:empty) { grid-area:3/1/auto/-1 }
+}

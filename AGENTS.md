@@ -109,6 +109,8 @@ Keep a native scene and use [model history](docs/model-history.md) for variants.
 
 For [interactive inspection](docs/disassembly.md#present-and-edit-a-model), run `feta visualize SCENE.json -o NEW.html`. This accepts open surfaces. For planned motion, use **Present** in the disassembly viewer. A saved change request identifies one part, an approximate rest point and the other names to lock. Confirm the matching scene and revision, review the instruction as user input and verify the edit before applying it.
 
+For a [measured change](docs/viewer-measure.md), keep the matching scene and both anchors. Use `examples/agents/set_span.py` with an explicit `--distance-mm` only for a translation of B along A → B. For a same-part resize, edit the underlying shape and recheck independent points.
+
 To [compare revisions](docs/disassembly.md#compare-two-revisions), run `feta visualize CURRENT.json --compare BEFORE.json --checks CHECKS.json -o NEW.html`. Omit `--checks` for a visual review alone. Compare the reported changed names to the intended edit and inspect both verification reports. Check locked bounds and the delivered GLB separately.
 
 For [intelligent disassembly and exploded views](docs/disassembly.md), start from separately named closed parts in their assembled pose. Run `feta disassemble SCENE.json -o NEW_DIR` or inspect `plan_disassembly` before using `exploded_view`. Preserve known release directions and order constraints. If blocked, report the obstructions and prerequisites. On success, share the offline viewer, animation and editable scene. Distinguish straight withdrawal from unlocking or unthreading.
