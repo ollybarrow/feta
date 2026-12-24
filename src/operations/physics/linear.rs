@@ -2,15 +2,15 @@
 //! and the hydraulic Newton tangent. Prescribed values need not be zero.
 use super::Result;
 
-pub(super) struct Matrix(Vec<Vec<f64>>);
+pub(in crate::operations) struct Matrix(Vec<Vec<f64>>);
 
 impl Matrix {
-    pub(super) fn new(n: usize) -> Self {
+    pub(in crate::operations) fn new(n: usize) -> Self {
         Self(vec![vec![0.; n]; n])
     }
 
     /// Assemble one local operator k ggᵀ using signed direction coefficients.
-    pub(super) fn add(&mut self, k: f64, g: &[(usize, f64)]) {
+    pub(in crate::operations) fn add(&mut self, k: f64, g: &[(usize, f64)]) {
         for &(i, a) in g {
             for &(j, b) in g {
                 self.0[i][j] += k * a * b;
@@ -18,7 +18,11 @@ impl Matrix {
         }
     }
 
-    pub(super) fn solve(self, rhs: &[f64], fixed: &[Option<f64>]) -> Result<Vec<f64>> {
+    pub(in crate::operations) fn solve(
+        &self,
+        rhs: &[f64],
+        fixed: &[Option<f64>],
+    ) -> Result<Vec<f64>> {
         let free: Vec<_> = fixed
             .iter()
             .enumerate()

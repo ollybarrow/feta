@@ -2,6 +2,8 @@
 mod calibration;
 #[path = "model_recipe/generators.rs"]
 mod generators;
+#[path = "model_recipe/joint_fit.rs"]
+mod joint_fit;
 #[path = "model_recipe/transaction.rs"]
 mod transaction;
 

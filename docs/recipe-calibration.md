@@ -2,6 +2,8 @@
 
 Use `model_recipe.fit` when you know how an assembly is built but one continuous dimension is uncertain. Supply registered XYZ measurements on named surfaces. Feta varies one parameter, rebuilds the dependent parts and returns the best sampled value. You can check a separate set of points before accepting the revision.
 
+When several measurements depend on one another, [fit two to four dimensions together](joint-fit.md). For example, both the width and the centre of a display window affect the measured position of its left edge.
+
 ## Fit a cover
 
 Start with an empty session. Ask `discover_tools` for `{"query":"fit recipe parameter to surface samples"}`, then `{"name":"model_recipe"}`. Try these arguments with `model_recipe`. In discovery mode use `call_tool` with `name` set to `model_recipe` and this object as `arguments`.

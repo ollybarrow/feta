@@ -71,6 +71,19 @@ pub(super) fn measure(mesh: &Mesh, points: &[V], tolerance: f64) -> Result<Value
     measure_batch(mesh, points, tolerance, false)
 }
 
+pub(super) fn closest(mesh: &Mesh, points: &[V]) -> Result<Vec<(f64, V)>, &'static str> {
+    if mesh.positions.len() > MAX_VERTICES || mesh.indices.len() / 3 > 2 * MAX_VERTICES {
+        return Err("selected surface exceeds 1 million vertices or 2 million triangles");
+    }
+    let collider = Collider::new(mesh);
+    let surface = collider.posed(std::convert::identity);
+    let mut budget = 8_000_000;
+    points
+        .iter()
+        .map(|&p| surface.closest_point(p, &mut budget))
+        .collect()
+}
+
 fn measure_batch(
     mesh: &Mesh,
     points: &[V],
@@ -79,19 +92,13 @@ fn measure_batch(
 ) -> Result<Value, String> {
     validate(points, tolerance)?;
     let mut samples = Vec::new();
-    if mesh.positions.len() > MAX_VERTICES || mesh.indices.len() / 3 > 2 * MAX_VERTICES {
-        return Err("selected surface exceeds 1 million vertices or 2 million triangles".into());
-    }
-    let collider = Collider::new(mesh);
-    let surface = collider.posed(std::convert::identity);
-    let mut budget = 8_000_000;
     let mut errors = Vec::with_capacity(points.len());
     let mut sum2 = 0.;
     let mut outside = 0;
     let mut worst = 0;
     let mut witness = [0.; 3];
-    for (i, &point) in points.iter().enumerate() {
-        let (distance, closest) = surface.closest_point(point, &mut budget)?;
+    for (i, (distance, closest)) in closest(mesh, points)?.into_iter().enumerate() {
+        let point = points[i];
         if i == 0 || distance > errors[worst] {
             worst = i;
             witness = closest;

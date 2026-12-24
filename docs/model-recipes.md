@@ -2,7 +2,7 @@
 
 Build a whole assembly in one MCP call. Keep the recipe JSON as the source for future variants. Rerun it from the same seed so offsets and arrays never accumulate. Feta regenerates and validates each intermediate scene locally. Only the final proposal leaves the server.
 
-When a dimension is uncertain, [fit one recipe parameter](recipe-calibration.md) to measured surfaces and test the result against independent observations before committing.
+Use measured surfaces to [fit one recipe parameter](recipe-calibration.md) or [solve for two to four together](joint-fit.md). Test the result against independent observations before committing.
 
 ## Build a cooling fin array
 

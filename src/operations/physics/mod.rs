@@ -2,7 +2,7 @@
 //! and constitutive data come from the caller, never from a scene heuristic.
 mod dynamics;
 mod fluid;
-mod linear;
+pub(super) mod linear;
 mod thermal;
 mod truss;
 

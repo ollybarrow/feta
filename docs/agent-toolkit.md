@@ -51,6 +51,7 @@ Use the same requests in `feta serve` or pass each `args` object directly to `di
 | --- | --- | --- |
 | `visual reasoning` | `visual_review` | Identify the part under a pixel and check what hides a required feature. |
 | `align measured landmarks` | `register_landmarks` | Fit a rigid pose and check selected surfaces in the export. |
+| `fit dimensions from surface measurements` | [`model_recipe`](joint-fit.md) | Fit several dimensions together while protecting approved parts. |
 | `fit opening` | [`scene_fit_opening`](fit-opening.md) | Cut a panel to clear a named component, including keyed outlines. |
 | `plate with slots` | `extrude_profile` | Make an editable part from an outline and through cuts. |
 | `fit surface to grid` | `fit_surface` | Fit an editable spline through measured points. |

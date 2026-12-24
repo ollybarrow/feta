@@ -72,9 +72,13 @@ def locked_parts(call, before, after, names):
     fixed = definitions(before["json"])
     if set(fixed) != set(names) or fixed != definitions(after["json"]):
         raise ValueError("An approved part definition changed")
-    original = intake.bounds(call, before["glb"], names)
-    revised = intake.bounds(call, after["glb"], names)
-    drift = max(abs(revised[k] - value) * 1000 for k, value in original.items())
+    # The audit groups by initial. Validate every returned name, including a
+    # changed neighbour such as Bezel alongside Back, then compare only locks.
+    initials = {name[0] for name in fixed}
+    group = [p["name"] for p in json.loads(before["json"])["parts"] if p["name"][0] in initials]
+    original = intake.bounds(call, before["glb"], group)
+    revised = intake.bounds(call, after["glb"], group)
+    drift = max(abs(revised[k] - value) * 1000 for k, value in original.items() if k[0] in fixed)
     if drift:
         raise ValueError(f"Locked GLB bounds moved by {drift} mm")
     return drift
