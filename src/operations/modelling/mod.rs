@@ -4,6 +4,7 @@ mod appearance;
 mod arguments;
 mod arrays;
 mod distribution;
+mod extension;
 mod geometry;
 mod layout;
 mod mesh;
@@ -54,11 +55,9 @@ fn encoded_size(value: &impl Serialize) -> Result<usize> {
     serde_json::to_writer(&mut size, value)?;
     Ok(size.0)
 }
-
 fn validated(scene: Scene) -> Result<Value> {
     Ok(candidate(scene)?.0)
 }
-
 fn candidate(scene: Scene) -> Result<(Value, Session)> {
     encoded_size(&scene)?;
     // Exercise both the wire validators and the full mesh generator before
@@ -182,6 +181,7 @@ fn apply(input: &Session, op: &str, args: &Value) -> Result<(Value, Session)> {
     match op {
         "scene_translate" | "scene_rotate" | "scene_scale" | "scene_mirror" | "scene_fit_box"
         | "scene_resize" => geometry::transform(&mut edit, op, args)?,
+        "scene_extend" => return extension::solve(edit, args),
         "scene_distribute" if distribution::surface(args)? => {
             return distribution::solve(edit, args)
         }

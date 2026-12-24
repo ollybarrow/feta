@@ -67,6 +67,11 @@ pub(in crate::operations) fn descriptors() -> Vec<Value> {
     add("scene_fit_box", "Uniformly fit and centre a selection inside a target box in metres. Default target centre is the origin.",
         json!({"parts":parts,"size":size,"center":vector}), &["size"],
         json!({"size":[0.3,0.12,0.2]}));
+    add("scene_extend", "Lengthen or shorten one headed lathe shank from its seat, profile extrusion from its sketch, or box from fixedFace. Preserve native geometry and check Packed GLB within 0.05 mm.",
+        json!({"parts":{"type":"array","items":name,"minItems":1,"maxItems":1},
+            "byMm":{"type":"number","description":"Nonzero length change in millimetres. Negative shortens."},
+            "fixedFace":{"type":"string","enum":["-x","+x","-y","+y","-z","+z"],"description":"Required for boxes only. Outward face to keep fixed."}}),
+        &["parts","byMm"], json!({"parts":["pin"],"byMm":5,"fixedFace":"-y"}));
     add("scene_resize", "Stretch a selection to exact XYZ bounding dimensions in metres around its centre. May bake shapes into meshes.",
         json!({"parts":parts,"size":size}), &["size"],
         json!({"parts":["base"],"size":[0.2,0.01,0.08]}));

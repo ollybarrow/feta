@@ -6,6 +6,8 @@
 
 ### Added
 
+- Agents can [lengthen a bolt or thicken a part](docs/extend-part.md) from a fixed end with `scene_extend`. Keep the native profile editable, lock the rest of the assembly, compare both versions and check the exported GLB.
+
 - [Equal gaps](docs/equal-gaps.md) in Build station and MCP space 3–12 named parts by their nearest surfaces. Keep both ends fixed, compare the preview and replay the saved recipe to verify every adjacent gap on the exported GLB.
 
 - [Set a surface gap](docs/surface-gap.md) between two parts in Build station. Preview the closest points, move one part and verify the requested opening on both the edited scene and the reopened GLB with `measure_between`.

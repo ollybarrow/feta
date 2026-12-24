@@ -41,7 +41,7 @@ Call `discover_tools` with `{"query":"parametric modelling recipe"}`, then `{"na
 The four fins span **26 mm**. Add `"overrides":{"count":6,"pitchMm":10}` to get six fins spanning **52 mm**. The material follows the new set automatically. The `parameters` result includes the derived width. A second independent check can impose a fixed maximum or a target from a drawing.
 
 - A supplied `scene` replaces the starting geometry. Omit it to work from the current session or staged transaction candidate. An empty session can start with a [part generator](assembly-recipes.md).
-- The seed follows [scene units](units.md). The [32 scene tools](modelling-tools.md) use metres, hence the division by 1000. The four generators and checks use their own tool units.
+- The seed follows [scene units](units.md). The [33 scene tools](modelling-tools.md) use metres for lengths, hence the division by 1000. The exception is [`scene_extend`](extend-part.md), which takes a signed `byMm` in millimetres. The four generators and checks use their own tool units.
 - [Numeric expressions](parameters.md) resolve across the seed, steps and checks. Override literal numeric inputs only. Prefix a string value with `$$` to pass a literal leading `$` through this pass, including references for a nested motion plan. Keys starting with `$` are reserved for expressions.
 
 ## Name selections once

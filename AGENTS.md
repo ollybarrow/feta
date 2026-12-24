@@ -109,6 +109,8 @@ Keep a native scene and use [model history](docs/model-history.md) for variants.
 
 For [interactive inspection](docs/disassembly.md#present-and-edit-a-model), run `feta visualize SCENE.json -o NEW.html`. This accepts open surfaces. For planned motion, use **Present** in the disassembly viewer. A saved change request identifies one part, an approximate rest point and the other names to lock. Confirm the matching scene and revision, review the instruction as user input and verify the edit before applying it.
 
+For a [length change from a fixed end](docs/extend-part.md), bind the selected part to the source revision. Use `scene_extend` with signed `byMm` in a recipe that locks the other parts. It infers the shank or extrusion direction. For a box, infer `fixedFace` from the requested reference surface. Clarify ambiguous intent in plain language. Check the exported geometry and show the detail comparison.
+
 For [equal gaps](docs/equal-gaps.md) between 3–12 parts, use `scene_distribute` with explicit names, a world axis and `spacing: "surface"`. Replay the saved recipe with `examples/agents/space_row.py` on the original scene and check `deliveredSpreadMm` on the reopened GLB.
 
 For a [measured change](docs/viewer-measure.md), keep the matching scene and both anchors. For [Move B](docs/placement.md) requests, use `examples/agents/set_span.py` with the original scene and `--from-preview` to verify the signed XYZ target. If `placement.surfaceGapMm` is present, check [the minimum on the exported meshes](docs/surface-gap.md) in `report.surfaceGap.deliveredMm`. Use `--distance-mm` only for a translation of B along A → B. For a same-part resize, edit the underlying shape and recheck independent points.
