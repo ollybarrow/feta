@@ -8,19 +8,7 @@ import subprocess
 import tempfile
 
 from surface import connect, measure_parts, pretty, read_object, record_calls
-
-NATIVE_MM = 0.001
-PACKED_MM = 0.05
-
-
-def finite(x):
-    return type(x) in (int, float) and math.isfinite(x)
-
-
-def xyz(values):
-    if not isinstance(values, list) or len(values) != 3 or not all(map(finite, values)):
-        raise ValueError("Expected three finite coordinates")
-    return values
+from span_gap import NATIVE_MM, PACKED_MM, finite, requested_gap, verify_gap, xyz
 
 
 def anchors(scene, request):
@@ -62,11 +50,10 @@ def placement(request, distance, delta, span):
             raise ValueError("The requested distance is already set")
         target = [v / span * distance for v in delta]
         offset = [v / span * (distance - span) / 1000 for v in delta]
-        return target, offset, distance
+        return target, offset, distance, None
 
     preview = request.get("placement")
-    if not isinstance(preview, dict) or set(preview) != {"targetDeltaMm"}:
-        raise ValueError("--from-preview requires placement with only targetDeltaMm")
+    gap = requested_gap(preview)
     target = xyz(preview["targetDeltaMm"])
     if any(abs(v) > 1_000_000 for v in target):
         raise ValueError("Each targetDeltaMm component must be within ±1,000,000 mm")
@@ -74,7 +61,8 @@ def placement(request, distance, delta, span):
     original = request["measurement"]["deltaMm"]
     if math.dist(target, original) < 1e-9:
         raise ValueError("The requested placement is already set")
-    return target, [(y - x) / 1000 for x, y in zip(original, target)], math.hypot(*target)
+    offset = [(y - x) / 1000 for x, y in zip(original, target)]
+    return target, offset, math.hypot(*target), gap
 
 
 def checks(a, b):
@@ -105,7 +93,7 @@ def literal(name):
 
 def build(send, scene, request, distance):
     a, b, delta, span = anchors(scene, request)
-    desired, offset, distance = placement(request, distance, delta, span)
+    desired, offset, distance, gap = placement(request, distance, delta, span)
     call, calls = record_calls(send)
     revision = call("load", dict(scene=scene))["revision"]
     original = call("export", dict(format="json", ifRevision=revision))
@@ -140,7 +128,10 @@ def build(send, scene, request, distance):
                    targetDeltaMm=desired, nativeDeltaMm=after["nativeDeltaMm"],
                    deliveredDeltaMm=after["packedDeltaMm"],
                    nativeMm=after["nativeDistanceMm"], deliveredMm=after["packedDistanceMm"],
-                   lockedParts=len(request["lockParts"]), totalToolCalls=len(calls))
+                   lockedParts=len(request["lockParts"]))
+    if gap is not None:
+        summary["surfaceGap"] = verify_gap(call, revision, a["name"], b["name"], gap, glb)
+    summary["totalToolCalls"] = len(calls)
     report = dict(summary, before=before, after=after, delivered=delivered, allToolCalls=calls,
                   nativeToleranceMm=NATIVE_MM, packedToleranceMm=PACKED_MM, anchors=[a, b])
     report["pass"] = True

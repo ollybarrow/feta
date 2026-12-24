@@ -36,8 +36,9 @@ pub(super) fn descriptors() -> Vec<Value> {
             json!({"part":name,"kind":{"type":"string","enum":["faces","edges"]},
                 "normal":vector,"maxAngleDeg":{"type":"number","minimum":0,"maximum":180,"description":"Cone half-angle around normal, default 1 degree."},
                 "minAreaM2":{"type":"number","minimum":0},"offset":{"type":"integer","minimum":0},"limit":limit}), &["part"]),
-        tool("measure_between", "Measure the shortest surface gap in metres with witness points on parts a and b. Optionally supply featureA or featureB from query_faces to select a face or edge.",
-            json!({"a":name,"b":name,"featureA":name,"featureB":name}), &["a","b"]),
+        tool("measure_between", "Measure the shortest surface gap in metres with witness points on parts a and b. Use featureA or featureB from query_faces for session features, or glbBase64 to measure whole parts in a supplied static Feta GLB.",
+            json!({"a":name,"b":name,"featureA":name,"featureB":name,
+                "glbBase64":{"type":"string","minLength":1,"contentEncoding":"base64"}}), &["a","b"]),
         tool("detect_interference", "Find touching or crossing surfaces, solid containment and gaps at or below clearance in metres. Open or inconsistent surfaces only support surface tests.",
             json!({"parts":parts,"clearance":clearance,"limit":limit}), &[]),
         tool("find_free_space", "Find a placement for an axis-aligned box inside min..max in metres. Avoid selected parts' bounding boxes with clearance on all axes. Conservative for curved or hollow geometry.",
@@ -128,6 +129,19 @@ pub(super) fn inspect(m: &Mesh) -> Value {
 }
 
 pub(super) fn run(s: &Session, op: &str, args: Value) -> Result<Value, Fault> {
+    if op == "measure_between" && args.get("glbBase64").is_some() {
+        // Packed geometry can reorder triangles. Never resolve session feature
+        // identifiers against the supplied export, even for matching names.
+        if args.get("featureA").is_some() || args.get("featureB").is_some() {
+            return Err("glbBase64 supports whole parts only".into());
+        }
+        let bytes = super::delivery::model(s, &args, false)?;
+        let model = crate::inspect::import::glb(&bytes)?;
+        let meshes = model.meshes.iter().collect::<Vec<_>>();
+        let mut result = features::measure(&meshes, &args)?;
+        result["source"] = json!("glb");
+        return Ok(result);
+    }
     let mut meshes = s.meshes();
     if args.get("parts").is_some() {
         let names: Vec<String> = arg(&args, "parts")?;

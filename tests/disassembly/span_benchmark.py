@@ -101,6 +101,36 @@ def intake(page, model, output):
     (output/"position-request.json").write_text(json.dumps(request, indent=2))
     (output/"position.json").write_text(json.dumps(preview))
     print("Preview offsets", request["placement"]["targetDeltaMm"], "mm")
+    if page.locator("#gapMode").count():
+        solve_intake(page, output, data)
+
+
+def solve_intake(page, output, data):
+    # Independent task on the original scene. A nominal 23 mm section
+    # height plus a 20 mm opening is a pitch guess, not a measured gap.
+    page.locator("#placeReset").click()
+    page.locator("#gapMode").click()
+    wait(page, "placement.gap.result && !dirty")
+    before = page.evaluate("placement.gap.result.mm")
+    assert abs(before-13.977435) < .001
+    assert page.locator("#gapY").get_attribute("aria-pressed") == "true"
+    page.mouse.move(5, 5)
+    page.screenshot(path=output/"gap-before.png")
+    page.locator("#gapTarget").fill("20")
+    page.locator("#gapApply").click()
+    wait(page, "placement.ready && !dirty")
+    after = page.evaluate("placement.gap.result.mm")
+    assert abs(after-20) < .001
+    page.mouse.move(5, 5)
+    page.screenshot(path=output/"gap-after.png")
+    request = download(page, "#placeRequest")
+    assert request["measurement"] == data and len(request["lockParts"]) == 98
+    assert request["placement"]["surfaceGapMm"] == 20
+    assert request["placement"]["targetDeltaMm"][::2] == data["deltaMm"][::2]
+    preview = download(page, "#placeScene")
+    (output/"gap-request.json").write_text(json.dumps(request, indent=2))
+    (output/"gap-scene.json").write_text(json.dumps(preview))
+    print("Surface gap", before, "→", after, "mm")
 
 
 def main():

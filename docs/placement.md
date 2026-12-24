@@ -2,6 +2,8 @@
 
 Use **Build station → Measure → Move B** to set a signed offset in millimetres. You can try different positions in the offline viewer, compare them with the original and download an editable scene. A separate local MCP client verifies the move and reopens the exported GLB.
 
+If the opening depends on curved or sloping faces, use [Surface gap](surface-gap.md) to set their minimum separation. This adds two verification calls.
+
 ## Widen an opening without sliding the part down
 
 Run from the checkout with Python 3.10 or newer and new output paths.
@@ -39,7 +41,7 @@ The editor translates one part. It preserves the shape definition, including loc
 
 The [client](../examples/agents/set_span.py) reads the unrounded `measurement` and `placement.targetDeltaMm` from the request. It requires three finite components within ±1,000,000 mm. For a straight-line distance along the original diagonal, use [Change B and --distance-mm](viewer-measure.md) instead. Neither mode executes the note.
 
-The preview makes zero MCP calls. Verification takes eight calls, including a single guarded [recipe](model-recipes.md) transaction. The client compares all other part definitions, verifies both endpoints before and after, then matches the reopened GLB against the Packed result. Each anchor must be within 0.001 mm on native geometry and 0.05 mm on Packed geometry. Vector error limits are 0.002 and 0.1 mm respectively. A stale revision with the same names and both points still on the surfaces can pass. Always pair a request with its original scene.
+The preview makes zero MCP calls. XYZ verification takes eight calls, including a single guarded [recipe](model-recipes.md) transaction. The client compares all other part definitions, verifies both endpoints before and after, then matches the reopened GLB against the Packed result. Each anchor must be within 0.001 mm on native geometry and 0.05 mm on Packed geometry. Vector error limits are 0.002 and 0.1 mm respectively. A stale revision with the same names and both points still on the surfaces can pass. Always pair a request with its original scene.
 
 ## Reproduce the edit on Caldera
 

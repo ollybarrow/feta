@@ -1,6 +1,8 @@
 //! Spatial tools share the read-only session dispatcher across MCP and JSON Lines.
 #[path = "spatial_tools/clearance.rs"]
 mod clearance;
+#[path = "spatial_tools/export_gap.rs"]
+mod export_gap;
 #[path = "spatial_tools/inspection.rs"]
 mod inspection;
 

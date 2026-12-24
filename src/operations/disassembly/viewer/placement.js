@@ -6,7 +6,7 @@ $('placeB').onclick=()=>{
   const {deltaMm}=measurement(), part=marks[1].p;
   setSpin(false);
   clearHover();
-  placement={part,initial:deltaMm};
+  placement={part,initial:deltaMm,gap:{open:false}};
   $('placeTitle').textContent='Move '+part.name;
   $('placeTitle').title=part.name;
   caliper.hidden=true;
@@ -54,9 +54,11 @@ function updatePlacement() {
     const count=parts.filter(p=>p!==part).length;
     placeStatus(span+' mm span · '+count+' locked · Fit unchecked');
   }
+  refreshGap(valid);
   draw();
 }
-function setOffsets(values) {
+function setOffsets(values,surfaceGapMm) {
+  placement.surfaceGapMm=surfaceGapMm;
   placement.target=[...values];
   placement.before=false;
   placement.restore=true;
@@ -76,6 +78,7 @@ $('placeBefore').onclick=()=>{
 placeInputs.forEach((field,i)=>{
   field.oninput=()=>{
     // Preserve full precision on untouched axes, even when labels round to 0.
+    placement.surfaceGapMm=undefined;
     placement.target[i]=field.valueAsNumber;
     updatePlacement();
   };
@@ -97,12 +100,14 @@ $('placeScene').onclick=()=>{
 };
 $('placeRequest').onclick=()=>{
   if(!placement?.ready) return;
-  const {target,part}=placement;
-  const instruction='Position B at XYZ offsets of '+target.map(dimNumber).join(', ')+' mm from A.';
+  const {target,part,surfaceGapMm}=placement;
+  const instruction=surfaceGapMm!==undefined?
+    'Set the surface gap between A and B to '+surfaceGapMm+' mm.':
+    'Position B at XYZ offsets of '+target.map(dimNumber).join(', ')+' mm from A.';
   download('change-request.json',{
     scene:source.name,part:part.name,pointSource:'measurement',pointM:marks[1].pointM,
     instruction,lockParts:parts.filter(p=>p!==part).map(p=>p.name),
-    measurement:measurement(),placement:{targetDeltaMm:target}
+    measurement:measurement(),placement:{targetDeltaMm:target,surfaceGapMm}
   });
   placeStatus('Verify this request with the original scene in Feta.');
 };

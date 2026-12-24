@@ -11,13 +11,27 @@
   </div>
   <div id="placeInputs">
     <div class="row">
-      <span>Offset from A · mm</span>
+      <div class="row" id="gapTabs" role="group" aria-label="Position by">
+        <button id="offsetMode" aria-pressed="true" title="XYZ offsets from A in mm">XYZ · mm</button>
+        <button id="gapMode" aria-pressed="false" title="Measure and set the nearest gap between these parts">Surface gap</button>
+      </div>
+      <strong id="gapRead" hidden></strong>
       <button id="placeAlign" title="Set all three offsets to zero">Align points</button>
     </div>
-    <div class="row">
+    <div class="row" id="offsetFields">
       <label>X<input type="number" step="any" id="offsetX" aria-label="X offset in millimetres"></label>
       <label>Y<input type="number" step="any" id="offsetY" aria-label="Y offset in millimetres"></label>
       <label>Z<input type="number" step="any" id="offsetZ" aria-label="Z offset in millimetres"></label>
+    </div>
+    <div class="row" id="gapFields" hidden>
+      <div class="row" id="gapAxes" role="group" aria-label="Move along world axis">
+        <button id="gapX" aria-pressed="false">X</button>
+        <button id="gapY" aria-pressed="false">Y</button>
+        <button id="gapZ" aria-pressed="false">Z</button>
+      </div>
+      <label><input id="gapTarget" type="number" step="any" min="0" max="1000000"
+                    aria-label="Target surface gap in millimetres">mm</label>
+      <button id="gapApply">Set gap</button>
     </div>
   </div>
   <div id="placeStatus" role="status"></div>

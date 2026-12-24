@@ -1,0 +1,37 @@
+#placement #gapTabs,#placement #gapAxes {
+  gap:0; background:var(--soft); border-radius:10px; padding:3px;
+}
+#placement #gapTabs { margin:5px 0 8px }
+#placement #gapTabs button,#placement #gapAxes button {
+  min-height:30px; padding:4px 10px; font-size:12px; color:var(--dim); border-radius:8px;
+}
+#placement :is(#gapTabs,#gapAxes) button:not(:disabled):hover { color:var(--blue); background:var(--tint) }
+#placement :is(#gapTabs,#gapAxes) button[aria-pressed=true] {
+  color:var(--blue); background:white; box-shadow:0 1px 4px #21346121;
+}
+#gapRead { color:#067362; font-size:14px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
+#gapRead.contact { color:#a2490d }
+#placeInputs #gapFields label { color:var(--dim) }
+#placement #gapApply { color:white; background:#066e60; white-space:nowrap; padding-inline:13px }
+#placement #gapApply:disabled { opacity:.52 }
+#placement #gapApply:enabled:hover { background:#055549 }
+#placement #gapAxes button { width:34px }
+#placement #gapAxes button:disabled { opacity:.4 }
+#placement #placeStatus { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#placement #placeStatus.error { white-space:normal }
+@media(max-width:420px),(pointer:coarse) {
+  #placement #gapTabs button,#placement #gapAxes button { min-height:38px }
+  #placement #gapTabs { margin:1px 0 4px }
+  #placement #gapAxes button { width:42px }
+}
+@media(max-width:355px) {
+  #placement #gapTabs button { padding-inline:7px }
+  #placement #gapAxes button { width:34px }
+  #placement #gapApply { padding-inline:7px }
+  #placement #placeAlign { padding-inline:2px }
+}
+@media(max-height:480px) and (min-width:560px) {
+  #placement #gapTabs { margin:0 0 4px }
+  #placement #gapTabs button,#placement #gapAxes button { min-height:30px }
+  #placement #gapAxes button { width:34px }
+}

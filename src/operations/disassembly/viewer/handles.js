@@ -48,6 +48,7 @@ function hideHandles() {
 }
 
 function drawPlacement(project,w,h) {
+  if(placement.gap.open) return drawGap(project,w,h);
   const a=project(marks[0].pointM);
   const base=marks[1].pointM;
   const point=base.map((v,k)=>v+placement.shift[k]);
