@@ -148,13 +148,11 @@ fn real_compact_mcp_preserves_resource_and_error_boundaries() {
     ]);
     assert_eq!(out.len(), 10);
     let reply = |index: usize| &out[index]["result"];
-    assert_eq!(
-        reply(1)["structuredContent"]["groups"]["spatial"]
-            .as_array()
-            .unwrap()
-            .len(),
-        8
-    );
+    let spatial = reply(1)["structuredContent"]["groups"]["spatial"]
+        .as_array()
+        .unwrap();
+    assert_eq!(spatial.len(), 9);
+    assert!(spatial.contains(&json!("drill_template")));
     assert_eq!(reply(2)["content"][1]["type"], "image");
     assert_eq!(reply(2)["structuredContent"]["revision"], 1);
     assert!(reply(2)["structuredContent"].get("pngBase64").is_none());

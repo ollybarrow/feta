@@ -49,6 +49,7 @@ Use the same requests in `feta serve` or pass each `args` object directly to `di
 
 | Try this query | First tool | Why |
 | --- | --- | --- |
+| `drill template` | [`drill_template`](drill-template.md) | Print verified hole centres at full size across one or more sheets. |
 | `visual reasoning` | `visual_review` | Identify the part under a pixel and check what hides a required feature. |
 | `align measured landmarks` | `register_landmarks` | Fit a rigid pose and check selected surfaces in the export. |
 | `fit dimensions from surface measurements` | [`model_recipe`](joint-fit.md) | Fit several dimensions together while protecting approved parts. |
@@ -70,7 +71,7 @@ Use `--literal` or `"mode":"literal"` for the original case-insensitive substrin
 
 ## Discover capabilities
 
-The catalogue contains 354 operations. From an empty session, try the [clearance example](../examples/agents/clearance.py) with `python3 examples/agents/clearance.py target/release/feta`. It combines a diameter stack, an editable CAD test gauge and bed layout.
+The catalogue contains 355 operations. From an empty session, try the [clearance example](../examples/agents/clearance.py) with `python3 examples/agents/clearance.py target/release/feta`. It combines a diameter stack, an editable CAD test gauge and bed layout.
 
 The [engineering example](../examples/agents/engineering.py) works from an empty session too. It diagnoses a failing beam, ranks alternative designs, selects panel stock for a vented enclosure and saves a 3MF package. See [the walkthrough](design-tools.md) for the outputs and assumptions.
 
@@ -125,7 +126,7 @@ In compact MCP mode, `tool_schema` returns just the input schema. Nested input s
 | [Extrude a sketch with holes](profile-extrusion.md) | `extrude_profile`, `put`, `inspect_geometry` |
 | [Reconstruct and verify curved panels](spline-surfaces.md) | `fit_surface`, `measure_surface_error` |
 | Build precision geometry or run [bounded repairs](engineering-loop.md) | `cad_build`, `cad_rebuild`, `cad_import`, `run_engineering_loop` |
-| [Understand geometry](spatial-tools.md) | `inspect_geometry`, `query_faces`, `measure_between`, `find_free_space`, `section_view`, `detect_interference`, `visual_compare`, `explain_model` |
+| [Understand geometry](spatial-tools.md) | `inspect_geometry`, `query_faces`, `measure_between`, `find_free_space`, `section_view`, `drill_template`, `detect_interference`, `visual_compare`, `explain_model` |
 | [Analyse a beam](structural-tools.md) | `simulate_load`, `find_weak_points`, `suggest_material` |
 | [Review and optimise alternatives](variant-tools.md) | `review_design`, `verify_requirements`, `compare_variants`, `optimise_design` |
 | [Plan, run checks and delegate](intelligence-tools.md) | `plan_design`, `run_workflow`, `spawn_specialist` |

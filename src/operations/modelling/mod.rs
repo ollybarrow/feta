@@ -14,6 +14,7 @@ pub(in crate::operations) mod recipe;
 pub(in crate::operations) mod registration;
 mod schema;
 mod transfer;
+pub(super) use transfer::check_panel;
 
 use super::Fault;
 use crate::{

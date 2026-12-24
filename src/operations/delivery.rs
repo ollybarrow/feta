@@ -72,7 +72,7 @@ pub(super) fn model(s: &Session, args: &Value, standard: bool) -> Result<Vec<u8>
     }
 }
 
-fn resource(filename: &str, mime: &str, bytes: &[u8]) -> Value {
+pub(super) fn resource(filename: &str, mime: &str, bytes: &[u8]) -> Value {
     json!({"filename":filename,"mimeType":mime,"bytes":bytes.len(),"dataBase64":STANDARD.encode(bytes)})
 }
 

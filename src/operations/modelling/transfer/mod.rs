@@ -128,3 +128,23 @@ pub(super) fn solve(mut edit: Edit<'_>, args: &Value) -> Result<(Value, Session)
         checked,
     ))
 }
+
+/// Apply the same fit checks to *all* circular cuts in a finished panel,
+/// including any that predate the latest pattern transfer.
+pub(in crate::operations) fn check_panel(
+    mesh: &crate::model::Mesh,
+    spec: &crate::model::ProfileExtrusion,
+) -> Result<Value> {
+    let bores: Vec<_> = spec
+        .bores()
+        .map(|(center, _, diameter)| Bore {
+            source: mesh.name.clone(),
+            center,
+            diameter,
+        })
+        .collect();
+    if !(1..=MAX).contains(&bores.len()) {
+        return Err(format!("expected 1 to {MAX} circular through holes").into());
+    }
+    verify::measure(mesh, &bores, spec.plane.axes(), spec.distance, 0.)
+}

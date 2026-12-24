@@ -35,6 +35,8 @@ The [agent example](../examples/agents/transfer_holes.py) checks the actual asse
 
 A connected agent interprets the request. The offline viewer provides a pick and a comparison. With the matching saved scene, the host can use `--from-viewer` to verify a fresh pick and bind the source digest and revision. The pin alone cannot prove the identity of the file. The example runs in an isolated MCP session.
 
+For a paper layout, request a [full-size drill template](drill-template.md) from the committed target. Regenerate the PDF after every pattern change.
+
 ## Reproduce the benchmark
 
 Anthropic’s [21 December 2026 LED enclosure example](https://claude.com/resources/articles/claude-3d-builds) and [Change workflow](https://support.claude.com/en/articles/19151300-get-started-with-claude-3d-builds) inspired the part selection and revision. We added a mounting pattern that must follow new hardware positions. [Onshape’s hole operation](https://cad.onshape.com/FsDoc/library.html#opHole-Context-Id-map) also distinguishes hole references from the parts being cut. Measurements below compare Feta with a fixed-coordinate edit on [8125be5](https://github.com/ollybarrow/feta/commit/8125be5a726e0366ae7778859f81bdeea57e4df2). We did not run Claude.

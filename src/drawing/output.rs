@@ -81,36 +81,7 @@ pub(super) fn pdf(page: &Page) -> Vec<u8> {
         )
         .unwrap();
     }
-    let mut out = String::from("%PDF-1.4\n");
-    let mut offsets = Vec::new();
-    for obj in [
-        "<< /Type /Catalog /Pages 2 0 R >>",
-        "<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
-        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1190.55118 841.88976] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>",
-        "<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>",
-        "<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>",
-    ] {
-        offsets.push(out.len());
-        writeln!(out,"{} 0 obj\n{obj}\nendobj",offsets.len()).unwrap();
-    }
-    offsets.push(out.len());
-    writeln!(
-        out,
-        "6 0 obj\n<< /Length {} >>\nstream\n{stream}endstream\nendobj",
-        stream.len()
-    )
-    .unwrap();
-    let xref = out.len();
-    out.push_str("xref\n0 7\n0000000000 65535 f \n");
-    for offset in offsets {
-        writeln!(out, "{offset:010} 00000 n ").unwrap();
-    }
-    writeln!(
-        out,
-        "trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF"
-    )
-    .unwrap();
-    out.into_bytes()
+    super::document::pdf("1190.55118 841.88976", "Courier", &[stream])
 }
 
 // DXF R2000. Single views never include rulers, labels or a page frame.

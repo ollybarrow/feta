@@ -1,5 +1,7 @@
 //! Orthographic engineering drawings from the authored triangle meshes.
 //! All coordinates here are millimetres, with positive Y up on the page.
+mod document;
+pub(crate) mod drill;
 mod geometry;
 mod output;
 mod page;

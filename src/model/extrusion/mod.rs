@@ -22,7 +22,7 @@ impl ProfileExtrusion {
         std::iter::once(&self.profile).chain(&self.holes)
     }
 
-    fn rings(&self) -> Result<Vec<Vec<P>>, String> {
+    pub(crate) fn rings(&self) -> Result<Vec<Vec<P>>, String> {
         let [u, v, w] = self.plane.axes();
         let base = self.origin[w];
         let end = base + self.distance;

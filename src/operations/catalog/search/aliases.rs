@@ -29,6 +29,7 @@ const TASKS: &[(&str, &str)] = &[
     ("inspect_geometry", "watertight|manifold|dimensions|how wide|how tall|how big|how large|measure size|surface area|bounding box|volume|centre mass"),
     ("inspect", "list parts|how many parts|part count|part names|current revision|scene summary"),
     ("find_free_space", "empty space|room inside|where fit"),
+    ("drill_template", "drill template|drilling template|drill guide|mounting template|hole template|full size template|print template|tile pattern|print at scale"),
     ("section_view", "cross section|cutaway|section cut"),
     ("query_faces", "face normal|edge id"),
     ("verify_requirements", "acceptance criteria|verify dimensions|check requirements"),

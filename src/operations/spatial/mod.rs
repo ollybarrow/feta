@@ -1,5 +1,6 @@
 //! Read-only measurements on the session's generated, world-space triangles.
 //! Feature identifiers are deterministic within a part and geometry revision.
+mod drill;
 mod features;
 mod placement;
 mod space;
@@ -52,6 +53,7 @@ pub(super) fn descriptors() -> Vec<Value> {
                 "background":{"type":"string"},"threshold":{"type":"integer","minimum":0,"maximum":255,"default":0}}), &["referenceBase64"]),
         tool("explain_model", "Summarise the assembly, identify likely moving parts and inferred joints, and distinguish geometric evidence from assumptions.",
             json!({"parts":parts}), &[]),
+        drill::descriptor(&name),
     ]
 }
 
@@ -129,6 +131,9 @@ pub(super) fn inspect(m: &Mesh) -> Value {
 }
 
 pub(super) fn run(s: &Session, op: &str, args: Value) -> Result<Value, Fault> {
+    if op == "drill_template" {
+        return drill::render(s, &args);
+    }
     if op == "measure_between" && args.get("glbBase64").is_some() {
         // Packed geometry can reorder triangles. Never resolve session feature
         // identifiers against the supplied export, even for matching names.

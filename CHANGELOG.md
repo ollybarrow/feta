@@ -6,6 +6,8 @@
 
 ### Added
 
+- Agents can generate [full-size drilling templates](docs/drill-template.md) with `drill_template`. Feta checks circular through holes on the native panel and Packed GLB, then marks their centres on A4 or Letter PDF sheets with alignment ticks and scale checks.
+
 - Agents can [recess a panel for up to eight inserts](docs/fit-pockets.md) with `scene_fit_pockets`. One recipe step follows each insert’s position and depth, preserves enclosed through holes and checks floor contact and side clearance on the exported geometry.
 
 - Agents can [fit two to four dimensions together](docs/joint-fit.md) with `model_recipe.fit.parameters`. Recover a window’s size and position or revise curved parts from surface measurements in one guarded revision, then replay the fitted values. The calibration example now checks locked GLB bounds even when edited and protected names share an initial.

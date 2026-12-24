@@ -8,7 +8,7 @@ feta draw examples/cart.json --view side -o side.svg
 feta draw examples/cart.json --view front --section-mm 0 -o centre.dxf
 ```
 
-The default `sheet` places the top view above the front view and the right side beside it. All three share a scale. The drawing shows overall dimensions in millimetres from the indexed geometry. PDF and SVG use landscape A3 paper, including for a single view. Read the dimension labels to check size. The drawing fits the page automatically.
+The default `sheet` places the top view above the front view and the right side beside it. All three share a scale. The drawing shows overall dimensions in millimetres from the indexed geometry. PDF and SVG use landscape A3 paper, including for a single view. Read the dimension labels to check size. The drawing fits the page automatically. For marking holes on a physical panel, ask the agent for a [full-size drill template](drill-template.md).
 
 | View | Horizontal | Vertical | Section plane |
 | --- | --- | --- | --- |
