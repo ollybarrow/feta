@@ -6,6 +6,8 @@
 
 ### Added
 
+- Agents can [match mounting holes](docs/transfer-holes.md) to named parts with `scene_transfer_holes`. Replay the same recipe when the hardware moves, keep existing cutouts and check the open radius through each native and exported hole.
+
 - Agents can [lengthen a bolt or thicken a part](docs/extend-part.md) from a fixed end with `scene_extend`. Keep the native profile editable, lock the rest of the assembly, compare both versions and check the exported GLB.
 
 - [Equal gaps](docs/equal-gaps.md) in Build station and MCP space 3–12 named parts by their nearest surfaces. Keep both ends fixed, compare the preview and replay the saved recipe to verify every adjacent gap on the exported GLB.

@@ -14,7 +14,7 @@ pub enum Plane {
 }
 
 impl Plane {
-    pub(super) fn axes(self) -> [usize; 3] {
+    pub(crate) fn axes(self) -> [usize; 3] {
         match self {
             Self::Xy => [0, 1, 2],
             Self::Xz => [0, 2, 1],

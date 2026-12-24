@@ -7,6 +7,7 @@ const TASKS: &[(&str, &str)] = &[
     ("scene_explode", "manual explode|radial explode|separate parts"),
     ("assembly", "assembly constraints|solve mates|assemble parts|reassemble|put back together"),
     ("scene_mate", "mate faces|mate parts"),
+    ("scene_transfer_holes", "transfer holes|match mounting holes|project holes|match bolt pattern|copy holes|match bores|drill mounting holes|transfer bolt pattern"),
     ("scene_extend", "lengthen fastener|lengthen bolt|shorten screw|extend shank|make longer|bolt longer|thicken plate|change length|change thickness"),
     ("scene_distribute", "equal surface gaps|equal gaps|equal clearance|even spacing|distribute evenly"),
     ("detect_interference", "collision|interference|touching|overlap|clipping|crash|clash|intersect parts|interfering|interfere|clearance|parts touching"),

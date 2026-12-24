@@ -46,7 +46,7 @@ pub(super) fn edit_parts(edit: &mut Edit, op: &str, a: &Value, result: &mut Valu
                     other.parts.push(p);
                 }
             }
-            result["remainder"] = validated(other)?;
+            result["remainder"] = candidate(other)?.0;
         }
         "scene_merge" => {
             let other: Scene = arg(a, "other")?;

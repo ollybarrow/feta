@@ -6,6 +6,8 @@ mod extension;
 mod parts;
 #[path = "modelling_tools/placement.rs"]
 mod placement;
+#[path = "modelling_tools/transfer_holes.rs"]
+mod transfer_holes;
 
 use feta::{operations::run, session::Session};
 use serde_json::{json, Value};
