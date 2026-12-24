@@ -6,6 +6,8 @@
 
 ### Added
 
+- Agents can [fit a panel opening](docs/fit-opening.md) to a named component with `scene_fit_opening`. Follow keyed outlines, preserve earlier cuts and recheck the clearance on the exported GLB when the component moves or changes shape.
+
 - Agents can [match mounting holes](docs/transfer-holes.md) to named parts with `scene_transfer_holes`. Replay the same recipe when the hardware moves, keep existing cutouts and check the open radius through each native and exported hole.
 
 - Agents can [lengthen a bolt or thicken a part](docs/extend-part.md) from a fixed end with `scene_extend`. Keep the native profile editable, lock the rest of the assembly, compare both versions and check the exported GLB.

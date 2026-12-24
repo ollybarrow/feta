@@ -8,6 +8,7 @@ mod extension;
 mod geometry;
 mod layout;
 mod mesh;
+mod opening;
 mod parts;
 pub(in crate::operations) mod recipe;
 pub(in crate::operations) mod registration;
@@ -24,7 +25,7 @@ use crate::{
     semantic::Transform,
     session::{Session, MAX_PARTS},
 };
-use arguments::{arg, axis, gap, lengths, name, optional, positive};
+use arguments::{arg, axis, gap, index, lengths, name, optional, positive};
 pub(super) use schema::descriptors;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -151,14 +152,6 @@ fn keep_indices(scene: &mut Scene, keep: impl Fn(usize) -> bool) {
     scene.parts.retain(|_| keep(indices.next().unwrap()));
 }
 
-fn index(scene: &Scene, n: &str) -> Result<usize> {
-    scene
-        .parts
-        .iter()
-        .position(|p| p.name == n)
-        .ok_or_else(|| format!("unknown part {n:?}").into())
-}
-
 fn input_scene(args: &mut Value) -> Result<Option<Session>> {
     let Some(scene) = args.get_mut("scene") else {
         return Ok(None);
@@ -180,6 +173,7 @@ fn apply(input: &Session, op: &str, args: &Value) -> Result<(Value, Session)> {
     match op {
         "scene_translate" | "scene_rotate" | "scene_scale" | "scene_mirror" | "scene_fit_box"
         | "scene_resize" => geometry::transform(&mut edit, op, args)?,
+        "scene_fit_opening" => return opening::solve(edit, args),
         "scene_transfer_holes" => return transfer::solve(edit, args),
         "scene_extend" => return extension::solve(edit, args),
         "scene_distribute" if distribution::surface(args)? => {

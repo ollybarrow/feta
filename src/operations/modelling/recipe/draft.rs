@@ -88,7 +88,7 @@ impl<'a> Draft<'a> {
         self.current = Some(next);
         self.bytes = None;
         let mut info = serde_json::json!({"bakedParts":result["bakedParts"].take()});
-        for field in ["distribution", "extension", "holeTransfer"] {
+        for field in ["distribution", "extension", "holeTransfer", "opening"] {
             if let Some(report) = result.get_mut(field) {
                 info[field] = report.take();
             }

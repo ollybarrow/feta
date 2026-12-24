@@ -1,4 +1,4 @@
-use super::{valid_name, Result, Value};
+use super::{valid_name, Result, Scene, Value};
 use serde::Deserialize;
 
 pub(super) fn arg<'a, T: Deserialize<'a>>(a: &'a Value, key: &str) -> Result<T> {
@@ -52,4 +52,12 @@ pub(super) fn gap(a: &Value, key: &str) -> Result<f64> {
         return Err(format!("{key} cannot be negative").into());
     }
     Ok(v)
+}
+
+pub(super) fn index(scene: &Scene, n: &str) -> Result<usize> {
+    scene
+        .parts
+        .iter()
+        .position(|p| p.name == n)
+        .ok_or_else(|| format!("unknown part {n:?}").into())
 }

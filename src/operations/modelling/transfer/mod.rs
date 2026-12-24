@@ -1,8 +1,8 @@
 //! Transfer a named mounting pattern into the target's native sketch.
 mod verify;
-use super::{arg, candidate, index, optional, Edit, Result, Session, V};
+use super::{arg, candidate, index, optional, parts::plate, Edit, Result, Session, V};
 use crate::{
-    model::{Contour, Lathe, Plane, ProfileExtrusion, Shape},
+    model::{Contour, Lathe, Shape},
     operations::tool,
 };
 use serde_json::{json, Value};
@@ -95,31 +95,6 @@ fn pattern(edit: &Edit<'_>, target: usize, args: &Value) -> Result<(usize, Vec<B
         }
     }
     Ok((k.ok_or("no reference axes")?, holes))
-}
-
-fn plate(shape: &mut Shape, k: usize) -> Result<&mut ProfileExtrusion> {
-    if let Shape::Box { center, size } = shape {
-        let plane = [Plane::Yz, Plane::Xz, Plane::Xy][k];
-        let [u, v, _] = plane.axes();
-        let mut origin = *center;
-        origin[k] -= size[k] / 2.;
-        *shape = Shape::ProfileExtrusion(ProfileExtrusion {
-            plane,
-            origin,
-            distance: size[k],
-            tolerance: 0.00001,
-            holes: vec![],
-            profile: Contour::Rectangle {
-                center: [0.; 2],
-                size: [size[u], size[v]],
-                radius: 0.,
-            },
-        });
-    }
-    match shape {
-        Shape::ProfileExtrusion(s) if s.plane.axes()[2] == k => Ok(s),
-        _ => Err("target must be a box or a profile normal to the reference bores".into()),
-    }
 }
 
 pub(super) fn solve(mut edit: Edit<'_>, args: &Value) -> Result<(Value, Session)> {

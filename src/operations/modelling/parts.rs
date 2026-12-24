@@ -1,5 +1,5 @@
 use super::*;
-use crate::model::Shape;
+use crate::model::{Contour, Plane, ProfileExtrusion, Shape};
 use std::collections::BTreeMap;
 
 pub(super) fn edit_parts(edit: &mut Edit, op: &str, a: &Value, result: &mut Value) -> Result<()> {
@@ -170,4 +170,29 @@ fn filter(edit: &mut Edit, a: &Value) -> Result<()> {
         .collect();
     keep_indices(&mut edit.scene, |i| flags[i]);
     Ok(())
+}
+
+pub(super) fn plate(shape: &mut Shape, k: usize) -> Result<&mut ProfileExtrusion> {
+    if let Shape::Box { center, size } = shape {
+        let plane = [Plane::Yz, Plane::Xz, Plane::Xy][k];
+        let [u, v, _] = plane.axes();
+        let mut origin = *center;
+        origin[k] -= size[k] / 2.;
+        *shape = Shape::ProfileExtrusion(ProfileExtrusion {
+            plane,
+            origin,
+            distance: size[k],
+            tolerance: 0.00001,
+            holes: vec![],
+            profile: Contour::Rectangle {
+                center: [0.; 2],
+                size: [size[u], size[v]],
+                radius: 0.,
+            },
+        });
+    }
+    match shape {
+        Shape::ProfileExtrusion(s) if s.plane.axes()[2] == k => Ok(s),
+        _ => Err("target must be a box or a profile normal to the reference bores".into()),
+    }
 }
