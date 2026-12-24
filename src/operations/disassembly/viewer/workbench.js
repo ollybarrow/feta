@@ -55,7 +55,8 @@ function buildPalette() {
     row.onpointerleave=()=>{clearHover();draw()};
     row.onclick=()=>{
       if(narrow.matches) setTray(false);
-      pickPart(p);
+      if(rowEdit) chooseRowPart(p);
+      else pickPart(p);
     };
     $('partList').append(row);
   }

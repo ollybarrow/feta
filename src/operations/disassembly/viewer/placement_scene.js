@@ -2,6 +2,11 @@
 // Mirror the translation in src/semantic/transform.rs on native definitions.
 // Rebuild in Feta for tessellation precision, topology and clearance checks.
 function placedScene(source,name,offsetM) {
+  return shiftedScene(source,new Map([[name,offsetM]]));
+}
+
+function shiftedScene(source,moves) {
+  let offsetM;
   function xyz(point) {
     if(!Array.isArray(point) || point.length!==3) throw Error('Expected XYZ in metres.');
     for(const x of point) {
@@ -48,12 +53,14 @@ function placedScene(source,name,offsetM) {
         throw Error('Unsupported shape for placement.');
     }
   }
-  xyz(offsetM);
   if([source,...source.parts].some(p=>p.unit!==undefined && p.unit!=='m'))
     throw Error('Placement needs a scene in metres.');
   const scene={...source,parts:source.parts.map(part=>structuredClone(part))};
-  const targets=scene.parts.filter(p=>p.name===name);
-  if(targets.length!==1) throw Error('Choose one named part.');
-  translate(targets[0].shape);
+  for(const [name,delta] of moves) {
+    const targets=scene.parts.filter(p=>p.name===name);
+    if(targets.length!==1) throw Error('Choose one named part.');
+    offsetM=xyz(delta);
+    translate(targets[0].shape);
+  }
   return scene;
 }

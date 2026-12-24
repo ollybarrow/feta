@@ -3,6 +3,7 @@
 mod appearance;
 mod arguments;
 mod arrays;
+mod distribution;
 mod geometry;
 mod layout;
 mod mesh;
@@ -181,6 +182,9 @@ fn apply(input: &Session, op: &str, args: &Value) -> Result<(Value, Session)> {
     match op {
         "scene_translate" | "scene_rotate" | "scene_scale" | "scene_mirror" | "scene_fit_box"
         | "scene_resize" => geometry::transform(&mut edit, op, args)?,
+        "scene_distribute" if distribution::surface(args)? => {
+            return distribution::solve(edit, args)
+        }
         "scene_align" | "scene_place" | "scene_mate" | "scene_distribute" | "scene_stack"
         | "scene_snap" | "scene_pack" | "scene_explode" | "scene_drop" => {
             layout::arrange(&mut edit, op, args)?

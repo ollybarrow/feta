@@ -87,8 +87,9 @@ pub(in crate::operations) fn descriptors() -> Vec<Value> {
         &["parts", "reference", "axis", "side"],
         json!({"parts":["cap"],"reference":"base","axis":"y","side":"max"}),
     );
-    add("scene_distribute", "Space at least three centres evenly on an axis between the two outer centres, preserving spatial order.",
-        json!({"parts":parts,"axis":axis}), &["axis"], json!({"axis":"x"}));
+    add("scene_distribute", "Space at least three centres evenly on an axis. For equal surface gaps use spacing=surface with 3–12 named parts with room to separate on the axis (32,000 triangles total). Keeps the outer parts fixed and reports adjacent minima in mm.",
+        json!({"parts":parts,"axis":axis,"spacing":{"type":"string","enum":["center","surface"],"default":"center"}}),
+        &["axis"], json!({"axis":"x"}));
     add("scene_stack", "Stack parts in selection order from a starting coordinate with uniform face gaps in metres.",
         json!({"parts":parts,"axis":axis,"start":number,"gap":gap}), &["axis","start"],
         json!({"parts":["base","cap","pin"],"axis":"y","start":0,"gap":0.002}));

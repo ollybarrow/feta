@@ -1,0 +1,24 @@
+{
+  "lockParts": [
+    "Back",
+    "Left side",
+    "Right side",
+    "Base",
+    "Top"
+  ],
+  "steps": [
+    {
+      "op": "scene_distribute",
+      "args": {
+        "parts": [
+          "Base",
+          "Lower shelf",
+          "Upper shelf",
+          "Top"
+        ],
+        "axis": "y",
+        "spacing": "surface"
+      }
+    }
+  ]
+}

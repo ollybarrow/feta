@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "name": "Loft bookcase",
+  "unit": "mm",
+  "parts": [
+    {
+      "name": "Back",
+      "color": "#224343",
+      "shape": {
+        "type": "box",
+        "center": [
+          0,
+          609.6,
+          -153
+        ],
+        "size": [
+          711.2,
+          1219.2,
+          8
+        ]
+      }
+    },
+    {
+      "name": "Left side",
+      "color": "#80452B",
+      "shape": {
+        "type": "box",
+        "center": [
+          -345.3,
+          609.6,
+          0
+        ],
+        "size": [
+          20.6,
+          1219.2,
+          300
+        ]
+      }
+    },
+    {
+      "name": "Right side",
+      "color": "#80452B",
+      "shape": {
+        "type": "box",
+        "center": [
+          345.3,
+          609.6,
+          0
+        ],
+        "size": [
+          20.6,
+          1219.2,
+          300
+        ]
+      }
+    },
+    {
+      "name": "Base",
+      "color": "#80452B",
+      "shape": {
+        "type": "box",
+        "center": [
+          0,
+          30,
+          0
+        ],
+        "size": [
+          670,
+          60,
+          300
+        ]
+      }
+    },
+    {
+      "name": "Lower shelf",
+      "color": "#D69054",
+      "shape": {
+        "type": "box",
+        "center": [
+          0,
+          330,
+          0
+        ],
+        "size": [
+          670,
+          42,
+          290
+        ]
+      }
+    },
+    {
+      "name": "Upper shelf",
+      "color": "#D69054",
+      "shape": {
+        "type": "box",
+        "center": [
+          0,
+          905,
+          0
+        ],
+        "size": [
+          670,
+          24,
+          290
+        ]
+      }
+    },
+    {
+      "name": "Top",
+      "color": "#80452B",
+      "shape": {
+        "type": "box",
+        "center": [
+          0,
+          1198.2,
+          0
+        ],
+        "size": [
+          670,
+          42,
+          300
+        ]
+      }
+    }
+  ]
+}

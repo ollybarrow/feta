@@ -26,6 +26,7 @@ function startMeasure(keyboard=false) {
 function endMeasure() {
   if(!measuring) return;
   clearHover();
+  closeRow();
   finishPlacement();
   measuring=false;
   for(const part of parts) if(part.geometry) probeCache.delete(part.geometry.xyz);
@@ -58,11 +59,17 @@ $('snap').onclick=()=>{
 };
 function hoverProbe(e) {
   if(fingers.size || rotating || marks.length===2) return;
+  if(rowEdit) {
+    hoverPart=renderer(true,e.offsetX,e.offsetY,false);
+    draw();
+    return;
+  }
   probeCursor=null;
   probeHit=renderer(true,e.offsetX,e.offsetY,'probe');
   draw();
 }
 function pickMeasure(x,y) {
+  if(rowEdit) return chooseRowPart(renderer(true,x,y,false));
   if(marks.length===2 || !renderer) return;
   const hit=renderer(true,x,y,'probe');
   resetProbe();
@@ -85,6 +92,10 @@ function measureKey(e) {
   if(e.key.toLowerCase()==='m') {
     if(!e.repeat) measuring?endMeasure():startMeasure(true);
   } else if(!measuring) return false;
+  else if(rowEdit) {
+    if(e.key==='Backspace' || e.key==='Delete') $('rowClear').click();
+    else return false;
+  }
   else if(e.key==='Backspace' || e.key==='Delete') placement?resetPlacement():clearMarks();
   else if(marks.length===2) return false;
   else if(e.key==='Enter') {

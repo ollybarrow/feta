@@ -87,7 +87,11 @@ impl<'a> Draft<'a> {
         }
         self.current = Some(next);
         self.bytes = None;
-        Ok(serde_json::json!({"bakedParts":result["bakedParts"].take()}))
+        let mut info = serde_json::json!({"bakedParts":result["bakedParts"].take()});
+        if let Some(report) = result.get_mut("distribution") {
+            info["distribution"] = report.take();
+        }
+        Ok(info)
     }
 
     pub fn finish(self) -> Session {

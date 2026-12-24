@@ -1,0 +1,66 @@
+#caliper #rowStart {
+  display:flex; width:100%; margin-top:6px; color:var(--blue); background:var(--tint);
+}
+#caliper #rowStart:hover { background:#dce6ff }
+#rowPanel {
+  position:fixed; left:calc(50% + var(--left)/2); transform:translateX(-50%); z-index:4;
+  width:min(406px,calc(100vw - 20px)); padding:10px 14px 14px; border-radius:18px;
+  bottom:max(12px,env(safe-area-inset-bottom)); background:white; box-shadow:var(--lift);
+  max-height:calc(100dvh - var(--bar) - 24px); overflow:auto;
+}
+#rowPanel .row { gap:6px }
+#rowPanel button { min-height:36px; border-radius:9px }
+#rowPanel svg { width:16px; height:16px }
+#rowHeading h2 { margin-right:auto; font-size:16px }
+#rowAxes { display:flex; padding:3px; border-radius:10px; background:var(--soft) }
+#rowAxes button { min-height:30px; width:38px; padding:4px; color:var(--dim) }
+#rowAxes button[aria-pressed=true] { background:white; color:var(--blue); box-shadow:0 1px 4px #21346121 }
+#rowSelection { margin-top:8px }
+#rowAdd { width:77px; flex:none; height:36px; font:600 13px var(--sans); border:0; border-radius:9px;
+  color:var(--blue); padding:0 4px; background:var(--tint); cursor:pointer }
+#rowChips {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; overflow-y:auto;
+  flex:1; scrollbar-width:thin; min-width:0; max-height:72px;
+}
+#rowChips button {
+  min-height:34px; padding:4px 8px; gap:4px; background:#e4f6f0; color:#046754;
+  font-size:12px; justify-content:space-between;
+}
+#rowChips span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#rowChips button.fixed { background:var(--soft); color:var(--ink) }
+#rowChips button::after { content:'×'; font-size:15px; margin-left:0; opacity:.7 }
+#rowChips button:hover { background:#ffebec; color:#ae223a }
+#rowStatus { color:var(--dim); font-size:12px; padding:9px 2px; overflow-wrap:anywhere }
+#rowStatus.error { color:#b1223c }
+#rowActions button { flex:1; background:var(--soft); white-space:nowrap }
+#rowActions #rowRecipe { color:var(--blue); background:var(--tint) }
+#rowActions :is(#rowScene,#rowSolve) { color:white; background:var(--blue) }
+#rowActions button:enabled:hover { filter:brightness(.94) }
+@media(pointer:coarse),(max-width:420px) {
+  #rowPanel { padding:6px 10px 10px }
+  #rowPanel button,#rowAdd { min-height:42px }
+  #rowAxes button { min-height:36px }
+  #rowPanel #rowChips button { min-height:34px }
+}
+@media(max-width:355px) {
+  #rowPanel button { font-size:12px; padding-inline:5px }
+  #rowAxes button { width:31px }
+  #rowHeading h2 { font-size:14px }
+}
+@media(max-height:480px) and (min-width:560px) {
+  #caliper #rowStart { margin:0; grid-column:1/-1 }
+  #rowPanel {
+    width:min(680px,calc(100vw - 128px)); bottom:6px; padding:6px 10px; display:grid;
+    grid-template-columns:1fr 1fr; gap:4px 12px; align-items:center;
+  }
+  #rowSelection { min-width:0; margin:0 }
+  #rowAxes button { width:30px }
+  #rowPanel button { font-size:12px; padding-inline:5px }
+}
+@media(max-height:480px) and (min-width:560px) and (max-width:670px) {
+  #rowPanel { left:8px; transform:none; width:calc(100vw - 74px); gap:4px 8px }
+  #rowHeading h2 { font-size:14px }
+  #rowPanel .row { gap:3px }
+  #rowAxes button { width:27px }
+  #rowAdd { width:67px }
+}

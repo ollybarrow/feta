@@ -55,7 +55,7 @@ For a control, use the same marks and set **XYZ → Y** to 43 mm (23 mm nominal 
 | XYZ using nominal height | 43.000 mm | 19.821 mm | 98 |
 | Surface gap | 43.179 mm | 20.000 mm | 98 |
 
-Changing the gap on one side also affects the next opening. A separate `measure_between` on **Duct vane 2 R** and **Duct vane 3 R** gives 13.963 mm before the edit and 7.941 mm afterwards. Include a check for that pair if it has its own tolerance.
+Changing the gap on one side also affects the next opening. A separate `measure_between` on **Duct vane 2 R** and **Duct vane 3 R** gives 13.963 mm before the edit and 7.941 mm afterwards. Include a check for that pair if it has its own tolerance. To give all three openings the same clearance instead, use [Equal gaps](equal-gaps.md).
 
 The [browser regression](../tests/disassembly/gap_browser.py) exercises touch, mouse and keyboard. The [replay test](../tests/disassembly/verified_gap.py) covers contact and inconsistent requests. Both scripts take the Feta binary as their only argument.
 

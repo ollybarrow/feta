@@ -7,6 +7,8 @@ function inspectionFrame(axes,w,h) {
     const blend=ease(clamp(time-(p.order??count),0,1));
     p.moved=p.move?.map((v,k)=>p.center[k]+v*blend) || p.center;
     if(placement?.part===p) p.moved=p.center.map((v,i)=>v+placement.shift[i]);
+    const offset=rowEdit?.moves?.get(p);
+    if(offset) p.moved=p.center.map((v,k)=>v+offset[k]);
     if(!guideVisible(p)) continue;
     const travels=station==='build'?time>0:station!=='guide'||p===selected;
     for(let k=0;k<3;k++) {
@@ -25,12 +27,16 @@ function inspectionFrame(axes,w,h) {
   // Leave the working area above the two-column editor on short screens.
   const landscape=placement && matchMedia('(max-height:480px) and (min-width:560px)').matches;
   const pad=landscape ? Math.min(196,h*.68) : bench ? Math.min(174,h*.46) : fitting||inset ? 40 : presenting ? 144 : 96;
-  const roomW=Math.max(1,Math.min(w*width,w-side*2)), roomH=Math.max(1,h-pad);
+  const shortRow=rowEdit && matchMedia('(max-height:480px) and (min-width:560px)').matches;
+  const rowPad=rowEdit?Math.min(shortRow?148:236,h*.55):0;
+  const roomW=Math.max(1,Math.min(w*width,w-side*2)), roomH=Math.max(1,rowEdit?(h-rowPad)*.8:h-pad);
   const scale=zoom*Math.min(roomW/Math.max(dx,1e-10),roomH/Math.max(dy,1e-10));
+  if(rowEdit) mid[1]-=(rowPad-(narrow.matches && !shortRow?94:36))/2/scale;
   if(landscape) mid[1]-=Math.min(32,h*.1)/scale;
   // Preserve screen scale while moving. Extend depth for the displaced part.
   const extra=placement?2*Math.abs(dot(placement.shift,axes[2])):0;
-  return {mid,scale,dz:dz+extra};
+  const travel=rowEdit?.moves?Math.max(...[...rowEdit.moves.values()].map(v=>Math.abs(dot(v,axes[2])))):0;
+  return {mid,scale,dz:dz+extra+2*travel};
 }
 
 // Measure the projected edges of the actual payload, including curved tips.

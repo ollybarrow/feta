@@ -57,7 +57,7 @@ Layout uses world-axis bounds of the referenced mesh vertices at float32 precisi
 | `scene_align` | Move each part’s `mark` (`min`, `center` or `max`) along `axis` to coordinate `at`. |
 | `scene_place` | Move a group’s fractional `anchor` to `target`. For instance, [0.5, 0, 0.5] selects the bottom centre. Default is the centre. |
 | `scene_mate` | Centre selected parts as a group on the `min` or `max` side of the stationary `reference` along `axis` with optional `gap`. |
-| `scene_distribute` | Space at least three centres evenly along `axis` between the two outer centres, keeping spatial order. |
+| `scene_distribute` | Space at least three centres evenly along `axis`. Use [`spacing: "surface"`](equal-gaps.md) for equal adjacent gaps between 3–12 named parts. Both modes keep the ends fixed. |
 | `scene_stack` | Stack along positive `axis` in selection order from `start` with optional `gap`. |
 | `scene_snap` | Round each centre to the nearest grid location defined by XYZ `spacing` and optional `origin`. Half steps round away from the grid origin. |
 | `scene_pack` | Fit upright boxes on an XZ `bed` [width, depth] from low corner `origin`, using optional `gap` between parts. The descending-depth shelf heuristic ignores unselected parts and can fail even if another arrangement would fit. |

@@ -1,0 +1,25 @@
+<section hidden id="rowPanel" aria-label="Equal surface gaps">
+  <div class="row" id="rowHeading">
+    <button id="rowBack" title="Back to Measure (Esc)" aria-label="Back to Measure">
+      <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <h2>Equal gaps</h2>
+    <div id="rowAxes" role="group" aria-label="Row axis">
+      <button aria-pressed="false">X</button><button aria-pressed="false">Y</button><button aria-pressed="false">Z</button>
+    </div>
+    <button id="rowClear" title="Clear row" aria-label="Clear row">
+      <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>
+    </button>
+  </div>
+  <div class="row" id="rowSelection">
+    <select id="rowAdd" aria-label="Add part to row"><option value="">+ Part</option></select>
+    <div id="rowChips" aria-label="Selected parts"></div>
+  </div>
+  <div id="rowStatus" role="status"></div>
+  <div class="row" id="rowActions">
+    <button id="rowSolve">Space evenly</button>
+    <button id="rowBefore" aria-pressed="false">Before</button>
+    <button id="rowRecipe">Save recipe</button>
+    <button id="rowScene">Save scene</button>
+  </div>
+</section>

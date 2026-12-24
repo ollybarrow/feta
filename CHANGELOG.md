@@ -6,6 +6,8 @@
 
 ### Added
 
+- [Equal gaps](docs/equal-gaps.md) in Build station and MCP space 3–12 named parts by their nearest surfaces. Keep both ends fixed, compare the preview and replay the saved recipe to verify every adjacent gap on the exported GLB.
+
 - [Set a surface gap](docs/surface-gap.md) between two parts in Build station. Preview the closest points, move one part and verify the requested opening on both the edited scene and the reopened GLB with `measure_between`.
 
 - [Move a part in Build station](docs/placement.md) by dragging an axis or entering precise XYZ offsets between two picks. Compare positions, save an editable scene and replay the move through MCP to check the locked parts and exported GLB.

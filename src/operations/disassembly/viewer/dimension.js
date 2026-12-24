@@ -3,6 +3,7 @@
 const dimNumber=value=>Number(value.toFixed(3));
 function measureInfo() {
   const done=marks.length===2;
+  $('rowStart').hidden=!!marks.length || parts.length<3;
   $('measureResult').hidden=!done;
   $('placeB').hidden=!done || marks[0].p===marks[1].p || measurement().distanceMm===0;
   $('snap').hidden=done;
@@ -38,6 +39,7 @@ function labelPosition(x,y,u,v,width,w,h) {
 }
 
 function drawDimension(project,w,h) {
+  if(rowEdit) return drawRow(project,w,h);
   if(placement) return drawPlacement(project,w,h);
   const points=marks.map(m=>project(m.pointM));
   if(probeHit) points.push(project(probeHit.pointM));
