@@ -1,4 +1,5 @@
 //! Fit a through opening for a complete part translated along the panel normal.
+pub(super) mod pockets;
 mod project;
 mod verify;
 

@@ -1,5 +1,7 @@
 //! Native planar profile with through cuts. The contours remain editable
 //! across rebuilds. Only the generated mesh is tessellated.
+mod pocket;
+pub(crate) use pocket::Pocket;
 mod sample;
 mod topology;
 mod triangulate;
@@ -81,6 +83,22 @@ impl ProfileExtrusion {
         out
     }
 
+    fn cap(&self, mesh: &mut Mesh, rings: &[Vec<P>], caps: &[[u32; 3]], z: f64, end: bool) {
+        let sign = if end { 1. } else { -1. };
+        let normal = self.vector([0.; 2], sign * self.distance.signum());
+        let offset = mesh.positions.len() as u32;
+        for p in rings.iter().flatten() {
+            mesh.vertex(self.vector(*p, z), normal);
+        }
+        for &face in caps {
+            let mut triangle = face.map(|j| j + offset);
+            if !end ^ self.reversed() {
+                triangle.swap(1, 2);
+            }
+            mesh.indices.extend(triangle);
+        }
+    }
+
     fn reversed(&self) -> bool {
         (self.plane == Plane::Xz) ^ (self.distance < 0.)
     }
@@ -95,19 +113,7 @@ pub(super) fn build(mesh: &mut Mesh, spec: &ProfileExtrusion) -> Result<(), Stri
     let start = spec.origin[spec.plane.axes()[2]];
     let depths = [start, start + spec.distance];
     for (i, z) in depths.into_iter().enumerate() {
-        let sign = if i == 1 { 1. } else { -1. };
-        let normal = spec.vector([0.; 2], sign * spec.distance.signum());
-        let offset = mesh.positions.len() as u32;
-        for p in rings.iter().flatten() {
-            mesh.vertex(spec.vector(*p, z), normal);
-        }
-        for &face in &caps {
-            let mut triangle = face.map(|j| j + offset);
-            if (i == 0) ^ spec.reversed() {
-                triangle.swap(1, 2);
-            }
-            mesh.indices.extend(triangle);
-        }
+        spec.cap(mesh, &rings, &caps, z, i == 1);
     }
     for (i, (ring, contour)) in rings.iter().zip(spec.contours()).enumerate() {
         walls::append(mesh, spec, ring, contour, i != 0, depths);

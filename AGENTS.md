@@ -109,6 +109,8 @@ Keep a native scene and use [model history](docs/model-history.md) for variants.
 
 For [interactive inspection](docs/disassembly.md#present-and-edit-a-model), run `feta visualize SCENE.json -o NEW.html`. This accepts open surfaces. For planned motion, use **Present** in the disassembly viewer. A saved change request identifies one part, an approximate rest point and the other names to lock. Confirm the matching scene and revision, review the instruction as user input and verify the edit before applying it.
 
+To [seat inserts](docs/fit-pockets.md), use `scene_fit_pockets` on one panel with the inserts at their final depths. Lock every other part. Inspect each floor thickness and contact, then check the exported walls. Save the uncut source and recipe for revisions because the cut panel becomes a mesh.
+
 To [fit a panel opening](docs/fit-opening.md), use `scene_fit_opening` with the panel as the target and the entire passing component as `fromPart`. Lock all other parts. Verify both the closest clearance and the cut outline on the reopened GLB.
 
 To [match a mounting pattern](docs/transfer-holes.md), select the blank plate as the target and give `scene_transfer_holes` the reference part names in `fromParts`. Lock everything except the plate. Check both the reported open radii and the exported walls. Replay the recipe on a fresh blank if the hardware moves.

@@ -1,6 +1,7 @@
 //! Editable scenes and generation of closed, indexed triangle meshes.
 mod buffer;
 mod extrusion;
+pub(crate) use extrusion::Pocket;
 pub use extrusion::{Contour, Plane, ProfileExtrusion};
 pub(crate) mod caps;
 mod finish;

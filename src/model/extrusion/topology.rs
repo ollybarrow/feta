@@ -35,7 +35,7 @@ pub(super) fn orient(ring: &mut Vec<P>, hole: bool) -> Result<(), String> {
     Ok(())
 }
 
-fn inside(ring: &[P], p: P) -> bool {
+pub(super) fn inside(ring: &[P], p: P) -> bool {
     edges(ring)
         .filter(|(a, b)| (a[1] > p[1]) != (b[1] > p[1]) && (turn(*a, *b, p) > 0.) == (b[1] > a[1]))
         .count()

@@ -21,17 +21,21 @@ pub(super) fn bake(part: &mut Part, source: &Mesh, baked: &mut Vec<String>) -> R
             } else {
                 source
             };
-            part.shape = Shape::Mesh(Indexed {
-                positions: mesh.positions.iter().map(|p| p.map(f64::from)).collect(),
-                normals: Some(mesh.normals.iter().map(|n| n.map(f64::from)).collect()),
-                indices: mesh.indices.clone(),
-                texcoords: (!mesh.texcoords.is_empty()).then(|| mesh.texcoords.clone()),
-                colors: (!mesh.colors.is_empty()).then(|| mesh.colors.clone()),
-            });
+            part.shape = indexed(mesh);
         }
     }
     baked.push(part.name.clone());
     Ok(())
+}
+
+pub(super) fn indexed(mesh: &Mesh) -> Shape {
+    Shape::Mesh(Indexed {
+        positions: mesh.positions.iter().map(|p| p.map(f64::from)).collect(),
+        normals: Some(mesh.normals.iter().map(|n| n.map(f64::from)).collect()),
+        indices: mesh.indices.clone(),
+        texcoords: (!mesh.texcoords.is_empty()).then(|| mesh.texcoords.clone()),
+        colors: (!mesh.colors.is_empty()).then(|| mesh.colors.clone()),
+    })
 }
 
 pub(super) fn join(edit: &mut Edit, new_name: &str) -> Result<()> {

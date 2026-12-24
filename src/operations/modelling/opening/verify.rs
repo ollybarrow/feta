@@ -26,7 +26,7 @@ fn inside(p: Point, ring: &[Point]) -> bool {
         == 1
 }
 
-fn projection(mesh: &Mesh, axes: [usize; 3], ring: &[Point], mm: f64) -> Result<f64> {
+pub(super) fn projection(mesh: &Mesh, axes: [usize; 3], ring: &[Point], mm: f64) -> Result<f64> {
     let flat = |[x, y]: Point| [x, y, 0.];
     let mut best = f64::INFINITY;
     // Each projected triangle starts inside the simple opening. No edge
@@ -48,7 +48,7 @@ fn projection(mesh: &Mesh, axes: [usize; 3], ring: &[Point], mm: f64) -> Result<
     Ok(result)
 }
 
-fn gap(panel: &Mesh, source: &Mesh, mm: f64) -> Result<f64> {
+pub(super) fn gap(panel: &Mesh, source: &Mesh, mm: f64) -> Result<f64> {
     let a = Collider::new(panel);
     let b = Collider::new(source);
     let closest = a
