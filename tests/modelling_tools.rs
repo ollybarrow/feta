@@ -1,3 +1,7 @@
+#[path = "modelling_tools/dado_export.rs"]
+mod dado_export;
+#[path = "modelling_tools/dados.rs"]
+mod dados;
 #[path = "modelling_tools/distribution.rs"]
 mod distribution;
 #[path = "modelling_tools/extension.rs"]

@@ -6,6 +6,8 @@
 
 ### Added
 
+- Agents can [fit shelf and divider joints](docs/fit-dados.md) with `scene_fit_dados`. One recipe step cuts editable grooves in both panels, follows revised shelf positions on replay and checks clearances in the native model and the Packed GLB. The example includes a cut list and a dry-fit sequence.
+
 - Agents can generate [full-size drilling templates](docs/drill-template.md) with `drill_template`. Feta checks circular through holes on the native panel and Packed GLB, then marks their centres on A4 or Letter PDF sheets with alignment ticks and scale checks.
 
 - Agents can [recess a panel for up to eight inserts](docs/fit-pockets.md) with `scene_fit_pockets`. One recipe step follows each insert’s position and depth, preserves enclosed through holes and checks floor contact and side clearance on the exported geometry.

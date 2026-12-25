@@ -12,7 +12,7 @@ Use [`extrude_profile`](profile-extrusion.md) to make a native solid from a dime
 
 Use [`fit_surface`](spline-surfaces.md) to turn a rectangular grid of XYZ measurements into an editable curved part. Verify the delivered triangles with `measure_surface_error`.
 
-Use the 36 `scene_*` tools to try an edit before applying it. Each returns a validated `scene`, the session `revision` and a list of `bakedParts`. The live scene and undo history stay unchanged. Pass the returned `scene` to another modelling tool to continue editing, or call `load` with that scene and the original `ifRevision` to adopt the result.
+Use the 37 `scene_*` tools to try an edit before applying it. Each returns a validated `scene`, the session `revision` and a list of `bakedParts`. The live scene and undo history stay unchanged. Pass the returned `scene` to another modelling tool to continue editing, or call `load` with that scene and the original `ifRevision` to adopt the result.
 
 ## Try a layout
 
@@ -35,7 +35,7 @@ The proposal places the cap centre at Y ≈ 0.012 m, leaving 2 mm above the base
 
 ## Arguments and geometry
 
-Lengths use metres except for `scene_extend.byMm`, `scene_fit_opening.clearanceMm`, `scene_fit_pockets.clearanceMm`, `scene_fit_pockets.minFloorMm` and `scene_transfer_holes.radialClearanceMm` in millimetres. Vectors are [X, Y, Z] with Y up. `axis` takes `x`, `y` or `z`. When available, `parts` is a nonempty list of unique, exact names. An optional selection defaults to the entire scene in source order. Every tool starts from a nonempty scene.
+Lengths use metres except for `scene_extend.byMm`, `scene_fit_opening.clearanceMm`, `scene_fit_dados.clearanceMm`, `scene_fit_dados.minWebMm`, `scene_fit_pockets.clearanceMm`, `scene_fit_pockets.minFloorMm` and `scene_transfer_holes.radialClearanceMm` in millimetres. Vectors are [X, Y, Z] with Y up. `axis` takes `x`, `y` or `z`. When available, `parts` is a nonempty list of unique, exact names. An optional selection defaults to the entire scene in source order. Every tool starts from a nonempty scene.
 
 Layout uses world-axis bounds of the referenced mesh vertices at float32 precision. Curves follow their tessellation. Mating, dropping and packing use bounding boxes and can leave air gaps around concave or curved geometry. They do not establish persistent constraints. Use [assembly tools](assembly.md) for constraints.
 
@@ -48,6 +48,7 @@ Layout uses world-axis bounds of the referenced mesh vertices at float32 precisi
 | `scene_scale` | Multiply lengths and distances from `pivot` by a positive `factor`. Defaults to the group centre. |
 | `scene_mirror` | Reflect across `axis` = `plane`. Supply `copyPrefix` to keep originals and add reflected copies. |
 | `scene_fit_box` | Preserve proportions and maximise size inside `size`. Place the group centre at `center`, defaulting to the origin. |
+| [`scene_fit_dados`](fit-dados.md) | Cut matching grooves in one or two box panels for 1–12 shelves or dividers. Return editable extrusions and verified joint dimensions. |
 | [`scene_fit_pockets`](fit-pockets.md) | Fit blind recesses for named inserts on either face. Keep the initial panel and recipe to revise the baked mesh. |
 | [`scene_fit_opening`](fit-opening.md) | Fit a through cut in a box or profile to the full silhouette of `fromPart`. Check the requested `clearanceMm` in projection and on the native and Packed meshes. |
 | [`scene_transfer_holes`](transfer-holes.md) | Cut a mounting pattern into one box or profile from circular bores on named `fromParts`. Preserve the other cuts and check the open radius through the plate. |
