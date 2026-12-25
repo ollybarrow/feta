@@ -17,21 +17,25 @@ use std::{
 };
 use zip::{write::SimpleFileOptions, CompressionMethod, ZipWriter};
 
-struct Bundle {
+pub(super) struct Bundle {
     zip: ZipWriter<Cursor<Vec<u8>>>,
     files: Vec<Value>,
     total: usize,
 }
 
 impl Bundle {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         Self {
             zip: ZipWriter::new(Cursor::new(Vec::new())),
             files: Vec::new(),
             total: 0,
         }
     }
-    fn add(&mut self, name: &str, data: &[u8]) -> Result<(), Fault> {
+    pub(super) fn finish(self) -> Result<Vec<u8>, Fault> {
+        Ok(self.zip.finish().map_err(|e| e.to_string())?.into_inner())
+    }
+
+    pub(super) fn add(&mut self, name: &str, data: &[u8]) -> Result<(), Fault> {
         self.total += data.len();
         if self.total > 64 << 20 {
             return Err(
@@ -166,12 +170,8 @@ pub(super) fn build(input: &Session, rules: &Rules, args: &Value) -> Result<Valu
         "bom":bom,"reports":report,"files":archive.files,
         "review":"Engineer review required. Dimensions in mm. Scene and GLB in metres. DXFs are top projections without kerf offsets. Check fit, tolerances, materials and machine limits."});
     archive.add("manifest.json", &serde_json::to_vec_pretty(&result)?)?;
-    result["files"] = Value::Array(archive.files);
-    let bytes = archive
-        .zip
-        .finish()
-        .map_err(|e| e.to_string())?
-        .into_inner();
+    result["files"] = Value::Array(std::mem::take(&mut archive.files));
+    let bytes = archive.finish()?;
     result["bytes"] = json!(bytes.len());
     result["mimeType"] = json!("application/zip");
     result["filename"] = json!("production.zip");

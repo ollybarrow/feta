@@ -158,6 +158,8 @@ Without `dir`, the response includes `scene`, `wires`, `connectors`, `nets`, `ti
 
 ## Estimate a print or prepare a plate
 
+For an assembly that needs several beds, [`print_plates`](print-plates.md) packs the named solids at full scale and returns a ZIP with a checked 3MF per bed.
+
 The `print` operation works on a copy of the live scene. Try these requests in a fresh JSON Lines session. For MCP, use each `op` as the tool name and pass its `args` object.
 
 ```jsonl

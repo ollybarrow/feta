@@ -6,6 +6,8 @@
 
 ### Added
 
+- Agents can [prepare multiple print plates](docs/print-plates.md) in one `print_plates` call. Feta chooses a build face for each named part, packs at full scale and returns a ZIP with a verified 3MF per bed and a placement report.
+
 - Agents can [hang a panel on fixed screws](docs/fit-keyholes.md) with one `scene_fit_keyholes` recipe step. Feta cuts or refits editable keyholes, checks clearance and head overlap on native and Packed geometry and returns a mounting animation plan.
 
 - Agents can [fit a four-bar linkage](docs/fit-linkage.md) to a requested swing on fixed pins. One `scene_fit_linkage` recipe step builds or revises five editable parts, checks native and Packed bore clearances and returns a full-turn motion plan.

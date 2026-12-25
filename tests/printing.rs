@@ -1,3 +1,5 @@
+#[path = "printing/plates.rs"]
+mod plates;
 #[path = "printing/settings.rs"]
 mod settings;
 #[path = "printing/slicing.rs"]

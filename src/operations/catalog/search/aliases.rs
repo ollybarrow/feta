@@ -49,6 +49,7 @@ const TASKS: &[(&str, &str)] = &[
     ("print_fit_allowance", "fit allowance|printed clearance"),
     ("print_overhang", "print overhang|support angle"),
     ("print_hole_gauge", "test gauge|hole calibration"),
+    ("print_plates", "print plates|split plates|print multiple plates|multiple print beds|multi plate|multiple build plates|pack print plates|plate set|3mf plates|split print job"),
     ("prepare_production", "bom|bill materials|manufacturing package|production zip"),
     ("laser_cut_plan", "laser cut|laser nesting|kerf"),
     ("cnc_milling", "cnc|feeds speeds|mill pocket"),

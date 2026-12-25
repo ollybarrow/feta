@@ -133,7 +133,7 @@ fn every_new_example_runs_on_empty_sessions_on_both_transports() {
             let other = mcp.invoke(name, args.clone());
             let reply = &other["result"];
             let mut result = reply["structuredContent"].clone();
-            if name == "prepare_production" {
+            if matches!(name, "prepare_production" | "print_plates") {
                 assert_eq!(
                     reply["content"][0]["resource"]["mimeType"],
                     "application/zip"

@@ -64,7 +64,8 @@ fn cut(free: &mut Vec<Rect>, occupied: Rect) {
 }
 
 #[derive(Clone, Copy)]
-enum Mode {
+pub(super) enum Mode {
+    Longest,
     Preferred,
     Rotate,
     Compact,
@@ -73,13 +74,20 @@ enum Mode {
 impl Mode {
     fn rank(self, p: Pose) -> [f64; 3] {
         match self {
-            Self::Preferred | Self::Rotate => [p.overhang, -p.contact, p.size[2]],
+            Self::Preferred | Self::Longest | Self::Rotate => [p.overhang, -p.contact, p.size[2]],
             Self::Compact => [p.size[0] * p.size[1], p.overhang, -p.contact],
         }
     }
 }
 
-fn attempt(groups: &[Vec<Pose>], opts: &Settings, tol: f64, mode: Mode) -> Option<Vec<(Pose, V)>> {
+// A partial attempt fills one bed and leaves the skipped indices for the next.
+pub(super) fn attempt(
+    groups: &[Vec<Pose>],
+    opts: &Settings,
+    tol: f64,
+    mode: Mode,
+    partial: bool,
+) -> Option<Vec<(usize, Pose, V)>> {
     let [width, depth, _] = opts.bed_mm;
     let mut free = vec![Rect {
         x: opts.margin_mm,
@@ -124,7 +132,12 @@ fn attempt(groups: &[Vec<Pose>], opts: &Settings, tol: f64, mode: Mode) -> Optio
                 break;
             }
         }
-        let (pose, x, y) = best?;
+        let Some((pose, x, y)) = best else {
+            if partial {
+                continue;
+            }
+            return None;
+        };
         right = right.max(x + pose.size[0]);
         back = back.max(y + pose.size[1]);
         placements.push((i, pose, [x, y, 0.]));
@@ -146,7 +159,7 @@ fn attempt(groups: &[Vec<Pose>], opts: &Settings, tol: f64, mode: Mode) -> Optio
     Some(
         placements
             .into_iter()
-            .map(|(_, p, [x, y, _])| (p, [x + shift_x, y + shift_y, 0.]))
+            .map(|(i, p, [x, y, _])| (i, p, [x + shift_x, y + shift_y, 0.]))
             .collect(),
     )
 }
@@ -157,8 +170,8 @@ pub(super) fn place(
     tol: f64,
 ) -> Result<Vec<(Pose, V)>, String> {
     for mode in [Mode::Preferred, Mode::Rotate, Mode::Compact] {
-        if let Some(layout) = attempt(groups, opts, tol, mode) {
-            return Ok(layout);
+        if let Some(layout) = attempt(groups, opts, tol, mode, false) {
+            return Ok(layout.into_iter().map(|(_, pose, at)| (pose, at)).collect());
         }
     }
     Err("could not fit all print groups with the requested gap and margin. Try fewer copies, a smaller scale or a larger bed".into())

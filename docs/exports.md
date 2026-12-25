@@ -9,6 +9,7 @@
 | Binary STL for slicers, in millimetres | `feta build scene.json -o model.stl` |
 | Wavefront OBJ for mesh editors, in metres | `feta build scene.json -o model.obj` |
 | [3MF assembly](printing-formats.md) with base colours, Z up, millimetres | `feta build scene.json -o model.3mf` |
+| [Full-scale plate set](print-plates.md) with one checked 3MF per bed | MCP `print_plates` |
 | [Positioned print plate](printing.md) with settings, checks and layer preview | `feta print prepare scene.json -o print-job` |
 | [Binary PLY](printing-formats.md) with vertex colours, metres | `feta build scene.json -o model.ply` |
 | [USDZ](asset-formats.md) for AR viewers | `feta build scene.json -o model.usdz` |

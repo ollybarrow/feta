@@ -18,6 +18,7 @@ use crate::{
     operations::{output_directory, Fault},
 };
 pub use inspection::inspect;
+pub(crate) use layout::plates::arrange_set;
 use serde_json::{json, Value};
 pub use settings::{profiles, Settings};
 use std::{fs, io::Read, path::Path};

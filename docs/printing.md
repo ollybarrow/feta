@@ -1,5 +1,7 @@
 # Prepare, slice and inspect a 3D print
 
+For a multi-part job, an agent can [pack several beds](print-plates.md) and return the checked 3MF files in one request. Use the single-bed workflow below for settings, layer previews and slicing.
+
 Run these examples at the repository root after `cargo build --release --locked`. Use a new output directory for each job. Feta leaves the source unchanged and keeps the files on your computer.
 
 ```sh

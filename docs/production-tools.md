@@ -1,6 +1,6 @@
 # Manufacturing and production tools
 
-The `production` group covers process estimates, scene edits and drawing packages. All six tools accept `ifRevision`. All calculations run locally. Only `prepare_production` can create a file, and only when given a new ZIP path. None of the tools sends commands to a machine.
+The `production` group covers process estimates, scene edits and drawing packages. All seven tools accept `ifRevision`. Use [`print_plates`](print-plates.md) to receive a ZIP of full-scale 3MF plates directly in the response. All calculations run locally. Only `prepare_production` can create a file, and only when given a new ZIP path. None of the tools sends commands to a machine.
 
 These examples use JSON Lines. Start `feta serve` or use the same arguments with [MCP](agent-interfaces.md#mcp). With `feta mcp --discover`, pass the operation name and arguments to `call_tool`. To get a runnable example for any operation, request `discover_tools` with its name and read `tool.inputSchema.examples[0]`.
 

@@ -1,5 +1,6 @@
 //! Read-only process estimates and design review, plus an explicit ZIP export.
 mod package;
+mod plates;
 mod processes;
 mod screen;
 
@@ -68,6 +69,7 @@ pub(super) fn descriptors() -> Vec<Value> {
         prepare,&[]);
     package["inputSchema"]["examples"] = json!([{"scene":scene,"process":"laser","stockThicknessMm":2.,"material":"Aluminium","quantity":4,"densityGcm3":2.7,"pricePerKg":4.}]);
     tools.push(package);
+    tools.push(plates::descriptor());
     tools
 }
 
@@ -109,7 +111,7 @@ pub(super) fn run(s: &Session, op: &str, mut args: Value) -> Result<Value, Fault
         bounds(key, v, &props[key])?;
     }
     match op {
-        "optimise_for_manufacturing" | "prepare_production" => {
+        "optimise_for_manufacturing" | "prepare_production" | "print_plates" => {
             let mut supplied = Session::default();
             let input = if let Some(scene) = args.get_mut("scene") {
                 supplied.load(serde_json::from_value(scene.take())?)?;
@@ -117,6 +119,9 @@ pub(super) fn run(s: &Session, op: &str, mut args: Value) -> Result<Value, Fault
             } else {
                 s
             };
+            if op == "print_plates" {
+                return plates::build(input, &args);
+            }
             let rules = screen::Rules::new(&args)?;
             if op == "prepare_production" {
                 package::build(input, &rules, &args)

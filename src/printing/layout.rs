@@ -1,6 +1,7 @@
 //! Plan in printer coordinates (X right, Y back, Z up) and return Feta meshes.
 mod orientation;
 mod pack;
+pub(super) mod plates;
 #[cfg(test)]
 mod tests;
 
@@ -123,6 +124,19 @@ pub(super) fn arrange(
         .map(|m| orientation::poses(m, opts, tol))
         .collect::<Result<Vec<_>, _>>()?;
     let packed = pack::place(&groups, opts, tol)?;
+    finish(meshes, requested, opts, tol, packed)
+}
+
+fn finish(
+    meshes: &[&Mesh],
+    requested: &Settings,
+    opts: &Settings,
+    tol: f64,
+    packed: Vec<(Pose, V)>,
+) -> Result<(Vec<Mesh>, Value), String> {
+    let clearance = requested.clearance();
+    let per_group = if opts.separate { 1 } else { meshes.len() };
+    let count = meshes.len() / per_group;
     let mut used: HashSet<_> = meshes.iter().map(|m| m.name.clone()).collect();
     let mut result = Vec::with_capacity(meshes.len() * opts.copies);
     let mut placements = Vec::new();
@@ -130,8 +144,8 @@ pub(super) fn arrange(
     let mut low = opts.bed_mm;
     let mut high = [0f64; 3];
     for (index, (pose, at)) in packed.into_iter().enumerate() {
-        let copy = index / groups.len() + 1;
-        let start = index % groups.len() * per_group;
+        let copy = index / count + 1;
+        let start = index % count * per_group;
         let mut names = Vec::new();
         for mesh in &meshes[start..start + per_group] {
             let mut out = transform(mesh, pose, at, opts.scale)?;

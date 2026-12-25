@@ -56,6 +56,7 @@ Use the same requests in `feta serve` or pass each `args` object directly to `di
 | `fit dimensions from surface measurements` | [`model_recipe`](joint-fit.md) | Fit several dimensions together while protecting approved parts. |
 | `dado joints` | [`scene_fit_dados`](fit-dados.md) | Cut full-length grooves for named shelves or dividers and check the gaps. |
 | `fit pockets` | [`scene_fit_pockets`](fit-pockets.md) | Recess a panel for named inserts and check the remaining floor. |
+| `print multiple plates` | [`print_plates`](print-plates.md) | Get one checked 3MF per bed from named parts at full scale. |
 | `hang on screws` | [`scene_fit_keyholes`](fit-keyholes.md) | Infer mounting slots from fixed screws and check entry, travel and overlap. |
 | `fit opening` | [`scene_fit_opening`](fit-opening.md) | Cut a panel to clear a named component, including keyed outlines. |
 | `plate with slots` | `extrude_profile` | Make an editable part from an outline and through cuts. |
@@ -74,7 +75,7 @@ Use `--literal` or `"mode":"literal"` for the original case-insensitive substrin
 
 ## Discover capabilities
 
-The catalogue contains 361 operations. From an empty session, try the [clearance example](../examples/agents/clearance.py) with `python3 examples/agents/clearance.py target/release/feta`. It combines a diameter stack, an editable CAD test gauge and bed layout.
+The catalogue contains 362 operations. From an empty session, try the [clearance example](../examples/agents/clearance.py) with `python3 examples/agents/clearance.py target/release/feta`. It combines a diameter stack, an editable CAD test gauge and bed layout.
 
 The [engineering example](../examples/agents/engineering.py) works from an empty session too. It diagnoses a failing beam, ranks alternative designs, selects panel stock for a vented enclosure and saves a 3MF package. See [the walkthrough](design-tools.md) for the outputs and assumptions.
 
@@ -85,7 +86,7 @@ The [engineering example](../examples/agents/engineering.py) works from an empty
 | [part_library](part-library.md) | 3 | Search sourced dimensions and PCB placement envelopes, import specifications and create editable CAD. |
 | [vision](vision-tools.md) | 4 | [Trace pixels to parts](visual-review.md), check framing and silhouette overlap, or recover CAD from calibrated images. |
 | [physics](physics-tools.md) | 4 | Solve a planar truss, thermal or fluid network, or rotary mechanism. |
-| [production](production-tools.md) | 6 | Estimate CNC, laser, moulding and bending constraints, revise stock and prepare a ZIP package. |
+| [production](production-tools.md) | 7 | [Pack print plates](print-plates.md), estimate CNC, laser, moulding and bending constraints, revise stock and prepare a ZIP package. |
 | [coordination](coordination-tools.md) | 3 | Run four specialist reviews and compare reproducible benchmark results. |
 | [feedback](feedback-tools.md) | 4 | Test measurements, store observations on request and propose corrections to matched designs. |
 
