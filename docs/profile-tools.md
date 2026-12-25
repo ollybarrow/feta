@@ -26,7 +26,7 @@ To make a native rail without a CAD worker, pass the same `feature.resolved` as 
 | --- | --- | --- |
 | Structural extrusions | `profile_i_beam`, `profile_tee`, `profile_channel`, `profile_angle`, `profile_z_section`, `profile_hat_channel`, `profile_box_tube` | Sharp corners, overall width and height. Channels open along positive U. The Z section centers the web. |
 | Rails and cooling | `profile_dovetail_rail`, `profile_t_slot`, `profile_heat_sink` | Undercuts and fins run along the extrusion direction. |
-| Mounting cutouts | `profile_rounded_slot`, `profile_arc_slot`, `profile_keyhole` | A straight slot takes overall length. A curved slot takes centerline radius. The keyhole origin is at the head center. |
+| Mounting cutouts | `profile_rounded_slot`, `profile_arc_slot`, `profile_keyhole` | A straight slot takes overall length. A curved slot takes centerline radius. The keyhole origin is at the head center. For an assembly with fixed screws, [fit the slots directly](fit-keyholes.md). |
 | Outlines | `profile_arch`, `profile_rounded_rectangle`, `profile_ellipse`, `profile_regular_polygon`, `profile_sector` | Arch span is clear width. Polygon size is twice the apothem. Sectors start on positive U. |
 | Hubs and seals | `profile_d_shaft`, `profile_keyed_bore`, `profile_gasket` | The flat and keyway face positive U. The gasket has an obround opening. |
 | Mounts | `profile_eye_lug`, `profile_gusset`, `profile_flange` | Eye with a foot, two-hole triangle or four-hole rectangular flange with a central bore. |

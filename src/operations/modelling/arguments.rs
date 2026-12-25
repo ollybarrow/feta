@@ -1,4 +1,4 @@
-use super::{valid_name, Result, Scene, Value};
+use super::{valid_name, Result, Scene, Session, Value};
 use serde::Deserialize;
 
 pub(super) fn arg<'a, T: Deserialize<'a>>(a: &'a Value, key: &str) -> Result<T> {
@@ -60,4 +60,13 @@ pub(super) fn index(scene: &Scene, n: &str) -> Result<usize> {
         .iter()
         .position(|p| p.name == n)
         .ok_or_else(|| format!("unknown part {n:?}").into())
+}
+
+pub(super) fn input_scene(args: &mut Value) -> Result<Option<Session>> {
+    let Some(scene) = args.get_mut("scene") else {
+        return Ok(None);
+    };
+    let mut supplied = Session::default();
+    supplied.load(serde_json::from_value(scene.take())?)?;
+    Ok(Some(supplied))
 }

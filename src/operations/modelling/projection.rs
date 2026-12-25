@@ -56,3 +56,36 @@ pub(super) fn slab_radius(
     }
     best.sqrt()
 }
+
+/// Minimum distance to a whole line of bore centres. Endpoints inside a
+/// projected triangle and crossings of its edges both block the stroke.
+pub(super) fn travel_radius(
+    mesh: &Mesh,
+    a: V,
+    b: V,
+    [u, v, k]: [usize; 3],
+    [lo, hi]: [f64; 2],
+) -> f64 {
+    let flat = |p: V| [p[u], p[v], 0.];
+    let mut best = f64::INFINITY;
+    for tri in mesh.indices.as_chunks::<3>().0 {
+        let pts = tri.map(|i| mesh.positions[i as usize].map(f64::from));
+        if pts.iter().all(|p| p[k] < lo) || pts.iter().all(|p| p[k] > hi) {
+            continue;
+        }
+        for center in [a, b] {
+            if triangle_squared(pts.map(|p| [p[u] - center[u], p[v] - center[v]])) == 0. {
+                return 0.;
+            }
+        }
+        for i in 0..3 {
+            best = best.min(crate::collision::segment_gap2(
+                flat(a),
+                flat(b),
+                flat(pts[i]),
+                flat(pts[(i + 1) % 3]),
+            ));
+        }
+    }
+    best.sqrt()
+}

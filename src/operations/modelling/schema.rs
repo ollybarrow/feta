@@ -190,9 +190,7 @@ pub(in crate::operations) fn descriptors() -> Vec<Value> {
         json!({"parts":parts,"axis":axis,"from":color,"to":color}), &["axis","from","to"],
         json!({"axis":"x","from":"#001133","to":"#55BBFF"}));
     tools.push(super::transfer::descriptor(&name, &scene));
-    tools.push(super::opening::descriptor(&name, &scene));
-    tools.push(super::opening::dados::descriptor(&name, &scene));
-    tools.push(super::opening::pockets::descriptor(&name, &scene));
+    tools.extend(super::opening::descriptors(&name, &scene));
     tools.push(super::linkage::descriptor(&name, &scene));
     tools.push(super::gears::descriptor(&name, &scene));
     tools.push(super::fasteners::descriptor(&name, &scene));

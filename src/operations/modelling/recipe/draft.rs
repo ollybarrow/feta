@@ -93,6 +93,7 @@ impl<'a> Draft<'a> {
             "extension",
             "holeTransfer",
             "opening",
+            "keyholes",
             "dados",
             "gears",
             "linkage",

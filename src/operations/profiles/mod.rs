@@ -151,7 +151,18 @@ fn polar(radius: f64, angle: f64) -> Point {
 
 // Inclusive arc endpoints, with chords of at most 5 degrees.
 fn arc(center: Point, r: f64, from: f64, to: f64) -> Vec<Point> {
-    let n = ((to - from).abs() / TAU * ARC_STEPS).ceil().max(1.) as usize;
+    arc_steps(center, r, from, to, ARC_STEPS)
+}
+
+pub(super) fn keyhole(r: f64, w: f64, spacing: f64, steps: f64) -> Vec<Point> {
+    let a = (w / r).acos();
+    let mut pts = arc_steps([0., 0.], r, PI - a, TAU + a, steps);
+    pts.extend(arc_steps([0., spacing], w, 0., PI, steps));
+    pts
+}
+
+fn arc_steps(center: Point, r: f64, from: f64, to: f64, steps: f64) -> Vec<Point> {
+    let n = ((to - from).abs() / TAU * steps).ceil().max(1.) as usize;
     (0..=n)
         .map(|i| {
             let [x, y] = polar(r, from + (to - from) * i as f64 / n as f64);

@@ -123,6 +123,8 @@ For [shelves and dividers](docs/fit-dados.md), use `scene_fit_dados` on uncut bo
 
 To [seat inserts](docs/fit-pockets.md), use `scene_fit_pockets` on one panel with the inserts at their final depths. Lock every other part. Inspect each floor thickness and contact, then check the exported walls. Save the uncut source and recipe for revisions because the cut panel becomes a mesh.
 
+To [hang a panel on screws](docs/fit-keyholes.md), lock the screws and all other parts, name the parts that move with the panel in `carry` and use `scene_fit_keyholes`. Check `keyholes.motion` with `simulate_motion` and verify the reopened poses. Use `previous` to revise the same cuts.
+
 To [fit a panel opening](docs/fit-opening.md), use `scene_fit_opening` with the panel as the target and the entire passing component as `fromPart`. Lock all other parts. Verify both the closest clearance and the cut outline on the reopened GLB.
 
 To [match a mounting pattern](docs/transfer-holes.md), select the blank plate as the target and give `scene_transfer_holes` the reference part names in `fromParts`. Lock everything except the plate. Check both the reported open radii and the exported walls. Replay the recipe on a fresh blank if the hardware moves.

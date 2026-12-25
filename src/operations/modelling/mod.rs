@@ -29,7 +29,7 @@ use crate::{
     semantic::Transform,
     session::{Session, MAX_PARTS},
 };
-use arguments::{arg, axis, gap, index, lengths, name, optional, positive};
+use arguments::{arg, axis, gap, index, input_scene, lengths, name, optional, positive};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{collections::HashSet, io};
@@ -153,15 +153,6 @@ fn keep_indices(scene: &mut Scene, keep: impl Fn(usize) -> bool) {
     scene.parts.retain(|_| keep(indices.next().unwrap()));
 }
 
-fn input_scene(args: &mut Value) -> Result<Option<Session>> {
-    let Some(scene) = args.get_mut("scene") else {
-        return Ok(None);
-    };
-    let mut supplied = Session::default();
-    supplied.load(serde_json::from_value(scene.take())?)?;
-    Ok(Some(supplied))
-}
-
 pub(super) fn run(s: &Session, op: &str, mut args: Value) -> Result<Value> {
     let supplied = input_scene(&mut args)?;
     Ok(apply(supplied.as_ref().unwrap_or(s), op, &args)?.0)
@@ -179,6 +170,7 @@ fn apply(input: &Session, op: &str, args: &Value) -> Result<(Value, Session)> {
         "scene_fit_linkage" => return linkage::solve(edit, args),
         "scene_fit_gears" => return gears::solve(edit, args),
         "scene_fit_pockets" => return opening::pockets::solve(edit, args),
+        "scene_fit_keyholes" => return opening::keyholes::solve(edit, args),
         "scene_fit_opening" => return opening::solve(edit, args),
         "scene_transfer_holes" => return transfer::solve(edit, args),
         "scene_extend" => return extension::solve(edit, args),

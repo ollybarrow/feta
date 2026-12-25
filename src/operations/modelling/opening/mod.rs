@@ -1,5 +1,6 @@
 //! Fit a through opening for a complete part translated along the panel normal.
 pub(super) mod dados;
+pub(super) mod keyholes;
 pub(super) mod pockets;
 mod project;
 mod verify;
@@ -13,7 +14,16 @@ use serde_json::{json, Value};
 
 type Point = [f64; 2];
 
-pub(super) fn descriptor(name: &Value, scene: &Value) -> Value {
+pub(super) fn descriptors(name: &Value, scene: &Value) -> [Value; 4] {
+    [
+        descriptor(name, scene),
+        dados::descriptor(name, scene),
+        pockets::descriptor(name, scene),
+        keyholes::descriptor(name, scene),
+    ]
+}
+
+fn descriptor(name: &Value, scene: &Value) -> Value {
     let mut d = tool("scene_fit_opening",
         "Cut an editable through opening around one named part's entire projected mesh (up to 1024 triangles), including concave outlines. Select one profile extrusion or thin box. The part must span the panel thickness. Check clearance on native and Packed surfaces. Returns a scene without changing the session.",
         json!({"scene":scene,"parts":{"type":"array","items":name,"minItems":1,"maxItems":1},

@@ -15,10 +15,7 @@ pub(super) const TOOLS: &[Spec] = &[
         {
             let (r, w) = (head_mm / 2., neck_mm / 2.);
             check(w < r && spacing_mm > r, "neck must be narrower than head and its center beyond the head")?;
-            let a = (w / r).acos();
-            let mut pts = arc([0., 0.], r, PI - a, TAU + a);
-            pts.extend(arc([0., spacing_mm], w, 0., PI));
-            polygon(pts)
+            polygon(keyhole(r, w, spacing_mm, ARC_STEPS))
         }
     ),
     profile!(
