@@ -5,6 +5,7 @@ mod arguments;
 mod arrays;
 mod distribution;
 mod extension;
+mod gears;
 mod geometry;
 mod layout;
 mod mesh;
@@ -175,6 +176,7 @@ fn apply(input: &Session, op: &str, args: &Value) -> Result<(Value, Session)> {
         "scene_translate" | "scene_rotate" | "scene_scale" | "scene_mirror" | "scene_fit_box"
         | "scene_resize" => geometry::transform(&mut edit, op, args)?,
         "scene_fit_dados" => return opening::dados::solve(edit, args),
+        "scene_fit_gears" => return gears::solve(edit, args),
         "scene_fit_pockets" => return opening::pockets::solve(edit, args),
         "scene_fit_opening" => return opening::solve(edit, args),
         "scene_transfer_holes" => return transfer::solve(edit, args),

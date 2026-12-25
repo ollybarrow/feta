@@ -31,6 +31,7 @@ macro_rules! profile {
 }
 
 mod contours;
+pub(super) mod involute;
 mod panels;
 mod patterns;
 mod schema;

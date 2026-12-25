@@ -10,6 +10,8 @@ mod extension;
 mod fit_opening;
 #[path = "modelling_tools/fit_pockets.rs"]
 mod fit_pockets;
+#[path = "modelling_tools/gears.rs"]
+mod gears;
 #[path = "modelling_tools/parts.rs"]
 mod parts;
 #[path = "modelling_tools/placement.rs"]

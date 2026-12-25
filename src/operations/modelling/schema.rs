@@ -195,5 +195,6 @@ pub(in crate::operations) fn descriptors() -> Vec<Value> {
     tools.push(super::opening::descriptor(&name, &scene));
     tools.push(super::opening::dados::descriptor(&name, &scene));
     tools.push(super::opening::pockets::descriptor(&name, &scene));
+    tools.push(super::gears::descriptor(&name, &scene));
     tools
 }

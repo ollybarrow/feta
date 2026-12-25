@@ -29,39 +29,7 @@ pub(super) const TOOLS: &[Spec] = &[
         involute_gear(teeth = 24, module_mm = 2, bore_mm = 10),
         "Sampled 20 degree spur gear with standard full depth teeth and straight, unfilleted roots for layout.",
         {
-            let pitch = module_mm * teeth / 2.;
-            let base = pitch * 20_f64.to_radians().cos();
-            let root = pitch - 1.25 * module_mm;
-            let tip = pitch + module_mm;
-            let step = TAU / teeth;
-            check(bore_mm / 2. < root * (step / 2.).cos(), "bore must clear the tooth roots")?;
-            // inv(alpha) = tan(alpha) - alpha. Each tooth spans half a pitch
-            // at the pitch circle and narrows toward its tip. Below the base
-            // circle use radial extensions, with no cutter-specific root fillet.
-            let inv = |r: f64| {
-                let alpha = (base / r).min(1.).acos();
-                alpha.tan() - alpha
-            };
-            let mut pts = Vec::new();
-            for i in 0..teeth as usize {
-                let mid = i as f64 * step;
-                let first = root.max(base);
-                let flank = |j: usize, side: f64| {
-                    let r = first + (tip - first) * j as f64 / 4.;
-                    polar(r, mid + side * (step / 4. + inv(pitch) - inv(r)))
-                };
-                let edge = step / 4. + inv(pitch) - inv(root);
-                if root < base {
-                    pts.push(polar(root, mid - edge));
-                }
-                pts.extend((0..=4).map(|j| flank(j, -1.)));
-                pts.push(polar(tip, mid));
-                pts.extend((0..=4).rev().map(|j| flank(j, 1.)));
-                if root < base {
-                    pts.push(polar(root, mid + edge));
-                }
-                pts.push(polar(root, mid + step / 2.));
-            }
+            let pts = involute::outline(teeth as usize, module_mm, bore_mm / 2., 0., 0.)?;
             Ok(Sketch {
                 outline: Polygon(pts),
                 holes: vec![Circle([0., 0.], bore_mm / 2.)],

@@ -8,6 +8,7 @@ const TASKS: &[(&str, &str)] = &[
     ("assembly", "assembly constraints|solve mates|assemble parts|reassemble|put back together"),
     ("scene_mate", "mate faces|mate parts"),
     ("scene_fit_dados", "dado|dados|dado joints|joinery|housing joint|shelf groove|shelf grooves|fit shelves|shelf slots|divider slots|through dado"),
+    ("scene_fit_gears", "gear pair|fit gears|mesh gears|meshing gears|spur gears|gear train|gear backlash|gears on pins|gears on axles"),
     ("scene_fit_pockets", "fit pockets|fit pocket|blind pocket|blind recess|recess panel|recess bezel|seat insert|seat glass|pocket cut|cut pocket|fit inlay"),
     ("scene_fit_opening", "fit opening|panel cutout|connector cutout|port cutout|fit aperture|clearance cutout|project silhouette|fit connector"),
     ("scene_transfer_holes", "transfer holes|match mounting holes|project holes|match bolt pattern|copy holes|match bores|drill mounting holes|transfer bolt pattern"),

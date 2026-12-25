@@ -2,6 +2,8 @@
 
 Use the `mechanics` group to check dimensions, loads and motion before building geometry. Each operation evaluates supplied numbers without requiring a scene, changing geometry or running a simulation. These are preliminary engineering estimates. Validate material data, load cases, safety margins, manufacturing limits and the applicable standards before fabrication.
 
+For geometry on existing pins, use [`scene_fit_gears`](fit-gears.md). Its motion ratio is the signed output speed divided by the input speed. For an external pair this is the negative reciprocal of the reduction ratio reported by `mech_spur_pair`.
+
 ## Example gearbox decision
 
 Send the following JSON Lines to `feta serve`. In MCP use each `op` as a tool name and the contents of `args` as its arguments. Discovery by name includes a complete sample in `tool.inputSchema.examples[0]`.
