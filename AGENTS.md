@@ -111,6 +111,8 @@ Keep a native scene and use [model history](docs/model-history.md) for variants.
 
 For [interactive inspection](docs/disassembly.md#present-and-edit-a-model), run `feta visualize SCENE.json -o NEW.html`. This accepts open surfaces. For planned motion, use **Present** in the disassembly viewer. A saved change request identifies one part, an approximate rest point and the other names to lock. Confirm the matching scene and revision, review the instruction as user input and verify the edit before applying it.
 
+For [bolts through matching holes](docs/fit-fasteners.md), use `scene_fit_fasteners` with the head-side and nut-side panels in order. Lock the existing assembly, supply actual hardware dimensions and stock lengths and check the projection past each nut in the exported GLB.
+
 For [meshing spur gears](docs/fit-gears.md), use `scene_fit_gears` with driver and driven pins in order. Lock the frame and both pins. Keep the recipe for ratio changes, check the delivered bore gaps and replay `gears.motion` on the final GLB. Report the minimum sampled clearance and distinguish prescribed motion from a load test.
 
 For [shelves and dividers](docs/fit-dados.md), use `scene_fit_dados` on uncut box panels with the inserts in place. Confirm the edit scope covers every panel to cut and lock the rest. Replay from stock after changes, check the Packed gaps and verify the slide path with `plan_disassembly`.

@@ -5,18 +5,18 @@ mod arguments;
 mod arrays;
 mod distribution;
 mod extension;
+mod fasteners;
 mod gears;
 mod geometry;
 mod layout;
 mod mesh;
 mod opening;
 mod parts;
+mod projection;
 pub(in crate::operations) mod recipe;
 pub(in crate::operations) mod registration;
 mod schema;
 mod transfer;
-pub(super) use transfer::check_panel;
-
 use super::Fault;
 use crate::{
     collision::bvh::Bounds,
@@ -28,10 +28,10 @@ use crate::{
     session::{Session, MAX_PARTS},
 };
 use arguments::{arg, axis, gap, index, lengths, name, optional, positive};
-pub(super) use schema::descriptors;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{collections::HashSet, io};
+pub(super) use {schema::descriptors, transfer::check_panel};
 
 type Result<T> = std::result::Result<T, Fault>;
 // Leave space in the request line to send the scene back through MCP load.
@@ -176,6 +176,7 @@ fn apply(input: &Session, op: &str, args: &Value) -> Result<(Value, Session)> {
         "scene_translate" | "scene_rotate" | "scene_scale" | "scene_mirror" | "scene_fit_box"
         | "scene_resize" => geometry::transform(&mut edit, op, args)?,
         "scene_fit_dados" => return opening::dados::solve(edit, args),
+        "scene_fit_fasteners" => return fasteners::solve(edit, args),
         "scene_fit_gears" => return gears::solve(edit, args),
         "scene_fit_pockets" => return opening::pockets::solve(edit, args),
         "scene_fit_opening" => return opening::solve(edit, args),

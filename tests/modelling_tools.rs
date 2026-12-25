@@ -6,6 +6,8 @@ mod dados;
 mod distribution;
 #[path = "modelling_tools/extension.rs"]
 mod extension;
+#[path = "modelling_tools/fasteners.rs"]
+mod fasteners;
 #[path = "modelling_tools/fit_opening.rs"]
 mod fit_opening;
 #[path = "modelling_tools/fit_pockets.rs"]

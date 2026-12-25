@@ -6,6 +6,8 @@
 
 ### Added
 
+- Agents can [fit bolts and nuts](docs/fit-fasteners.md) through matching panel holes in one `scene_fit_fasteners` recipe step. Feta reselects the shortest suitable stock length when the assembly changes and checks seating and clearance in the native model and Packed GLB.
+
 - Agents can [fit and revise a pair of spur gears](docs/fit-gears.md) on fixed pins in one `scene_fit_gears` recipe step. Feta checks bore and tooth clearances on the native and Packed meshes and returns a motion plan for the exported model.
 
 - Agents can [fit shelf and divider joints](docs/fit-dados.md) with `scene_fit_dados`. One recipe step cuts editable grooves in both panels, follows revised shelf positions on replay and checks clearances in the native model and the Packed GLB. The example includes a cut list and a dry-fit sequence.

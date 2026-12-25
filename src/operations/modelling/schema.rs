@@ -30,10 +30,8 @@ pub(in crate::operations) fn descriptors() -> Vec<Value> {
             if op == "scene_deduplicate" {
                 let mut duplicate = fixture["parts"][1].clone();
                 duplicate["name"] = json!("duplicate");
-                example["scene"]["parts"]
-                    .as_array_mut()
-                    .unwrap()
-                    .push(duplicate);
+                let stock = example["scene"]["parts"].as_array_mut().unwrap();
+                stock.push(duplicate);
             }
             let mut descriptor = tool(
                 op,
@@ -196,5 +194,6 @@ pub(in crate::operations) fn descriptors() -> Vec<Value> {
     tools.push(super::opening::dados::descriptor(&name, &scene));
     tools.push(super::opening::pockets::descriptor(&name, &scene));
     tools.push(super::gears::descriptor(&name, &scene));
+    tools.push(super::fasteners::descriptor(&name, &scene));
     tools
 }

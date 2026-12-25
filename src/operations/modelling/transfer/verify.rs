@@ -1,49 +1,12 @@
 //! A few points near a flat cap cannot establish that a hole goes through.
 //! Project every triangle onto the sketch and check the open radius too.
-use super::{Bore, Result, V};
+use super::super::projection::open_radius;
+use super::{Bore, Result};
 use crate::{glb, inspect::import, model::Mesh, operations::surface_error};
 use serde_json::{json, Value};
 use std::f64::consts::TAU;
 
 const TOLERANCE: f64 = 0.00005;
-type Point = [f64; 2];
-
-fn cross([x, y]: Point, [u, v]: Point) -> f64 {
-    x * v - y * u
-}
-
-fn edge_squared([x, y]: Point, [u, v]: Point) -> f64 {
-    let (dx, dy) = (u - x, v - y);
-    let d = dx * dx + dy * dy;
-    let t = if d == 0. {
-        0.
-    } else {
-        (-(x * dx + y * dy) / d).clamp(0., 1.)
-    };
-    (x + t * dx).powi(2) + (y + t * dy).powi(2)
-}
-
-// Closest approach of any triangle to the whole bore axis. An interior hit
-// obstructs the opening. An edge test also handles walls that project to lines.
-fn open_radius(mesh: &Mesh, center: V, [u, v, _]: [usize; 3]) -> f64 {
-    let project = |i: u32| {
-        let p = mesh.positions[i as usize];
-        [f64::from(p[u]) - center[u], f64::from(p[v]) - center[v]]
-    };
-    let mut best = f64::INFINITY;
-    for tri in mesh.indices.chunks_exact(3) {
-        let [a, b, c] = [tri[0], tri[1], tri[2]].map(project);
-        let sides = [cross(a, b), cross(b, c), cross(c, a)];
-        if sides.iter().all(|x| *x > 0.) || sides.iter().all(|x| *x < 0.) {
-            return 0.;
-        }
-        best = best
-            .min(edge_squared(a, b))
-            .min(edge_squared(b, c))
-            .min(edge_squared(c, a));
-    }
-    best.sqrt()
-}
 
 pub(super) fn measure(
     mesh: &Mesh,

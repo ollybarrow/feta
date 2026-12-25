@@ -95,6 +95,7 @@ impl<'a> Draft<'a> {
             "opening",
             "dados",
             "gears",
+            "fasteners",
             "pockets",
         ] {
             if let Some(report) = result.get_mut(field) {
