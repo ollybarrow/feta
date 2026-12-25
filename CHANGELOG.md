@@ -6,6 +6,8 @@
 
 ### Added
 
+- Agents can [fit a four-bar linkage](docs/fit-linkage.md) to a requested swing on fixed pins. One `scene_fit_linkage` recipe step builds or revises five editable parts, checks native and Packed bore clearances and returns a full-turn motion plan.
+
 - Agents can [lay out mixed panels](docs/panel-cut-sheet.md) from one assembly revision on a full-size DXF with `panel_cut_sheet`. Feta checks the outlines and through cuts against native and Packed panel edges without moving the parts.
 
 - Agents can [fit bolts and nuts](docs/fit-fasteners.md) through matching panel holes in one `scene_fit_fasteners` recipe step. Feta reselects the shortest suitable stock length when the assembly changes and checks seating and clearance in the native model and Packed GLB.

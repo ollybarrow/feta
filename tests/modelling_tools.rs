@@ -14,6 +14,10 @@ mod fit_opening;
 mod fit_pockets;
 #[path = "modelling_tools/gears.rs"]
 mod gears;
+#[path = "modelling_tools/linkage.rs"]
+mod linkage;
+#[path = "modelling_tools/linkage_cycle.rs"]
+mod linkage_cycle;
 #[path = "modelling_tools/parts.rs"]
 mod parts;
 #[path = "modelling_tools/placement.rs"]

@@ -9,9 +9,11 @@ mod fasteners;
 mod gears;
 mod geometry;
 mod layout;
+mod linkage;
 mod mesh;
 mod opening;
 mod parts;
+mod pins;
 mod projection;
 pub(in crate::operations) mod recipe;
 pub(in crate::operations) mod registration;
@@ -120,11 +122,8 @@ impl<'a> Edit<'a> {
         let bounds: Vec<Bounds> = meshes
             .iter()
             .map(|m| {
-                Bounds::of(
-                    m.indices
-                        .iter()
-                        .map(|&i| m.positions[i as usize].map(f64::from)),
-                )
+                let indices = m.indices.iter().copied();
+                Bounds::of(indices.map(|i| m.positions[i as usize].map(f64::from)))
             })
             .collect();
         let group = Bounds::of(
@@ -177,6 +176,7 @@ fn apply(input: &Session, op: &str, args: &Value) -> Result<(Value, Session)> {
         | "scene_resize" => geometry::transform(&mut edit, op, args)?,
         "scene_fit_dados" => return opening::dados::solve(edit, args),
         "scene_fit_fasteners" => return fasteners::solve(edit, args),
+        "scene_fit_linkage" => return linkage::solve(edit, args),
         "scene_fit_gears" => return gears::solve(edit, args),
         "scene_fit_pockets" => return opening::pockets::solve(edit, args),
         "scene_fit_opening" => return opening::solve(edit, args),

@@ -73,7 +73,7 @@ Use `--literal` or `"mode":"literal"` for the original case-insensitive substrin
 
 ## Discover capabilities
 
-The catalogue contains 359 operations. From an empty session, try the [clearance example](../examples/agents/clearance.py) with `python3 examples/agents/clearance.py target/release/feta`. It combines a diameter stack, an editable CAD test gauge and bed layout.
+The catalogue contains 360 operations. From an empty session, try the [clearance example](../examples/agents/clearance.py) with `python3 examples/agents/clearance.py target/release/feta`. It combines a diameter stack, an editable CAD test gauge and bed layout.
 
 The [engineering example](../examples/agents/engineering.py) works from an empty session too. It diagnoses a failing beam, ranks alternative designs, selects panel stock for a vented enclosure and saves a 3MF package. See [the walkthrough](design-tools.md) for the outputs and assumptions.
 
@@ -97,7 +97,7 @@ The following seven groups provide 230 read-only operations. Each tool in these 
 | [components](component-tools.md) | 32 | Generate a parametric hinge or bearing and edit its parameters. |
 | [profiles](profile-tools.md) | 32 | Make an extrudable structural section, cutout or gear outline. |
 | [construction](construction-tools.md) | 32 | Solve intersections, tangencies, fillets or polygon offsets. |
-| [modelling](modelling-tools.md) | 45 | [Fit bolts and nuts](fit-fasteners.md), [fit spur gears](fit-gears.md), [cut shelf joints](fit-dados.md), [recess inserts](fit-pockets.md), [fit a connector opening](fit-opening.md), [match mounting holes](transfer-holes.md), [extend a part from its seat](extend-part.md), [bend tubes](sweep-tube.md), [turn solids](revolve-profile.md), extrude profiles, fit surfaces, register assemblies or [replay recipes](model-recipes.md). |
+| [modelling](modelling-tools.md) | 46 | [Fit bolts and nuts](fit-fasteners.md), [fit a crank rocker](fit-linkage.md), [fit spur gears](fit-gears.md), [cut shelf joints](fit-dados.md), [recess inserts](fit-pockets.md), [fit a connector opening](fit-opening.md), [match mounting holes](transfer-holes.md), [extend a part from its seat](extend-part.md), [bend tubes](sweep-tube.md), [turn solids](revolve-profile.md), extrude profiles, fit surfaces, register assemblies or [replay recipes](model-recipes.md). |
 | [mechanics](mechanical-tools.md) | 32 | Size gears, linkages, shafts and other machine elements. |
 | [electrical](electrical-tools.md) | 32 | Check power, signals, PCB geometry and wire losses. |
 | [print_design](print-design-tools.md) | 26 | Plan filament and resin jobs, calibrate fits and create test pieces. |
