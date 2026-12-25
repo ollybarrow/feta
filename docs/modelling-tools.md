@@ -12,7 +12,7 @@ Use [`extrude_profile`](profile-extrusion.md) to make a native solid from a dime
 
 Use [`fit_surface`](spline-surfaces.md) to turn a rectangular grid of XYZ measurements into an editable curved part. Verify the delivered triangles with `measure_surface_error`.
 
-Use the 41 `scene_*` tools to try an edit before applying it. Each returns a validated `scene`, the session `revision` and a list of `bakedParts`. The live scene and undo history stay unchanged. Pass the returned `scene` to another modelling tool to continue editing, or call `load` with that scene and the original `ifRevision` to adopt the result.
+Use the 42 `scene_*` tools to try an edit before applying it. Each returns a validated `scene`, the session `revision` and a list of `bakedParts`. The live scene and undo history stay unchanged. Pass the returned `scene` to another modelling tool to continue editing, or call `load` with that scene and the original `ifRevision` to adopt the result.
 
 ## Try a layout
 
@@ -52,6 +52,7 @@ Layout uses world-axis bounds of the referenced mesh vertices at float32 precisi
 | [`scene_fit_keyholes`](fit-keyholes.md) | Hang a vertical panel on named screws. Check head entry, shank travel and seated overlap and return a mounting plan. |
 | [`scene_fit_linkage`](fit-linkage.md) | Solve a crank length for a requested rocker swing. Fit five parts on fixed pins, verify all six bore gaps and return a rigid motion plan. |
 | [`scene_fit_gears`](fit-gears.md) | Fit two spur gears to fixed circular pins. Return editable extrusions, verified bore gaps and a motion plan with tooth clearance checks. |
+| [`scene_fit_shelf_pins`](fit-shelf-pins.md) | Drill both sides and seat supports under 1–4 shelves. Return checked bores and shelf adjustment steps. |
 | [`scene_fit_dados`](fit-dados.md) | Cut matching grooves in one or two box panels for 1–12 shelves or dividers. Return editable extrusions and verified joint dimensions. |
 | [`scene_fit_pockets`](fit-pockets.md) | Fit blind recesses for named inserts on either face. Keep the initial panel and recipe to revise the baked mesh. |
 | [`scene_fit_opening`](fit-opening.md) | Fit a through cut in a box or profile to the full silhouette of `fromPart`. Check the requested `clearanceMm` in projection and on the native and Packed meshes. |

@@ -119,7 +119,9 @@ For a [rocker driven by a full turn](docs/fit-linkage.md), resolve the selected 
 
 For [meshing spur gears](docs/fit-gears.md), use `scene_fit_gears` with driver and driven pins in order. Lock the frame and both pins. Keep the recipe for ratio changes, check the delivered bore gaps and replay `gears.motion` on the final GLB. Report the minimum sampled clearance and distinguish prescribed motion from a load test.
 
-For [shelves and dividers](docs/fit-dados.md), use `scene_fit_dados` on uncut box panels with the inserts in place. Confirm the edit scope covers every panel to cut and lock the rest. Replay from stock after changes, check the Packed gaps and verify the slide path with `plan_disassembly`.
+For [adjustable shelving](docs/fit-shelf-pins.md), keep the blank stock and fit the two upright sides with `scene_fit_shelf_pins`. Lock the shelves and other case parts. To change a height from the fitted revision, use the matching step from `shelfPins.adjustments` and lock everything except that shelf and its four pins. Reopen the GLB and check the bearing points and blind floors.
+
+For [fixed shelves and dividers](docs/fit-dados.md), use `scene_fit_dados` on uncut box panels with the inserts in place. Confirm the edit scope covers every panel to cut and lock the rest. Replay from stock after changes, check the Packed gaps and verify the slide path with `plan_disassembly`.
 
 To [seat inserts](docs/fit-pockets.md), use `scene_fit_pockets` on one panel with the inserts at their final depths. Lock every other part. Inspect each floor thickness and contact, then check the exported walls. Save the uncut source and recipe for revisions because the cut panel becomes a mesh.
 

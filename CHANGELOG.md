@@ -6,6 +6,8 @@
 
 ### Added
 
+- Agents can [fit adjustable shelves](docs/fit-shelf-pins.md) with `scene_fit_shelf_pins`. One recipe step drills blind rows in both sides, seats four pins per shelf and returns moves for changing heights without recutting the case.
+
 - Agents can [prepare multiple print plates](docs/print-plates.md) in one `print_plates` call. Feta chooses a build face for each named part, packs at full scale and returns a ZIP with a verified 3MF per bed and a placement report.
 
 - Agents can [hang a panel on fixed screws](docs/fit-keyholes.md) with one `scene_fit_keyholes` recipe step. Feta cuts or refits editable keyholes, checks clearance and head overlap on native and Packed geometry and returns a mounting animation plan.
