@@ -35,6 +35,8 @@ For a [turned shaft, pulley or bushing](docs/revolve-profile.md), give `revolve_
 
 For plates and rails, use [`extrude_profile`](docs/profile-extrusion.md) with dimensions and through cuts in mm or a profile tool’s `feature.resolved` as `sketch`. Check `measurements`, then `put` the returned part with `ifRevision`. Supply radii directly when curve accuracy matters.
 
+For a [panel cutting sheet](docs/panel-cut-sheet.md), pass the committed part names, stock size and `ifRevision` to `panel_cut_sheet`. Group compatible stock and allow rotation only if grain permits. Deliver the nominal DXF and placement report with the same revision's scene and GLB. Leave cutter compensation to CAM.
+
 For a [full-size drilling template](docs/drill-template.md), call `drill_template` on the committed profile extrusion with `ifRevision`. Confirm the mounting side, recheck `check` against the exported GLB and attach the PDF. Ask the user to print at actual size and verify both 50 mm scales.
 
 For a [measured curved panel](docs/spline-surfaces.md), use `fit_surface` on an ordered XYZ grid with independent checkpoints. Require `pass` before applying its metre part with `put` and the returned revision. Use `measure_surface_error` on the delivered GLB. Report the maximum deviation, sample count and unchecked regions. Keep inferred landmarks separate from measurements.

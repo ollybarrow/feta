@@ -1,5 +1,6 @@
 //! Read-only measurements on the session's generated, world-space triangles.
 //! Feature identifiers are deterministic within a part and geometry revision.
+mod cut_sheet;
 mod drill;
 mod features;
 mod placement;
@@ -54,6 +55,7 @@ pub(super) fn descriptors() -> Vec<Value> {
         tool("explain_model", "Summarise the assembly, identify likely moving parts and inferred joints, and distinguish geometric evidence from assumptions.",
             json!({"parts":parts}), &[]),
         drill::descriptor(&name),
+        cut_sheet::descriptor(&name),
     ]
 }
 
@@ -187,6 +189,7 @@ pub(super) fn run(s: &Session, op: &str, args: Value) -> Result<Value, Fault> {
             Ok(json!({"units":"m","parts":meshes.iter().map(|m|inspect(m)).collect::<Vec<_>>()}))
         }
         "detect_interference" => interference(&meshes, clearance, page_limit(&args)?),
+        "panel_cut_sheet" => cut_sheet::render(s, &meshes, &args),
         "section_view" => views::section(&meshes, &args),
         "visual_compare" => views::compare(s, args),
         "explain_model" => summary::explain(&meshes),

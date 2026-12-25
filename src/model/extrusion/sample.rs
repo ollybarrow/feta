@@ -76,6 +76,20 @@ fn quarter_steps(radius: f64, tolerance: f64) -> Result<usize, String> {
     Ok(steps)
 }
 
+/// Peak radial error of the actual quarter-circle subdivision, in metres.
+pub(super) fn sagitta(shape: &Contour, tolerance: f64) -> Result<f64, String> {
+    let r = match shape {
+        Contour::Polygon { .. } => 0.,
+        Contour::Slot { width, .. } => *width * 0.5,
+        Contour::Circle { radius, .. } | Contour::Rectangle { radius, .. } => *radius,
+    };
+    if r == 0. {
+        return Ok(0.);
+    }
+    let n = quarter_steps(r, tolerance)? as f64;
+    Ok(2. * r * (FRAC_PI_2 / (4. * n)).sin().powi(2))
+}
+
 fn rounded(
     center: P,
     half: P,

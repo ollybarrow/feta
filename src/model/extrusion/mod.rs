@@ -22,6 +22,34 @@ impl ProfileExtrusion {
         std::iter::once(&self.profile).chain(&self.holes)
     }
 
+    /// Use exactly the corners retained by the float32 mesh. In particular,
+    /// a collinear point in the sketch can be a distinct corner after rounding.
+    pub(crate) fn cut_rings(&self) -> Result<(Vec<Vec<P>>, f64), String> {
+        let [u, v, _] = self.plane.axes();
+        let mut rings = self.rings()?;
+        let mut chord: f64 = 0.;
+        let key = |p: P| p.map(|x| (x as f32).to_bits());
+        for (ring, contour) in rings.iter_mut().zip(self.contours()) {
+            let tol = 0.8 * self.tolerance;
+            let deviation = sample::sagitta(contour, tol)?;
+            let points = sample::sample(contour, tol)?;
+            if deviation > 0. && points.len() != ring.len() {
+                return Err("curve lost samples at mesh precision".into());
+            }
+            chord = chord.max(deviation);
+            let mut nominal = std::collections::HashMap::new();
+            for [x, y] in points {
+                let p = [self.origin[u] + x, self.origin[v] + y];
+                nominal.insert(key(p), p);
+            }
+            for p in ring {
+                *p = *nominal.get(&key(*p)).ok_or("missing profile corner")?;
+            }
+        }
+        topology::validate(&rings, self.tolerance)?;
+        Ok((rings, chord))
+    }
+
     pub(crate) fn rings(&self) -> Result<Vec<Vec<P>>, String> {
         let [u, v, w] = self.plane.axes();
         let base = self.origin[w];

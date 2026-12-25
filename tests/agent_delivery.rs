@@ -151,7 +151,8 @@ fn real_compact_mcp_preserves_resource_and_error_boundaries() {
     let spatial = reply(1)["structuredContent"]["groups"]["spatial"]
         .as_array()
         .unwrap();
-    assert_eq!(spatial.len(), 9);
+    assert_eq!(spatial.len(), 10);
+    assert!(spatial.contains(&json!("panel_cut_sheet")));
     assert!(spatial.contains(&json!("drill_template")));
     assert_eq!(reply(2)["content"][1]["type"], "image");
     assert_eq!(reply(2)["structuredContent"]["revision"], 1);

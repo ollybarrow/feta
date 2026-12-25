@@ -6,6 +6,8 @@
 
 ### Added
 
+- Agents can [lay out mixed panels](docs/panel-cut-sheet.md) from one assembly revision on a full-size DXF with `panel_cut_sheet`. Feta checks the outlines and through cuts against native and Packed panel edges without moving the parts.
+
 - Agents can [fit bolts and nuts](docs/fit-fasteners.md) through matching panel holes in one `scene_fit_fasteners` recipe step. Feta reselects the shortest suitable stock length when the assembly changes and checks seating and clearance in the native model and Packed GLB.
 
 - Agents can [fit and revise a pair of spur gears](docs/fit-gears.md) on fixed pins in one `scene_fit_gears` recipe step. Feta checks bore and tooth clearances on the native and Packed meshes and returns a motion plan for the exported model.

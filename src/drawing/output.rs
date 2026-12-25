@@ -84,23 +84,30 @@ pub(super) fn pdf(page: &Page) -> Vec<u8> {
     super::document::pdf("1190.55118 841.88976", "Courier", &[stream])
 }
 
+pub(crate) fn dxf_start(layers: &[(&str, u8)]) -> String {
+    let mut s=String::from("0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1015\n9\n$INSUNITS\n70\n4\n9\n$MEASUREMENT\n70\n1\n0\nENDSEC\n");
+    writeln!(
+        s,
+        "0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n5\n1\n100\nAcDbSymbolTable\n70\n{}",
+        layers.len()
+    )
+    .unwrap();
+    for (i, (name, color)) in layers.iter().enumerate() {
+        writeln!(s,"0\nLAYER\n5\n{}\n100\nAcDbSymbolTableRecord\n100\nAcDbLayerTableRecord\n2\n{name}\n70\n0\n62\n{color}\n6\nCONTINUOUS",i+2).unwrap();
+    }
+    s.push_str("0\nENDTAB\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n");
+    s
+}
+
 // DXF R2000. Single views never include rulers, labels or a page frame.
 pub(super) fn dxf(page: &Page) -> Vec<u8> {
-    let mut s=String::from("0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1015\n9\n$INSUNITS\n70\n4\n9\n$MEASUREMENT\n70\n1\n0\nENDSEC\n");
-    s.push_str("0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n5\n1\n100\nAcDbSymbolTable\n70\n5\n");
-    for (i, (name, color)) in [
+    let mut s = dxf_start(&[
         ("0", 7),
         ("GEOMETRY", 7),
         ("DIMENSIONS", 4),
         ("LABELS", 7),
         ("FRAME", 8),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        writeln!(s,"0\nLAYER\n5\n{}\n100\nAcDbSymbolTableRecord\n100\nAcDbLayerTableRecord\n2\n{name}\n70\n0\n62\n{color}\n6\nCONTINUOUS",i+2).unwrap();
-    }
-    s.push_str("0\nENDTAB\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n");
+    ]);
     let mut id = 0x100;
     for ([[x, y], [u, v]], ink) in &page.lines {
         let layer = ink.style().2;

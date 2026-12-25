@@ -4,6 +4,7 @@ mod document;
 pub(crate) mod drill;
 mod geometry;
 mod output;
+pub(crate) use output::dxf_start;
 mod page;
 mod visibility;
 

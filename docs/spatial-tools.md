@@ -1,6 +1,6 @@
 # Spatial tools for AI agents
 
-MCP and JSON Lines share nine read-only tools for measuring the current scene. Use metres in world coordinates, with Y up. `sectionMm` takes millimetres. Supply `ifRevision` with the revision returned by the previous call to guard a measurement against edits.
+MCP and JSON Lines share ten read-only tools for inspecting the current scene. Use metres in world coordinates, with Y up. `sectionMm` and cutting sheet dimensions take millimetres. Supply `ifRevision` with the revision returned by the previous call to guard a measurement against edits.
 
 ## Inspect, select and measure
 
@@ -32,6 +32,7 @@ The boxes have a 3 mm gap. The final call flags a pair within the 4 mm threshold
 ```
 
 - `find_free_space` returns a feasible `center` and `bounds` for an axis-aligned box. It reserves the specified clearance along all axes from the search region walls and from the bounding boxes of selected obstacles. With zero clearance, contact is allowed. It can miss openings in curved or hollow shapes. When looking inside a case, give its usable interior bounds and select only the internal obstacles. An empty scene can also be searched.
+- [`panel_cut_sheet`](panel-cut-sheet.md) lays out different panels from one revision on a 1:1 DXF. It checks wall edges and spacing without moving the parts.
 - [`drill_template`](drill-template.md) prints the circular through holes of a named profile extrusion at 1:1 on A4 or Letter paper. It checks native and Packed bores, labels the viewing side and tiles large panels.
 - `section_view` draws actual triangle intersections. Set `view` to `front`, `side` or `top` for a slice at constant Z, X or Y. Choose SVG (default), PDF or DXF. The response contains an MCP file resource or a JSON Lines `dataBase64` payload. See [drawings](drawings.md) for sheet conventions.
 - `explain_model` runs [assembly inference](mechanics.md) on the selected geometry. Review inferred joints, evidence, confidence and assumptions before simulating. Static parts can have no recognised mechanism.

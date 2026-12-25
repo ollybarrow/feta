@@ -82,6 +82,8 @@ Supply one more virtual-sharp outside length than signed bend angle. Angles are 
 {"op":"laser_cut_plan","args":{"lengthMm":80,"widthMm":40,"sheetLengthMm":300,"sheetWidthMm":200,"holesMm":[[10,20,5],[70,20,5]],"kerfMm":0.2,"gapMm":1,"marginMm":2,"copies":6,"speedMmS":25,"pierceS":0.4}}
 ```
 
+For different panels already in the assembly, use [`panel_cut_sheet`](panel-cut-sheet.md) to recover all through cuts on a single nominal DXF.
+
 Hole inputs are [X, Y, diameter] in the sheet plane, measured from the finished lower-left corner. The two candidate grids use 0° and 90° orientations. The larger capacity wins. Add each `originsMm` offset to the returned `localPath` coordinates, which already incorporate rotation. The circle triples use **radius** in the output. The outer path is offset outwards by half the kerf, and holes are offset inwards. Leave a full kerf at the sheet margin and two between finished parts. This estimate excludes common-line cutting, travel, lead-ins and acceleration.
 
 ### Checking clamp capacity and shrinkage
