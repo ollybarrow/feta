@@ -6,6 +6,8 @@
 
 ### Added
 
+- [Mechanical Pippin](docs/mechanical-pippin.md) adds a geared push toy with printable plates, a hardware list, a reversible cutaway simulation and a 16-step assembly guide. The example checks the moving export for pin alignment and collisions.
+
 - [Pippin, a winged push toy](docs/push-toy.md), turns signed wheel travel into a four-legged gait and mirrored wingbeats. The headless example checks the exported animation and can bundle it into a self-contained offline simulation.
 
 - Agents can [drive a rocker from a gear](docs/fit-geared-rocker.md) with `scene_fit_geared_rocker`. One recipe step fits six moving parts, checks the stud hole and gear clearances, and returns a motion plan that keeps the gears and linkage in sync through a full cycle.

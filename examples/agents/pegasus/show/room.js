@@ -84,7 +84,7 @@ function parquet(ctx,w,h) {
   grain(ctx,w,h,5);
 }
 
-export function room(scene, toy, renderer, software) {
+export function room(scene, toy, renderer, software, wheelbase=125, trackHalf=12) {
   scene.background = new T.Color('#f5e8d3');
   scene.fog = new T.FogExp2('#f5e8d3', .00044);
   scene.add(new T.HemisphereLight(0xfffaf5,0xf1d3c3,1.56));
@@ -139,7 +139,7 @@ export function room(scene, toy, renderer, software) {
     plane(root,w,h,x,y,z,mat).receiveShadow=false;
   }
   contact(toy,64,0,342,140,.33);
-  for (const x of [0,125]) for (const side of [1,-1]) contact(toy,x,side*12,79,45,.77);
+  for (const x of [0,wheelbase]) for (const side of [1,-1]) contact(toy,x,side*trackHalf,79,45,.77);
 
   // Repeat the nursery along the track, keeping world coordinates small.
   const playroom = new T.Group();

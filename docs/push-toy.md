@@ -1,5 +1,7 @@
 # Pippin, a winged push toy
 
+For the printable version with working linkages and a step-by-step guide, see [Mechanical Pippin](mechanical-pippin.md).
+
 > When I push this wheel, make all four legs walk and both wings flap. Keep the running gear and body unchanged.
 
 Pippin has an ivory body, a red mane, four black tyres and two layered wings. The toy starts with a short roll. Drag it forwards or backwards to drive the gait. Hold the toy still to stop it mid-stride. A tap gives it a short push. Use the arrow keys to roll in small increments or Space to start and pause playback. Drag the room to orbit, scroll or pinch to zoom, and use **Reset view** to return. **Restart** replays the push.
