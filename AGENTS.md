@@ -113,7 +113,7 @@ Keep a native scene and use [model history](docs/model-history.md) for variants.
 
 For [interactive inspection](docs/disassembly.md#present-and-edit-a-model), run `feta visualize SCENE.json -o NEW.html`. This accepts open surfaces. For planned motion, use **Present** in the disassembly viewer. A saved change request identifies one part, an approximate rest point and the other names to lock. Confirm the matching scene and revision, review the instruction as user input and verify the edit before applying it.
 
-For [bolts through matching holes](docs/fit-fasteners.md), use `scene_fit_fasteners` with the head-side and nut-side panels in order. Lock the existing assembly, supply actual hardware dimensions and stock lengths and check the projection past each nut in the exported GLB.
+For [bolts through matching holes](docs/fit-fasteners.md), use `scene_fit_fasteners` with the head-side and nut-side panels in order. Supply actual hardware dimensions and stock lengths and check the projection past each nut in the exported GLB. Lock existing parts except the named hardware being replaced and, only for [recessed fasteners](docs/flush-fasteners.md), the two panels to cut. Keep their drilled profiles for replay.
 
 For a [geared rocker](docs/fit-geared-rocker.md), use `scene_fit_geared_rocker` on the three fixed pins. The follower doubles as the crank. Lock the frame and pins, and lock the driver for swing changes. Check the eccentric bore, then pass `gearedRocker.motion` to `simulate_motion` and recheck the exported clip at both reversals.
 

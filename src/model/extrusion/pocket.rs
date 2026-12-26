@@ -8,6 +8,12 @@ pub(crate) struct Pocket {
     pub end: bool,
 }
 
+impl Pocket {
+    pub(crate) fn covers(&self, point: P) -> bool {
+        topology::inside(&self.ring, point)
+    }
+}
+
 impl ProfileExtrusion {
     pub(crate) fn pocketed(&self, cuts: &mut [Pocket]) -> Result<(Mesh, Vec<Vec<V>>), String> {
         let rings = self.rings()?;
@@ -57,7 +63,7 @@ impl ProfileExtrusion {
             let mut wall = depths;
             let mut covered = None;
             for (cut, floor) in cuts.iter().zip(&mut floors) {
-                if topology::inside(&cut.ring, hole[0]) {
+                if cut.covers(hole[0]) {
                     let face = usize::from(cut.end);
                     wall[face] = cut.floor;
                     covered = Some(face);

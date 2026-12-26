@@ -1,4 +1,4 @@
-use super::{arg, positive, projection, Part, Result, Shape, Value, V};
+use super::{arg, positive, projection, stock, Part, Result, Shape, Value, V};
 use crate::model::{Contour, Lathe, Plane, ProfileExtrusion};
 use std::f64::consts::TAU;
 
@@ -9,6 +9,7 @@ pub(super) struct Pattern {
     pub grip: f64,
     nut_seat: f64,
     pub length: f64,
+    pub recess: Option<stock::Recess>,
     pub clearance: f64,
     pub shaft: f64,
     pub head: f64,
@@ -60,19 +61,6 @@ fn seats(panel: &ProfileExtrusion, disk: f64, bearing: f64, first: usize) -> Res
     Ok(seats)
 }
 
-fn stock(args: &Value, required: f64) -> Result<f64> {
-    let lengths: Vec<f64> = arg(args, "stockLengthsMm")?;
-    if !(1..=64).contains(&lengths.len()) || lengths.iter().any(|x| *x <= 0.) {
-        return Err("expected 1 to 64 positive stock lengths".into());
-    }
-    lengths
-        .into_iter()
-        .map(|l| l / 1000.)
-        .filter(|l| *l + 1e-12 >= required)
-        .min_by(f64::total_cmp)
-        .ok_or_else(|| format!("stock must reach {:.6} mm under the head", required * 1000.).into())
-}
-
 impl Pattern {
     pub fn new(parts: [&Part; 2], args: &Value, rear_start: usize) -> Result<Self> {
         let (a, b) = (panel(parts[0])?, panel(parts[1])?);
@@ -101,7 +89,18 @@ impl Pattern {
         if clearance < 0. || protrusion < 0. || flat <= shaft + 0.00005 || head <= shaft {
             return Err("invalid allowance, head or nut dimensions".into());
         }
-        let length = stock(args, grip + thickness + protrusion)?;
+        let height = mm("headHeightMm")?;
+        let (length, recess) = stock::choose(
+            args,
+            grip,
+            [a.distance.abs(), b.distance.abs()],
+            height,
+            thickness + protrusion,
+        )?;
+        let [front_depth, back_depth] = recess.as_ref().map_or([0.; 2], |r| r.depth);
+        let start = start + axis[k] * front_depth;
+        let nut_seat = nut_seat - axis[k] * back_depth;
+        let grip = grip - front_depth - back_depth;
         let mut front = seats(a, head, head, 0)?;
         let mut rear = seats(b, corner, flat, rear_start)?;
         if !(1..=16).contains(&front.len()) || front.len() != rear.len() {
@@ -132,7 +131,8 @@ impl Pattern {
             clearance,
             shaft,
             head,
-            height: mm("headHeightMm")?,
+            height,
+            recess,
             corner,
             thickness,
         })

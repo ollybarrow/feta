@@ -62,8 +62,10 @@ impl Joint<'_> {
             }
         }
         let corner = vertices(nut).map(radius).fold(0., f64::max);
-        let front = span(find(self.panels[0])?)[0];
-        let rear = span(find(self.panels[1])?)[1];
+        let panels = [find(self.panels[0])?, find(self.panels[1])?];
+        let [a, b] = p.recess.as_ref().map_or([0.; 2], |r| r.depth);
+        let front = span(panels[0])[0] + a;
+        let rear = span(panels[1])[1] - b;
         let error = [
             top + p.height,
             tip - p.length,
@@ -118,8 +120,12 @@ impl Joint<'_> {
             )
             .into());
         }
-        Ok(json!({"clearanceMm":gap*1000.,"limitingPart":nearest,
-            "protrusionMm":(tip-end)*1000.,"maxErrorMm":error*1000.}))
+        let mut result = json!({"clearanceMm":gap*1000.,"limitingPart":nearest,
+            "protrusionMm":(tip-end)*1000.,"maxErrorMm":error*1000.});
+        if let Some(recess) = &p.recess {
+            result["recessClearanceMm"] = json!(recess.verify(p, s, panels, [bolt, nut])?);
+        }
+        Ok(result)
     }
 }
 
@@ -131,6 +137,17 @@ pub(super) fn measure(
 ) -> Result<Value> {
     let decoded = import::glb(&glb::packed(meshes)?)?;
     let packed: Vec<_> = decoded.meshes.iter().collect();
+    if p.recess.is_some() {
+        for i in plates {
+            super::recess::solid(meshes[i])?;
+            let part = packed
+                .iter()
+                .find(|m| m.name == meshes[i].name)
+                .ok_or("missing recessed panel")?;
+            super::recess::solid(part)?;
+        }
+    }
+    let mut side_gap = f64::INFINITY;
     let mut joints = Vec::new();
     let mut gap = f64::INFINITY;
     for (&seat, &[bolt, nut]) in p.seats.iter().zip(pairs) {
@@ -144,6 +161,9 @@ pub(super) fn measure(
         let native = joint.measure(meshes)?;
         let delivered = joint.measure(&packed)?;
         for check in [&native, &delivered] {
+            if let Some(g) = check["recessClearanceMm"].as_f64() {
+                side_gap = side_gap.min(g);
+            }
             gap = gap.min(check["clearanceMm"].as_f64().ok_or("invalid clearance")?);
         }
         joints.push(
@@ -151,8 +171,10 @@ pub(super) fn measure(
             "native":native,"packed":delivered}),
         );
     }
-    Ok(
-        json!({"count":pairs.len(),"gripMm":p.grip*1000.,"lengthMm":p.length*1000.,
-        "protrusionMm":(p.length-p.grip-p.thickness)*1000.,"minClearanceMm":gap,"joints":joints}),
-    )
+    let mut result = json!({"count":pairs.len(),"gripMm":p.grip*1000.,"lengthMm":p.length*1000.,
+        "protrusionMm":(p.length-p.grip-p.thickness)*1000.,"minClearanceMm":gap,"joints":joints});
+    if let Some(recess) = &p.recess {
+        result["recess"] = recess.report(p, side_gap);
+    }
+    Ok(result)
 }

@@ -6,6 +6,8 @@
 
 ### Added
 
+- Agents can [recess bolts and hex nuts](docs/flush-fasteners.md) in one `scene_fit_fasteners` step. Feta chooses a stock length and cuts both panels to keep hardware inside the outer faces, then verifies seating and clearance on the exported GLB.
+
 - Agents can [fit openings from an angled template](docs/fit-template.md) with `scene_fit_template`. Feta corrects perspective, adds or revises editable bores and windows on one panel, and checks the native and exported walls.
 
 - Agents can [split an oversized panel](docs/split-panel.md) into full-scale printable sections with `scene_split_panel`. Feta places dovetail seams around existing holes, checks joint clearance on the reopened GLB and returns the names for `print_plates`.

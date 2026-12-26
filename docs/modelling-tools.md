@@ -48,7 +48,7 @@ Layout uses world-axis bounds of the referenced mesh vertices at float32 precisi
 | `scene_scale` | Multiply lengths and distances from `pivot` by a positive `factor`. Defaults to the group centre. |
 | `scene_mirror` | Reflect across `axis` = `plane`. Supply `copyPrefix` to keep originals and add reflected copies. |
 | `scene_fit_box` | Preserve proportions and maximise size inside `size`. Place the group centre at `center`, defaulting to the origin. |
-| [`scene_fit_fasteners`](fit-fasteners.md) | Match panel holes, fit editable bolts and nuts from stock and check the full stack in the native model and Packed export. |
+| [`scene_fit_fasteners`](fit-fasteners.md) | Fit stock bolts and nuts through matching holes, optionally [recess both ends](flush-fasteners.md) and check the native and Packed geometry. |
 | [`scene_fit_keyholes`](fit-keyholes.md) | Hang a vertical panel on named screws. Check head entry, shank travel and seated overlap and return a mounting plan. |
 | [`scene_fit_geared_rocker`](fit-geared-rocker.md) | Fit a spur pair, eccentric bore, rocker, rod and studs together on three fixed pins. Return measured gaps and a coupled animation. |
 | [`scene_fit_linkage`](fit-linkage.md) | Solve a crank length for a requested rocker swing. Fit five parts on fixed pins, verify all six bore gaps and return a rigid motion plan. |

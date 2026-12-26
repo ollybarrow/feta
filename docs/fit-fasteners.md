@@ -4,6 +4,8 @@
 
 The agent gets the picked part and scene revision, finds the matching panel and supplies dimensions from the available hardware. Feta locates the holes, chooses the length and fits all the pairs. The example uses an original LED case with four hollow posts. When the bezel grows from 2.5 to 5.5 mm, the same recipe changes from 30 to 35 mm bolts. A correctly seated 30 mm bolt would now project only 0.3 mm past the nut.
 
+For heads and tips that must sit below the outside faces, use the [recessed fit](flush-fasteners.md). It chooses the stock length together with both pocket depths and changes both panels. The surface fit below leaves the panels intact.
+
 ## Agent workflow
 
 Discover `fit bolts` over [MCP](agent-interfaces.md#mcp) and inspect `scene_fit_fasteners`. The standalone call returns a proposed scene. In a [recipe](model-recipes.md), use this step with every approved part in the recipe's `lockParts` list.

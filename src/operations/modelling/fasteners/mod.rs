@@ -1,6 +1,8 @@
 //! Fit stock through bolts and hex nuts to a pair of approved panels.
 mod check;
 mod layout;
+mod recess;
+mod stock;
 
 use super::{arg, candidate, name, optional, positive, projection, Edit, Part, Result, Session, V};
 use crate::{model::Shape, operations::tool};
@@ -10,7 +12,7 @@ use serde_json::{json, Value};
 pub(super) fn descriptor(name: &Value, scene: &Value) -> Value {
     let length = json!({"type":"number","exclusiveMinimum":0});
     let mut d = tool("scene_fit_fasteners",
-        "Fit editable smooth bolts and hex nuts to all matching circular bores of two parallel profile extrusions. Pick the shortest supplied stock length. Check native and Packed radial clearance through the stack. No threads, torque or strength simulation. Returns an editable scene without changing the session.",
+        "Fit editable smooth bolts and hex nuts to all matching circular bores of two parallel profile extrusions. Pick the shortest feasible stock length. Optional recess cuts both panels for flush heads and nut traps. Check native and Packed radial clearance through the stack. No threads, torque or strength simulation. Returns an editable scene without changing the session.",
         json!({"scene":scene,
             "parts":{"type":"array","items":name,"minItems":2,"maxItems":2,"uniqueItems":true,
                 "description":"Head side then nut side. Require 1 to 16 coaxial pairs. The outer faces set the grip, including any space between plates."},
@@ -24,6 +26,7 @@ pub(super) fn descriptor(name: &Value, scene: &Value) -> Value {
                 "description":"Minimum nominal length beyond the nut, in millimetres."},
             "minClearanceMm":{"type":"number","minimum":0,
                 "description":"Required radial shank clearance in the assembly, in mm. The mating nut has a separate 0.05 mm nominal radial allowance."},
+            "recess":stock::schema(),
             "replace":{"type":"boolean","default":false,
                 "description":"Replace the complete named hardware set and retain its finishes. Omit to require new names."}}),
         &["parts","prefix","diameterMm","headDiameterMm","headHeightMm","nutAcrossFlatsMm","nutHeightMm","stockLengthsMm","minProtrusionMm","minClearanceMm"]);
@@ -133,10 +136,17 @@ pub(super) fn install(
             insert(parts, nut, pattern.nut(seat), replace, "#7D909F")?,
         ]);
     }
+    let mut baked = Vec::new();
+    if let Some(fit) = &pattern.recess {
+        for (side, index) in plates.into_iter().enumerate() {
+            fit.cut(&pattern, &mut parts[index], side)?;
+            baked.push(parts[index].name.clone());
+        }
+    }
     let (scene, checked) = candidate(scene)?;
     let report = check::measure(&pattern, plates, &pairs, &checked.meshes())?;
     Ok((
-        json!({"scene":scene,"bakedParts":[],"fasteners":report}),
+        json!({"scene":scene,"bakedParts":baked,"fasteners":report}),
         checked,
     ))
 }

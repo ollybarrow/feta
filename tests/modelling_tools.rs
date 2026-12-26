@@ -28,6 +28,8 @@ mod linkage_cycle;
 mod parts;
 #[path = "modelling_tools/placement.rs"]
 mod placement;
+#[path = "modelling_tools/recess.rs"]
+mod recess;
 #[path = "modelling_tools/shelf_pins.rs"]
 mod shelf_pins;
 #[path = "modelling_tools/split.rs"]
