@@ -30,6 +30,8 @@ mod placement;
 mod shelf_pins;
 #[path = "modelling_tools/transfer_holes.rs"]
 mod transfer_holes;
+#[path = "modelling_tools/vents.rs"]
+mod vents;
 
 use feta::{operations::run, session::Session};
 use serde_json::{json, Value};

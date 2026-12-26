@@ -4,6 +4,7 @@ pub(super) mod keyholes;
 pub(super) mod pockets;
 mod project;
 pub(super) mod shelf;
+pub(super) mod vents;
 mod verify;
 
 use super::{arg, candidate, index, name, parts::plate, Edit, Result, Session};
@@ -15,13 +16,14 @@ use serde_json::{json, Value};
 
 type Point = [f64; 2];
 
-pub(super) fn descriptors(name: &Value, scene: &Value) -> [Value; 5] {
+pub(super) fn descriptors(name: &Value, scene: &Value) -> [Value; 6] {
     [
         descriptor(name, scene),
         dados::descriptor(name, scene),
         pockets::descriptor(name, scene),
         shelf::descriptor(name, scene),
         keyholes::descriptor(name, scene),
+        vents::descriptor(name, scene),
     ]
 }
 

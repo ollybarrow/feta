@@ -6,6 +6,8 @@
 
 ### Added
 
+- Agents can [fit vents around fixed parts](docs/fit-vents.md) with `scene_fit_vents`. One recipe step preserves existing holes, fits editable slots and checks the added open area and minimum web on native and Packed geometry.
+
 - [Mechanical Pippin](docs/mechanical-pippin.md) adds a geared push toy with printable plates, a hardware list, a reversible cutaway simulation and a 16-step assembly guide. The example checks the moving export for pin alignment and collisions.
 
 - [Pippin, a winged push toy](docs/push-toy.md), turns signed wheel travel into a four-legged gait and mirrored wingbeats. The headless example checks the exported animation and can bundle it into a self-contained offline simulation.

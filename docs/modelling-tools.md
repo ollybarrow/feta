@@ -55,6 +55,7 @@ Layout uses world-axis bounds of the referenced mesh vertices at float32 precisi
 | [`scene_fit_gears`](fit-gears.md) | Fit two spur gears to fixed circular pins. Return editable extrusions, verified bore gaps and a motion plan with tooth clearance checks. |
 | [`scene_fit_shelf_pins`](fit-shelf-pins.md) | Drill both sides and seat supports under 1–4 shelves. Return checked bores and shelf adjustment steps. |
 | [`scene_fit_dados`](fit-dados.md) | Cut matching grooves in one or two box panels for 1–12 shelves or dividers. Return editable extrusions and verified joint dimensions. |
+| [`scene_fit_vents`](fit-vents.md) | Cut or refit editable slots in one panel. Check added open area and spacing around holes, edges and named parts. |
 | [`scene_fit_pockets`](fit-pockets.md) | Fit blind recesses for named inserts on either face. Keep the initial panel and recipe to revise the baked mesh. |
 | [`scene_fit_opening`](fit-opening.md) | Fit a through cut in a box or profile to the full silhouette of `fromPart`. Check the requested `clearanceMm` in projection and on the native and Packed meshes. |
 | [`scene_transfer_holes`](transfer-holes.md) | Cut a mounting pattern into one box or profile from circular bores on named `fromParts`. Preserve the other cuts and check the open radius through the plate. |

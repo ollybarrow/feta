@@ -125,6 +125,8 @@ For [adjustable shelving](docs/fit-shelf-pins.md), keep the blank stock and fit 
 
 For [fixed shelves and dividers](docs/fit-dados.md), use `scene_fit_dados` on uncut box panels with the inserts in place. Confirm the edit scope covers every panel to cut and lock the rest. Replay from stock after changes, check the Packed gaps and verify the slide path with `plan_disassembly`.
 
+To [vent an existing cover](docs/fit-vents.md), use `scene_fit_vents` with a minimum added open area, slot width and web. Project the named obstructions with `avoidParts`, lock the rest of the assembly and verify the Packed area and web before delivery.
+
 To [seat inserts](docs/fit-pockets.md), use `scene_fit_pockets` on one panel with the inserts at their final depths. Lock every other part. Inspect each floor thickness and contact, then check the exported walls. Save the uncut source and recipe for revisions because the cut panel becomes a mesh.
 
 To [hang a panel on screws](docs/fit-keyholes.md), lock the screws and all other parts, name the parts that move with the panel in `carry` and use `scene_fit_keyholes`. Check `keyholes.motion` with `simulate_motion` and verify the reopened poses. Use `previous` to revise the same cuts.

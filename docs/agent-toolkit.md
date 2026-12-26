@@ -57,6 +57,7 @@ Use the same requests in `feta serve` or pass each `args` object directly to `di
 | `geared rocker` | [`scene_fit_geared_rocker`](fit-geared-rocker.md) | Drive a rocker from a bored gear and return one coupled cycle. |
 | `shelf pins` | [`scene_fit_shelf_pins`](fit-shelf-pins.md) | Drill blind pin rows and move a shelf with its four supports. |
 | `dado joints` | [`scene_fit_dados`](fit-dados.md) | Cut full-length grooves for named shelves or dividers and check the gaps. |
+| `fit vents` | [`scene_fit_vents`](fit-vents.md) | Fit ventilation slots around named obstructions and check the clear area on export. |
 | `fit pockets` | [`scene_fit_pockets`](fit-pockets.md) | Recess a panel for named inserts and check the remaining floor. |
 | `print multiple plates` | [`print_plates`](print-plates.md) | Get one checked 3MF per bed from named parts at full scale. |
 | `hang on screws` | [`scene_fit_keyholes`](fit-keyholes.md) | Infer mounting slots from fixed screws and check entry, travel and overlap. |
