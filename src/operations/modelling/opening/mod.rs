@@ -1,5 +1,6 @@
 //! Fit a through opening for a complete part translated along the panel normal.
 pub(super) mod dados;
+pub(super) mod hatch;
 pub(super) mod keyholes;
 pub(super) mod pockets;
 mod project;
@@ -16,7 +17,7 @@ use serde_json::{json, Value};
 
 type Point = [f64; 2];
 
-pub(super) fn descriptors(name: &Value, scene: &Value) -> [Value; 6] {
+pub(super) fn descriptors(name: &Value, scene: &Value) -> [Value; 7] {
     [
         descriptor(name, scene),
         dados::descriptor(name, scene),
@@ -24,6 +25,7 @@ pub(super) fn descriptors(name: &Value, scene: &Value) -> [Value; 6] {
         shelf::descriptor(name, scene),
         keyholes::descriptor(name, scene),
         vents::descriptor(name, scene),
+        hatch::descriptor(name, scene),
     ]
 }
 

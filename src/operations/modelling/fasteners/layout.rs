@@ -26,11 +26,11 @@ fn panel(part: &Part) -> Result<&ProfileExtrusion> {
 
 // Check the entire bearing disk, including the nut's corners, against
 // the sampled outside edge and every other cut, including noncircles.
-fn seats(panel: &ProfileExtrusion, disk: f64, bearing: f64) -> Result<Vec<V>> {
+fn seats(panel: &ProfileExtrusion, disk: f64, bearing: f64, first: usize) -> Result<Vec<V>> {
     let rings = panel.rings()?;
     let [u, v, _] = panel.plane.axes();
     let mut seats = Vec::new();
-    for (i, hole) in panel.holes.iter().enumerate() {
+    for (i, hole) in panel.holes.iter().enumerate().skip(first) {
         let Contour::Circle {
             center: [x, y],
             radius,
@@ -74,7 +74,7 @@ fn stock(args: &Value, required: f64) -> Result<f64> {
 }
 
 impl Pattern {
-    pub fn new(parts: [&Part; 2], args: &Value) -> Result<Self> {
+    pub fn new(parts: [&Part; 2], args: &Value, rear_start: usize) -> Result<Self> {
         let (a, b) = (panel(parts[0])?, panel(parts[1])?);
         let plane = a.plane;
         let [u, v, k] = plane.axes();
@@ -102,8 +102,8 @@ impl Pattern {
             return Err("invalid allowance, head or nut dimensions".into());
         }
         let length = stock(args, grip + thickness + protrusion)?;
-        let mut front = seats(a, head, head)?;
-        let mut rear = seats(b, corner, flat)?;
+        let mut front = seats(a, head, head, 0)?;
+        let mut rear = seats(b, corner, flat, rear_start)?;
         if !(1..=16).contains(&front.len()) || front.len() != rear.len() {
             return Err("expected 1 to 16 matching circular bores per panel".into());
         }

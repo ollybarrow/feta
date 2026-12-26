@@ -84,15 +84,27 @@ fn insert(
     Ok(index)
 }
 
-pub(super) fn solve(mut edit: Edit<'_>, args: &Value) -> Result<(Value, Session)> {
+pub(super) fn solve(edit: Edit<'_>, args: &Value) -> Result<(Value, Session)> {
     let prefix = name(args, "prefix")?;
-    let replace = optional(args, "replace", false)?;
     if args.get("parts").is_none() || edit.selected.len() != 2 || prefix.len() > 119 {
         return Err("provide a short prefix and select two plates in head, nut order".into());
     }
     let plates = [edit.selected[0], edit.selected[1]];
-    let parts = &mut edit.scene.parts;
-    let pattern = Pattern::new(plates.map(|i| &parts[i]), args)?;
+    install(edit.scene, plates, args, 0)
+}
+
+// A hatch adds its own matched bores after the original panel cuts.
+// Keep all cuts in the bearing-area and stack clearance checks.
+pub(super) fn install(
+    mut scene: super::Scene,
+    plates: [usize; 2],
+    args: &Value,
+    rear_start: usize,
+) -> Result<(Value, Session)> {
+    let prefix = name(args, "prefix")?;
+    let replace = optional(args, "replace", false)?;
+    let parts = &mut scene.parts;
+    let pattern = Pattern::new(plates.map(|i| &parts[i]), args, rear_start)?;
     // A smaller replacement pattern must not strand hardware from a
     // previous revision. Require a fresh prefix or a clean seed instead.
     for id in pattern.seats.len() + 1..=16 {
@@ -121,7 +133,7 @@ pub(super) fn solve(mut edit: Edit<'_>, args: &Value) -> Result<(Value, Session)
             insert(parts, nut, pattern.nut(seat), replace, "#7D909F")?,
         ]);
     }
-    let (scene, checked) = candidate(edit.scene)?;
+    let (scene, checked) = candidate(scene)?;
     let report = check::measure(&pattern, plates, &pairs, &checked.meshes())?;
     Ok((
         json!({"scene":scene,"bakedParts":[],"fasteners":report}),

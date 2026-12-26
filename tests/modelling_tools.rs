@@ -16,6 +16,8 @@ mod fit_pockets;
 mod geared_rocker;
 #[path = "modelling_tools/gears.rs"]
 mod gears;
+#[path = "modelling_tools/hatch.rs"]
+mod hatch;
 #[path = "modelling_tools/keyholes.rs"]
 mod keyholes;
 #[path = "modelling_tools/linkage.rs"]
