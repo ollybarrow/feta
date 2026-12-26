@@ -99,6 +99,7 @@ impl<'a> Draft<'a> {
             "split",
             "template",
             "dados",
+            "crossLaps",
             "shelfPins",
             "gears",
             "gearedRocker",

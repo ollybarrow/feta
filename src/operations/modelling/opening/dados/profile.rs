@@ -3,7 +3,7 @@ use crate::model::{Contour, Plane, ProfileExtrusion};
 
 // The engine stores positions as f32. Round away from the insert, and
 // bound the surplus on *each* wall even if the closest wall fits.
-fn outward(x: f64, packed: f64, delta: f64) -> std::result::Result<f64, &'static str> {
+pub(super) fn outward(x: f64, packed: f64, delta: f64) -> std::result::Result<f64, &'static str> {
     let edge = if delta > 0. {
         x.max(packed)
     } else {

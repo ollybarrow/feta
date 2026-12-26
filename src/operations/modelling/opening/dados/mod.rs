@@ -1,5 +1,6 @@
 //! Cut full-length shelf housings without baking or moving the shelf stock.
 mod check;
+pub(in super::super) mod cross;
 mod profile;
 
 use super::{

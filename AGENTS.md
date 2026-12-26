@@ -123,6 +123,8 @@ For [meshing spur gears](docs/fit-gears.md), use `scene_fit_gears` with driver a
 
 For [adjustable shelving](docs/fit-shelf-pins.md), keep the blank stock and fit the two upright sides with `scene_fit_shelf_pins`. Lock the shelves and other case parts. To change a height from the fitted revision, use the matching step from `shelfPins.adjustments` and lock everything except that shelf and its four pins. Reopen the GLB and check the bearing points and blind floors.
 
+For [crossing shelves and dividers](docs/fit-cross-laps.md), use `scene_fit_cross_laps` with two perpendicular groups of rectangular boards. On the fitted grid, pass the same groups and clearance with `move` to shift a member. Lock all except that member and the boards it crosses. Check the exported gaps, slide order and revised cutting sheets.
+
 For [fixed shelves and dividers](docs/fit-dados.md), use `scene_fit_dados` on uncut box panels with the inserts in place. Confirm the edit scope covers every panel to cut and lock the rest. Replay from stock after changes, check the Packed gaps and verify the slide path with `plan_disassembly`.
 
 For a [removable service hatch](docs/fit-hatch.md), give `scene_fit_hatch` the selected panel and every component that must come out together, including protruding sockets. Lock the other parts, keep the uncut seed and replay `hatch.motion` with `simulate_motion` on the updated revision.

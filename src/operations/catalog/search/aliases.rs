@@ -7,6 +7,7 @@ const TASKS: &[(&str, &str)] = &[
     ("scene_explode", "manual explode|radial explode|separate parts"),
     ("assembly", "assembly constraints|solve mates|assemble parts|reassemble|put back together"),
     ("scene_mate", "mate faces|mate parts"),
+    ("scene_fit_cross_laps", "cross lap|cross laps|cross lap joints|half lap|half lap joints|egg crate|interlocking grid|slotted dividers|crossing panels|divider grid|interlocking shelves"),
     ("scene_fit_dados", "dado|dados|dado joints|joinery|housing joint|shelf groove|shelf grooves|fit shelves|shelf slots|divider slots|through dado"),
     ("scene_fit_shelf_pins", "shelf pins|adjustable shelf|adjustable shelves|shelf supports|shelf pegs|peg holes|shelf pin holes|shelf drilling|shelf support pins|shelf pin jig"),
     ("scene_fit_fasteners", "fit bolts|fit fasteners|fasteners|bolt length|bolt pattern|bolt and nut|nuts and bolts|fasten plates|bolt plates|bolt holes|through bolts|mounting bolts|flush fasteners|recessed bolts|counterbore|counterbores|nut trap|captive nut|flush bolts"),

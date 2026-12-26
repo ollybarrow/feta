@@ -37,6 +37,7 @@ Start with [a desk lamp from a prompt](first-model.md) or [replay a complete mot
 - [Render passes](render-passes.md) export matching colour, depth, normals, part IDs and masks for a frame or an entire film.
 - The [realism guide](realism.md) covers surface finishes, protected markings, reference images and film checks.
 - [Landmark registration](landmark-registration.md) fits a rigid assembly to paired XYZ measurements and tests the result against independent points.
+- [Fit cross-lap joints](fit-cross-laps.md) shows how to move a divider, recut both shelves and export the revised cutting sheets.
 - [Recess bolts and hex nuts](flush-fasteners.md) fits stocked bolts inside an assembly while preserving material under both seats.
 - [Fit openings from an angled template](fit-template.md) uses the panel dimensions to recover editable bores and windows from a single image.
 - [Split a panel for printing](split-panel.md) shows how to fit a long back onto smaller beds, keep existing holes and check the joints in the exported assembly.

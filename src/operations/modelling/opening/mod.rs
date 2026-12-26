@@ -19,10 +19,11 @@ use serde_json::{json, Value};
 
 type Point = [f64; 2];
 
-pub(super) fn descriptors(name: &Value, scene: &Value) -> [Value; 9] {
+pub(super) fn descriptors(name: &Value, scene: &Value) -> [Value; 10] {
     [
         descriptor(name, scene),
         dados::descriptor(name, scene),
+        dados::cross::descriptor(name, scene),
         pockets::descriptor(name, scene),
         shelf::descriptor(name, scene),
         keyholes::descriptor(name, scene),

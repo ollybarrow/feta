@@ -165,6 +165,7 @@ fn apply(input: &Session, op: &str, args: &Value) -> Result<(Value, Session)> {
     match op {
         "scene_translate" | "scene_rotate" | "scene_scale" | "scene_mirror" | "scene_fit_box"
         | "scene_resize" => geometry::transform(&mut edit, op, args)?,
+        "scene_fit_cross_laps" => return opening::dados::cross::solve(edit, args),
         "scene_fit_dados" => return opening::dados::solve(edit, args),
         "scene_fit_shelf_pins" => return opening::shelf::solve(edit, args),
         "scene_fit_fasteners" => return fasteners::solve(edit, args),
