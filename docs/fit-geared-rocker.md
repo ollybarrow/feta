@@ -4,6 +4,8 @@
 
 An external gear pair turns the second wheel once in the opposite direction. An off-centre stud on that wheel pushes a rod, which rocks an arm about the third pin. The distance from the second axle to the stud sets the swing. One wheel serves as both gear and crank, so the two solids never compete for the same space.
 
+See [Pippin](push-toy.md) for a complete push toy that uses this arm to drive four legs and two wings.
+
 ## Fit and revise
 
 1. Bind the selected driver pin to the [reviewed scene and revision](guarded-edits.md). Resolve the other two pins by name. Discover `geared rocker` over [MCP](agent-interfaces.md#mcp), then request the schema of `scene_fit_geared_rocker`. Its example includes a complete three-pin frame. The standalone operation returns a proposed scene and leaves the session untouched.

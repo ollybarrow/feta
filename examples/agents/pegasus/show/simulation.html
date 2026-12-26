@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Pippin · A Feta push toy</title>
+<style>/* style */</style>
+<canvas aria-label="Pippin, a winged unicorn. Drag the toy to roll, drag the room to orbit, scroll or pinch to zoom. Arrow keys roll, Space plays or pauses." tabindex="0"></canvas>
+<div class="camera bar">
+  <button id="reset" hidden>Reset view</button>
+  <button id="rotate" aria-pressed="false">
+    <svg viewBox="0 0 24 24"><path d="M6 8c-6 2-6 7 4 8m5 0c10-1 9-8-2-9H9m3-3L9 7l3 3M7 13l3 3-3 3"/></svg>Rotate
+  </button>
+</div>
+<div class="transport bar">
+  <button id="restart"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></svg>Restart</button>
+  <button id="play"><svg viewBox="0 0 24 24"><path id="glyph" d="M9 5v14m6-14v14"/></svg><span>Pause</span></button>
+</div>
+<div id="hint" hidden>
+ <svg viewBox="0 0 24 24"><path d="M3 12h18M7 8l-4 4 4 4m10-8 4 4-4 4"/></svg> Push me
+</div>
+<p id="fallback">Opening Pippin…</p>
+<script id="model" type="application/octet-stream">GLB_DATA</script>
+<script>/* bundle */</script>
+</html>
