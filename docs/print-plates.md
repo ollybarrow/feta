@@ -4,6 +4,8 @@
 
 The agent binds the selected `Back` to the reviewed revision, [refits the keyholes](fit-keyholes.md), checks the reopened assembly and calls `print_plates` on the **new** revision. The agent chooses what to fabricate. Here the screws and electronics stay in the design and off the plates. The original poses and editable design remain available for another revision.
 
+If one rectangular panel is too large even on its own plate, [split the panel](split-panel.md) in the design first. Use the returned section names and the new scene revision for packing.
+
 ## Agent request
 
 Search [MCP discovery](agent-interfaces.md#mcp) for `print multiple plates`. On the revised display the agent sends these `tools/call` parameters in discovery mode.

@@ -14,6 +14,7 @@ const TASKS: &[(&str, &str)] = &[
     ("scene_fit_linkage", "four bar linkage|crank rocker|fit linkage|rocker swing|flap a wing|swing arm|flapping mechanism"),
     ("scene_fit_keyholes", "fit keyholes|keyhole mounting|hang on screws|hang on screw heads|wall screw slots|keyhole slots|hang a panel|keyhole mount|keyhole hanger"),
     ("scene_fit_hatch", "access hatch|service hatch|fit hatch|service panel|removable cover|access cover|access door|service opening|inspection cover|battery hatch"),
+    ("scene_split_panel", "split panel|split oversized panel for printing|split for printing|split across beds|oversized panel|dovetail joint|split large part|tile panel|interlocking sections"),
     ("scene_fit_vents", "fit vents|vent slots|ventilation|ventilation slots|air vents|airflow slots|open area|vent panel|vented cover|ventilation grille|cooling slots"),
     ("scene_fit_gears", "gear pair|fit gears|mesh gears|meshing gears|spur gears|gear train|gear backlash|gears on pins|gears on axles"),
     ("scene_fit_pockets", "fit pockets|fit pocket|blind pocket|blind recess|recess panel|recess bezel|seat insert|seat glass|pocket cut|cut pocket|fit inlay"),

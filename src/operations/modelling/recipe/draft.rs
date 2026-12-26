@@ -96,6 +96,7 @@ impl<'a> Draft<'a> {
             "keyholes",
             "vents",
             "hatch",
+            "split",
             "dados",
             "shelfPins",
             "gears",

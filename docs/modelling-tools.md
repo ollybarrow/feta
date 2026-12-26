@@ -12,7 +12,7 @@ Use [`extrude_profile`](profile-extrusion.md) to make a native solid from a dime
 
 Use [`fit_surface`](spline-surfaces.md) to turn a rectangular grid of XYZ measurements into an editable curved part. Verify the delivered triangles with `measure_surface_error`.
 
-Use the 43 `scene_*` tools to try an edit before applying it. Each returns a validated `scene`, the session `revision` and a list of `bakedParts`. The live scene and undo history stay unchanged. Pass the returned `scene` to another modelling tool to continue editing, or call `load` with that scene and the original `ifRevision` to adopt the result.
+Use the `scene_*` tools to try an edit before applying it. Each returns a validated `scene`, the session `revision` and a list of `bakedParts`. The live scene and undo history stay unchanged. Pass the returned `scene` to another modelling tool to continue editing, or call `load` with that scene and the original `ifRevision` to adopt the result.
 
 ## Try a layout
 
@@ -55,6 +55,7 @@ Layout uses world-axis bounds of the referenced mesh vertices at float32 precisi
 | [`scene_fit_gears`](fit-gears.md) | Fit two spur gears to fixed circular pins. Return editable extrusions, verified bore gaps and a motion plan with tooth clearance checks. |
 | [`scene_fit_shelf_pins`](fit-shelf-pins.md) | Drill both sides and seat supports under 1–4 shelves. Return checked bores and shelf adjustment steps. |
 | [`scene_fit_dados`](fit-dados.md) | Cut matching grooves in one or two box panels for 1–12 shelves or dividers. Return editable extrusions and verified joint dimensions. |
+| [`scene_split_panel`](split-panel.md) | Divide rectangular stock into 2–16 keyed strips that fit flat. Preserve through cuts and check assembled gaps. |
 | [`scene_fit_hatch`](fit-hatch.md) | Cut an access opening for a group of parts, fit the matching lid and bolts, and return a service motion plan. |
 | [`scene_fit_vents`](fit-vents.md) | Cut or refit editable slots in one panel. Check added open area and spacing around holes, edges and named parts. |
 | [`scene_fit_pockets`](fit-pockets.md) | Fit blind recesses for named inserts on either face. Keep the initial panel and recipe to revise the baked mesh. |

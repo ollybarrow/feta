@@ -174,6 +174,7 @@ fn apply(input: &Session, op: &str, args: &Value) -> Result<(Value, Session)> {
         "scene_fit_pockets" => return opening::pockets::solve(edit, args),
         "scene_fit_keyholes" => return opening::keyholes::solve(edit, args),
         "scene_fit_hatch" => return opening::hatch::solve(edit, args),
+        "scene_split_panel" => return opening::split::solve(edit, args),
         "scene_fit_vents" => return opening::vents::solve(edit, args),
         "scene_fit_opening" => return opening::solve(edit, args),
         "scene_transfer_holes" => return transfer::solve(edit, args),

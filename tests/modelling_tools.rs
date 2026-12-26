@@ -30,6 +30,10 @@ mod parts;
 mod placement;
 #[path = "modelling_tools/shelf_pins.rs"]
 mod shelf_pins;
+#[path = "modelling_tools/split.rs"]
+mod split;
+#[path = "modelling_tools/split_layout.rs"]
+mod split_layout;
 #[path = "modelling_tools/transfer_holes.rs"]
 mod transfer_holes;
 #[path = "modelling_tools/vents.rs"]

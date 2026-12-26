@@ -6,6 +6,8 @@
 
 ### Added
 
+- Agents can [split an oversized panel](docs/split-panel.md) into full-scale printable sections with `scene_split_panel`. Feta places dovetail seams around existing holes, checks joint clearance on the reopened GLB and returns the names for `print_plates`.
+
 - Agents can [fit a service hatch](docs/fit-hatch.md) with one `scene_fit_hatch` recipe step. Feta sizes the opening for a group of recessed parts, fits a removable cover and four M3 fasteners, checks the withdrawal path and returns a motion plan.
 
 - Agents can [fit vents around fixed parts](docs/fit-vents.md) with `scene_fit_vents`. One recipe step preserves existing holes, fits editable slots and checks the added open area and minimum web on native and Packed geometry.
