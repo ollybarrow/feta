@@ -1,5 +1,7 @@
 #[path = "vision_tools/silhouette.rs"]
 mod silhouette;
+#[path = "vision_tools/template.rs"]
+mod template;
 
 use base64::{engine::general_purpose::STANDARD, Engine};
 use feta::{operations::run, session::Session};

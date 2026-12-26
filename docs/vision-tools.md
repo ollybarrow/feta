@@ -2,6 +2,8 @@
 
 The `vision` group reads local geometry and inline PNG or JPEG data. These tools leave the current scene and its revision unchanged. Run the examples with `feta serve` or use the same names and arguments in [MCP](agent-interfaces.md#mcp). Use `discover_tools` with a tool name to retrieve the complete schema and a working example.
 
+For a flat stencil photographed at an angle, use [`scene_fit_template`](fit-template.md) in the modelling group. The selected panel supplies both dimensions and the sketch plane.
+
 For a shaded image, individual pixel picks, named blockers and local reference differences, use [visual review](visual-review.md). Use `inspect_views` for a multi-angle visibility survey and a normalised silhouette comparison.
 
 ## Inspect an assembly

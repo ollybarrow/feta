@@ -21,7 +21,7 @@ fn pairs(p: &[Point]) -> impl Iterator<Item = (Point, Point)> + '_ {
     p.iter().copied().zip(p.iter().copied().cycle().skip(1))
 }
 
-fn area(p: &[Point]) -> f64 {
+pub(super) fn area(p: &[Point]) -> f64 {
     pairs(p).map(|([x, y], [u, v])| x * v - y * u).sum::<f64>() * 0.5
 }
 
@@ -37,7 +37,7 @@ fn contains(p: &[Point], [x, y]: Point) -> bool {
         == 1
 }
 
-fn loops(mask: &Mask) -> Result<Vec<Loop>> {
+pub(super) fn loops(mask: &Mask) -> Result<Vec<Loop>> {
     let (w, h) = (mask.width, mask.height);
     let stride = w + 1;
     let mut edges = BTreeMap::new();

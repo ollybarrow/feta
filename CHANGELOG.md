@@ -6,6 +6,8 @@
 
 ### Added
 
+- Agents can [fit openings from an angled template](docs/fit-template.md) with `scene_fit_template`. Feta corrects perspective, adds or revises editable bores and windows on one panel, and checks the native and exported walls.
+
 - Agents can [split an oversized panel](docs/split-panel.md) into full-scale printable sections with `scene_split_panel`. Feta places dovetail seams around existing holes, checks joint clearance on the reopened GLB and returns the names for `print_plates`.
 
 - Agents can [fit a service hatch](docs/fit-hatch.md) with one `scene_fit_hatch` recipe step. Feta sizes the opening for a group of recessed parts, fits a removable cover and four M3 fasteners, checks the withdrawal path and returns a motion plan.

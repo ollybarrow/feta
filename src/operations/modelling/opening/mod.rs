@@ -6,6 +6,7 @@ pub(super) mod pockets;
 mod project;
 pub(super) mod shelf;
 pub(super) mod split;
+pub(super) mod template;
 pub(super) mod vents;
 mod verify;
 
@@ -18,7 +19,7 @@ use serde_json::{json, Value};
 
 type Point = [f64; 2];
 
-pub(super) fn descriptors(name: &Value, scene: &Value) -> [Value; 8] {
+pub(super) fn descriptors(name: &Value, scene: &Value) -> [Value; 9] {
     [
         descriptor(name, scene),
         dados::descriptor(name, scene),
@@ -28,6 +29,7 @@ pub(super) fn descriptors(name: &Value, scene: &Value) -> [Value; 8] {
         vents::descriptor(name, scene),
         hatch::descriptor(name, scene),
         split::descriptor(name, scene),
+        template::descriptor(name, scene),
     ]
 }
 

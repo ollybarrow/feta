@@ -6,6 +6,7 @@ mod raster;
 mod reason;
 mod reconstruct;
 mod review;
+pub(super) mod template;
 
 pub(super) use review::Inspection;
 
@@ -19,7 +20,7 @@ type Result<T> = std::result::Result<T, Fault>;
 const FRONT: &str = "iVBORw0KGgoAAAANSUhEUgAAABQAAAAOAQAAAAAHvwFdAAAAJ0lEQVR4nGP8z/CRiYGBgeEAgwETAwMDBH9gQLAZGJgYBOBsRqh6AMPsBem7maFhAAAAAElFTkSuQmCC";
 const TOP: &str = "iVBORw0KGgoAAAANSUhEUgAAABQAAAAIAQAAAADR5uJAAAAAHElEQVR4nGP8z/CRiYGBgeEAgwETAwMDDDNCxQFb9ATdeWkhCQAAAABJRU5ErkJggg==";
 
-fn image_fields() -> Value {
+pub(super) fn image_fields() -> Value {
     json!({
         "imageBase64":{"type":"string","minLength":1,"description":"Inline PNG or JPEG with an isolated object and contrasting background."},
         "mode":{"type":"string","enum":["auto","alpha","dark","light"],"default":"auto"},
