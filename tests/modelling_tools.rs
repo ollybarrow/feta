@@ -12,6 +12,8 @@ mod fasteners;
 mod fit_opening;
 #[path = "modelling_tools/fit_pockets.rs"]
 mod fit_pockets;
+#[path = "modelling_tools/geared_rocker.rs"]
+mod geared_rocker;
 #[path = "modelling_tools/gears.rs"]
 mod gears;
 #[path = "modelling_tools/keyholes.rs"]

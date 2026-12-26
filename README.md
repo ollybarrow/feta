@@ -113,7 +113,7 @@ target/release/feta tools --name plan_disassembly
 
 The first command ranks `plan_disassembly` and `exploded_view`. The second shows the exact input schema and example. Use `ranked` for the order across groups and `groups` for details.
 
-MCP discovery mode exposes four tools for [363 operations](docs/agent-toolkit.md#discover-capabilities). Use `check_update` for version checks. After initialization, these [MCP `tools/call` parameters](docs/agent-interfaces.md#mcp) find `inspect`, get its schema and read the scene.
+MCP discovery mode exposes four tools for [364 operations](docs/agent-toolkit.md#discover-capabilities). Use `check_update` for version checks. After initialization, these [MCP `tools/call` parameters](docs/agent-interfaces.md#mcp) find `inspect`, get its schema and read the scene.
 
 ```jsonl
 {"name":"discover_tools","arguments":{"query":"how many parts?","details":true,"limit":3}}
@@ -153,7 +153,7 @@ Start `target/release/feta serve` and send one request per line to the **same pr
 
 The session starts empty at revision 0. The second `inspect` shows a **100 × 10 × 60 mm** base at revision 1. In full or compact MCP, use each `op` as the tool name and `args` as its arguments. In discovery mode, pass them to `call_tool` as `name` and `arguments`.
 
-- **Parametric assemblies** — [Generate and revise named parts](docs/assembly-recipes.md) with `model_recipe`. [Fit up to four dimensions together](docs/joint-fit.md), [fit a rocker to a requested swing](docs/fit-linkage.md), [fit gears on fixed pins](docs/fit-gears.md), [fit adjustable shelves](docs/fit-shelf-pins.md), [cut fixed joints](docs/fit-dados.md), lock approved parts and validate the assembly in one transaction.
+- **Parametric assemblies** — [Generate and revise named parts](docs/assembly-recipes.md) with `model_recipe`. [Fit up to four dimensions together](docs/joint-fit.md), [fit a rocker to a requested swing](docs/fit-linkage.md), [fit gears on fixed pins](docs/fit-gears.md), [drive a rocker directly from a gear](docs/fit-geared-rocker.md), [fit adjustable shelves](docs/fit-shelf-pins.md), [cut fixed joints](docs/fit-dados.md), lock approved parts and validate the assembly in one transaction.
 - **Edits** — Pass the latest revision as `ifRevision` where supported. On conflict, inspect again. Group changes in a [transaction](docs/agent-toolkit.md#make-a-reversible-change). Review proposed scenes before adopting them with `load`.
 - **Files** — For [JSON Lines](docs/agent-interfaces.md#json-lines), check `ok` and decode `result.pngBase64` or `result.dataBase64`. For [MCP](docs/agent-interfaces.md#mcp), check `isError` and retrieve images and resources from `content`. Attach files through the client when the server filesystem is remote.
 

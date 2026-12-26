@@ -192,6 +192,7 @@ pub(in crate::operations) fn descriptors() -> Vec<Value> {
     tools.push(super::transfer::descriptor(&name, &scene));
     tools.extend(super::opening::descriptors(&name, &scene));
     tools.push(super::linkage::descriptor(&name, &scene));
+    tools.push(super::gears::rocker::descriptor(&name, &scene));
     tools.push(super::gears::descriptor(&name, &scene));
     tools.push(super::fasteners::descriptor(&name, &scene));
     tools

@@ -2,17 +2,26 @@ use super::super::{pins::pin, positive};
 use super::{arg, Cycle, Part, Result, Value};
 use crate::model::{math::V, Contour, Plane, ProfileExtrusion, Shape};
 
-pub(super) struct Layout {
+pub(in super::super) struct Layout {
     pub shapes: [Shape; 5],
     pub report: Value,
     pub clearance: f64,
+    pub layer: f64,
+    pub bridge: f64,
+    pub stud_center: [f64; 2],
+    pub stud_bore: f64,
 }
 
 fn circle(center: [f64; 2], radius: f64) -> Contour {
     Contour::Circle { center, radius }
 }
 
-pub(super) fn design(pins: [&Part; 2], names: &[String; 5], args: &Value) -> Result<Layout> {
+pub(in super::super) fn design(
+    pins: [&Part; 2],
+    names: &[String; 5],
+    args: &Value,
+    drive_span: Option<[f64; 2]>,
+) -> Result<Layout> {
     let a = pin(pins[0])?;
     let b = pin(pins[1])?;
     if a.plane != b.plane {
@@ -35,8 +44,11 @@ pub(super) fn design(pins: [&Part; 2], names: &[String; 5], args: &Value) -> Res
     if !(0.00001..=0.005).contains(&clearance) || gap < 0.0001 {
         return Err("require boreClearanceMm 0.01 to 5 and axialGapMm at least 0.1".into());
     }
-    let lo = a.span[0].max(b.span[0]);
-    let hi = a.span[1].min(b.span[1]);
+    // A geared crank shares its layer with the input wheel. The coupler
+    // must pass above the highest pin, even on unequal shafts.
+    let drive = drive_span.unwrap_or(a.span);
+    let lo = a.span[0].max(b.span[0]).max(drive[0]);
+    let hi = a.span[1].min(b.span[1]).min(drive[1]);
     if thickness > hi - lo + 1e-12 {
         return Err("thicknessMm must fit within the shared pin span".into());
     }
@@ -56,7 +68,7 @@ pub(super) fn design(pins: [&Part; 2], names: &[String; 5], args: &Value) -> Res
     }
 
     let bottom = (lo + hi - thickness) / 2.;
-    let bridge = a.span[1].max(b.span[1]) + gap;
+    let bridge = a.span[1].max(b.span[1]).max(drive[1]) + gap;
     let normal = if a.plane == Plane::Xz { -1. } else { 1. };
     let mut axis = [0.; 3];
     axis[k] = normal;
@@ -121,5 +133,9 @@ pub(super) fn design(pins: [&Part; 2], names: &[String; 5], args: &Value) -> Res
         shapes,
         report,
         clearance,
+        layer: (lo + hi) / 2.,
+        bridge,
+        stud_center: x,
+        stud_bore: bore(stud),
     })
 }

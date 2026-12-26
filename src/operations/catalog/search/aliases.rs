@@ -10,6 +10,7 @@ const TASKS: &[(&str, &str)] = &[
     ("scene_fit_dados", "dado|dados|dado joints|joinery|housing joint|shelf groove|shelf grooves|fit shelves|shelf slots|divider slots|through dado"),
     ("scene_fit_shelf_pins", "shelf pins|adjustable shelf|adjustable shelves|shelf supports|shelf pegs|peg holes|shelf pin holes|shelf drilling|shelf support pins|shelf pin jig"),
     ("scene_fit_fasteners", "fit bolts|fit fasteners|fasteners|bolt length|bolt pattern|bolt and nut|nuts and bolts|fasten plates|bolt plates|bolt holes|through bolts|mounting bolts"),
+    ("scene_fit_geared_rocker", "geared rocker|gear linkage|geared linkage|gear driven rocker|geared crank|eccentric gear|geared push toy|push toy|flapping toy"),
     ("scene_fit_linkage", "four bar linkage|crank rocker|fit linkage|rocker swing|flap a wing|swing arm|flapping mechanism"),
     ("scene_fit_keyholes", "fit keyholes|keyhole mounting|hang on screws|hang on screw heads|wall screw slots|keyhole slots|hang a panel|keyhole mount|keyhole hanger"),
     ("scene_fit_gears", "gear pair|fit gears|mesh gears|meshing gears|spur gears|gear train|gear backlash|gears on pins|gears on axles"),

@@ -4,6 +4,8 @@ Use the `mechanics` group to check dimensions, loads and motion before building 
 
 For an editable four-bar assembly, [fit a crank rocker](fit-linkage.md) to a requested swing with `scene_fit_linkage`. Use `mech_four_bar` for both mathematical solutions at a single input angle.
 
+For a gear that also acts as a crank, [fit a geared rocker](fit-geared-rocker.md). Feta solves the position of the moving stud and cuts its bore directly into the driven gear.
+
 For gear geometry on existing pins, use [`scene_fit_gears`](fit-gears.md). Its motion ratio is the signed output speed divided by the input speed. For an external pair this is the negative reciprocal of the reduction ratio reported by `mech_spur_pair`.
 
 ## Example gearbox decision

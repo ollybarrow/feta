@@ -169,6 +169,7 @@ fn apply(input: &Session, op: &str, args: &Value) -> Result<(Value, Session)> {
         "scene_fit_shelf_pins" => return opening::shelf::solve(edit, args),
         "scene_fit_fasteners" => return fasteners::solve(edit, args),
         "scene_fit_linkage" => return linkage::solve(edit, args),
+        "scene_fit_geared_rocker" => return gears::rocker::solve(edit, args),
         "scene_fit_gears" => return gears::solve(edit, args),
         "scene_fit_pockets" => return opening::pockets::solve(edit, args),
         "scene_fit_keyholes" => return opening::keyholes::solve(edit, args),

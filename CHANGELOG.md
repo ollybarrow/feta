@@ -6,6 +6,8 @@
 
 ### Added
 
+- Agents can [drive a rocker from a gear](docs/fit-geared-rocker.md) with `scene_fit_geared_rocker`. One recipe step fits six moving parts, checks the stud hole and gear clearances, and returns a motion plan that keeps the gears and linkage in sync through a full cycle.
+
 - Agents can [fit adjustable shelves](docs/fit-shelf-pins.md) with `scene_fit_shelf_pins`. One recipe step drills blind rows in both sides, seats four pins per shelf and returns moves for changing heights without recutting the case.
 
 - Agents can [prepare multiple print plates](docs/print-plates.md) in one `print_plates` call. Feta chooses a build face for each named part, packs at full scale and returns a ZIP with a verified 3MF per bed and a placement report.

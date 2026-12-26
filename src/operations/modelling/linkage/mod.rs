@@ -1,6 +1,6 @@
 //! Turn a requested swing into five editable solids and a rigid motion plan.
 mod cycle;
-mod layout;
+pub(super) mod layout;
 mod schema;
 use super::{arg, candidate, optional, valid_name, Edit, Part, Result, Session};
 use crate::{collision::Collider, glb, inspect::import, model::Mesh, operations::spatial};
@@ -8,7 +8,7 @@ use cycle::Cycle;
 pub(super) use schema::descriptor;
 use serde_json::{json, Value};
 
-fn measure(meshes: [&Mesh; 7], clearance: f64) -> Result<Value> {
+pub(super) fn measure(meshes: [&Mesh; 7], clearance: f64) -> Result<Value> {
     let packed = import::glb(&glb::packed(&meshes)?)?;
     let mut decoded = meshes;
     for mesh in &mut decoded {
@@ -73,7 +73,8 @@ pub(super) fn solve(mut edit: Edit<'_>, args: &Value) -> Result<(Value, Session)
         shapes,
         mut report,
         clearance,
-    } = layout::design(pins.map(|i| &parts[i]), &names, args)?;
+        ..
+    } = layout::design(pins.map(|i| &parts[i]), &names, args, None)?;
     let colors = ["#D88841", "#168B89", "#5577AA", "#E2BD77", "#E2BD77"];
     let mut indices = [pins[0], pins[1], 0, 0, 0, 0, 0];
     for (i, (name, shape)) in names.into_iter().zip(shapes).enumerate() {

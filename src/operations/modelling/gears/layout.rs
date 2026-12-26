@@ -20,7 +20,7 @@ pub(super) struct Pair {
 }
 
 impl Pair {
-    pub fn new(pins: [&Part; 2], args: &Value) -> Result<Self> {
+    pub fn new(pins: [&Part; 2], args: &Value, width_key: &str) -> Result<Self> {
         let (a, b) = (pin(pins[0])?, pin(pins[1])?);
         if a.plane != b.plane {
             return Err("gear pins must have parallel axes".into());
@@ -28,10 +28,10 @@ impl Pair {
         let [u, v, k] = a.plane.axes();
         let (x, y) = (b.center[u] - a.center[u], b.center[v] - a.center[v]);
         let spacing = x.hypot(y);
-        let width = arg::<f64>(args, "faceWidthMm")? / 1000.;
+        let width = arg::<f64>(args, width_key)? / 1000.;
         let (lo, hi) = (a.span[0].max(b.span[0]), a.span[1].min(b.span[1]));
         if width <= 0. || width > hi - lo + 1e-12 || hi <= lo {
-            return Err("faceWidthMm must fit within the shared pin span".into());
+            return Err(format!("{width_key} must fit within the shared pin span").into());
         }
         let mut center = [a.center, b.center];
         for p in &mut center {

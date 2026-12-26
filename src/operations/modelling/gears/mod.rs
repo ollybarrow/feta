@@ -1,6 +1,7 @@
 //! Fit two external gears to fixed circular pins without moving either axis.
 mod check;
 mod layout;
+pub(super) mod rocker;
 
 use super::{arg, candidate, optional, valid_name, Edit, Part, Result, Session};
 use crate::operations::tool;
@@ -53,7 +54,7 @@ pub(super) fn solve(mut edit: Edit<'_>, args: &Value) -> Result<(Value, Session)
     {
         return Err("use two distinct gear names different from the pins".into());
     }
-    let pair = Pair::new(pins.map(|i| &parts[i]), args)?;
+    let pair = Pair::new(pins.map(|i| &parts[i]), args, "faceWidthMm")?;
     let mut wheels = [0; 2];
     for (i, name) in names.into_iter().enumerate() {
         let shape = pair.shape(i)?;
