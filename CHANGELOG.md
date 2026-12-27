@@ -6,6 +6,8 @@
 
 ### Added
 
+- Agents can [fit curved parts from partially visible dot grids](docs/partial-views.md). With one complete reference, `fit_surface_views` matches dots in tilted or obstructed views and rejects ambiguous matches or gaps in coverage before changing the assembly.
+
 - Agents can [orient curved parts for printing](docs/first-layer.md) with the new `firstLayer` option on `print_plates`. Feta searches tilted poses and rechecks the section area and balance margin in each exported 3MF.
 
 - Agents can [give fitted surfaces a wall](docs/thicken.md) with `scene_thicken`. One recipe step turns multiple measured faces into editable solids, preserves the original profiles and checks the sampled thickness in the native model and reopened GLB.

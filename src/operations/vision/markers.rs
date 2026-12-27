@@ -15,10 +15,10 @@ pub(in crate::operations) fn schema() -> Value {
     for key in ["rows", "columns"] {
         fields[key] = json!({"type":"integer","minimum":2,"maximum":64});
     }
-    fields["order"] = json!({"type":"string","enum":["rows","columns"],"default":"rows",
-        "description":"Group into disjoint horizontal or vertical bands. Dots within a band must also be separate along the band."});
+    fields["order"] = json!({"type":"string","enum":["rows","columns","epipolar"],"default":"rows",
+        "description":"Use disjoint rows or columns. In later views epipolar matches unordered, possibly incomplete dots to the complete first view. Keep the full rows and columns."});
     json!({"type":"object","required":["imageBase64","rows","columns"],
-        "description":"One dot per sample in matching top-to-bottom, left-to-right order. Pixel centres start at (0.5, 0.5).",
+        "description":"Grid dimensions refer to the full survey, even in partial views. Pixel centres start at (0.5, 0.5).",
         "properties":fields,"additionalProperties":false})
 }
 
@@ -44,6 +44,15 @@ pub(in crate::operations) fn extract(mut value: Value) -> Result<Vec<Vec<[f64; 2
     };
     let mask = serde_json::from_value::<Source>(value)?.decode()?;
     let mut dots = components(mask, rows * columns)?;
+
+    if dots.len() != rows * columns {
+        return Err(format!(
+            "found {} isolated markers, expected {}",
+            dots.len(),
+            rows * columns
+        )
+        .into());
+    }
 
     // Sorting only by centre could silently swap markers in tilted views.
     // Require a separating cut between consecutive bands and adjacent dots.
@@ -72,6 +81,30 @@ pub(in crate::operations) fn extract(mut value: Value) -> Result<Vec<Vec<[f64; 2
         }
     }
     Ok(grid)
+}
+
+// Only the epipolar path permits missing dots. The caller has already
+// validated the complete first grid and supplies its dimensions.
+pub(in crate::operations) fn unordered(
+    mut value: Value,
+    rows: usize,
+    columns: usize,
+) -> Result<Vec<[f64; 2]>> {
+    let fields = value.as_object_mut().ok_or("expected a marker grid")?;
+    if fields.contains_key("crop") || fields.remove("order") != Some(json!("epipolar")) {
+        return Err("expected a full calibrated image with epipolar matching".into());
+    }
+    for (key, size) in [("rows", rows), ("columns", columns)] {
+        if fields.remove(key).and_then(|n| n.as_u64()) != Some(size as u64) {
+            return Err(format!("expected the first view's {size} {key}").into());
+        }
+    }
+    let mask = serde_json::from_value::<Source>(value)?.decode()?;
+    let dots = components(mask, rows * columns)?;
+    if dots.is_empty() {
+        return Err("expected at least one visible marker".into());
+    }
+    Ok(dots.into_iter().map(|dot| dot.centre).collect())
 }
 
 struct Dot {
@@ -121,9 +154,6 @@ fn components(mut mask: Mask, count: usize) -> Result<Vec<Dot>> {
             high,
             centre: sum.map(|s| s / area),
         });
-    }
-    if dots.len() != count {
-        return Err(format!("found {} isolated markers, expected {count}", dots.len()).into());
     }
     Ok(dots)
 }

@@ -11,7 +11,7 @@ pub(in crate::operations::fit_surface) fn descriptor(fit: &Value) -> Value {
     }
     let xyz = json!({"type":"array","minItems":3,"maxItems":3,"items":{"type":"number"}});
     fields["views"] = json!({"type":"array","minItems":2,"maxItems":8,
-        "description":"Undistorted square-pixel perspective views. Give either ordered pixels or a dot image for each view.",
+        "description":"Undistorted square-pixel perspective views. First view requires a complete ordered grid. Later marker images may use epipolar order with partial visibility. Every station needs two views.",
         "items":{"type":"object","additionalProperties":false,
             "required":["eye","target","up","focalPx","principalPx"],
             "oneOf":[{"required":["pixels"]},{"required":["markers"]}],
@@ -29,7 +29,7 @@ pub(in crate::operations::fit_surface) fn descriptor(fit: &Value) -> Value {
     fields["maxReprojectionPx"] = json!({"type":"number","minimum":0,"maximum":10,"default":0.75,
         "description":"Reject any reconstructed sample farther than this many pixels from its measured position in any view."});
     let mut d = tool("fit_surface_views",
-        "Reconstruct an editable spline surface from calibrated stereo images of isolated dots or matching pixel grids. Supply eye and target in the input unit, up in world coordinates. Verify against independent XYZ checkpoints and Packed geometry. Use as a model_recipe generator or put the returned part on pass.",
+        "Reconstruct an editable spline surface from calibrated stereo images of isolated dots or matching pixel grids. Use markers.order=epipolar for tilted or partial secondary captures. Ambiguous assignments fail. Supply eye and target in the input unit, up in world coordinates. Verify against independent XYZ checkpoints and Packed geometry. Use as a model_recipe generator or put the returned part on pass.",
         fields,&["name","views","tolerance"]);
     d["inputSchema"]["examples"] = json!([{
         "name":"Hood","unit":"mm","tolerance":0.2,"flip":true,

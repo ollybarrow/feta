@@ -2,6 +2,7 @@
 
 from base64 import b64encode
 from io import BytesIO
+from math import cos, radians, sin
 
 from PIL import Image
 
@@ -60,16 +61,20 @@ def witnesses(names):
     ]) for name in names]
 
 
-def image(name, eye, focal, centre):
+def image(name, eye, focal, centre, *, size=SIZE, angle=0, hidden=None):
     # Pinhole projections looking along -Z. Pixel (0, 0) is centred at (.5, .5).
-    bitmap = Image.new("L", SIZE, 255)
+    bitmap = Image.new("L", size, 255)
+    c, s = cos(angle), sin(angle)
     for row in range(5):
         for col in range(5):
+            if col == hidden:
+                continue
             x, y, z = surface(name, col/4, row/4)
             scale = focal / (eye[2] - z)
-            u = centre[0] + (x-eye[0])*scale
-            v = centre[1] - (y-eye[1])*scale
-            if not (6 < u < SIZE[0]-6 and 6 < v < SIZE[1]-6):
+            dx, dy = x-eye[0], y-eye[1]
+            u = centre[0] + (c*dx+s*dy)*scale
+            v = centre[1] + (s*dx-c*dy)*scale
+            if not (6 < u < size[0]-6 and 6 < v < size[1]-6):
                 raise ValueError("Survey marker outside the crop")
             for j in range(int(v)-5, int(v)+6):
                 for i in range(int(u)-5, int(u)+6):
@@ -80,7 +85,7 @@ def image(name, eye, focal, centre):
     return encoded.getvalue()
 
 
-def survey(name, folder):
+def capture(name, folder, label, offset, *, rise=0, roll=0, size=SIZE, hidden=None, order="columns"):
     # Each view is cropped to one part. The full sensor's principal point
     # can lie outside that crop. Calibration uses millimetres throughout.
     if name == VISOR:
@@ -88,14 +93,18 @@ def survey(name, folder):
     else:
         x = -770 if name.endswith("L") else 770
         y, z, pitch = 107 + 37*(int(name.split()[2])-1), -120, 6
-    views = []
-    for label, offset in [("left", -500), ("right", 500)]:
-        eye = [x+offset, y, z+1600]
-        principal = [SIZE[0]/2 + pitch*offset, SIZE[1]/2]
-        focal = 1600*pitch
-        raw = image(name, eye, focal, principal)
-        (folder / f"{name}-{label}.png").write_bytes(raw)
-        marks = dict(rows=5, columns=5, order="columns", imageBase64=b64encode(raw).decode("ascii"))
-        views.append(dict(eye=eye, target=[eye[0], y, z], up=[0, 1, 0],
-                          focalPx=focal, principalPx=principal, markers=marks))
-    return views
+    eye = [x+offset, y+rise, z+1600]
+    focal = 1600*pitch
+    angle = radians(roll)
+    c, s = cos(angle), sin(angle)
+    principal = [size[0]/2 + pitch*(offset*c+rise*s), size[1]/2 + pitch*(offset*s-rise*c)]
+    raw = image(name, eye, focal, principal, size=size, angle=angle, hidden=hidden)
+    (folder / f"{name}-{label}.png").write_bytes(raw)
+    marks = dict(rows=5, columns=5, order=order, imageBase64=b64encode(raw).decode("ascii"))
+    up = [-s, c, 0] if roll else [0, 1, 0]
+    return dict(eye=eye, target=[eye[0], eye[1], z], up=up,
+                focalPx=focal, principalPx=principal, markers=marks)
+
+
+def survey(name, folder):
+    return [capture(name, folder, "left", -500), capture(name, folder, "right", 500)]

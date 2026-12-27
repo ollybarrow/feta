@@ -39,7 +39,7 @@ For a [panel cutting sheet](docs/panel-cut-sheet.md), pass the committed part na
 
 For a [full-size drilling template](docs/drill-template.md), call `drill_template` on the committed profile extrusion with `ifRevision`. Confirm the mounting side, recheck `check` against the exported GLB and attach the PDF. Ask the user to print at actual size and verify both 50 mm scales.
 
-For [calibrated stereo](docs/fit-surface-views.md), pass matched pixel grids or isolated dot images and the camera poses to `fit_surface_views`. Inspect parallax and reprojection errors, then check independent geometry on the exported GLB.
+For [calibrated stereo](docs/fit-surface-views.md), pass matched pixel grids or isolated dot images and the camera poses to `fit_surface_views`. For [partial views](docs/partial-views.md), start with a complete ordered grid and use `markers.order: epipolar` on later images. Inspect coverage, parallax and reprojection errors, then check independent geometry on the exported GLB.
 
 To [add a wall to a measured surface](docs/thicken.md), use `scene_thicken` in a guarded recipe. Choose the free side from the assembly, lock the other parts and check both sets of wall samples. Verify mounting clearance and print orientation separately.
 

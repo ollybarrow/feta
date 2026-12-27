@@ -1,6 +1,7 @@
 //! Intersect calibrated sight lines, then let the ordinary grid fitter
 //! check the editable surface and its Packed representation.
 mod camera;
+mod epipolar;
 mod schema;
 pub(super) use schema::descriptor;
 
@@ -12,18 +13,19 @@ use crate::{
 use camera::Camera;
 use serde_json::{json, Value};
 
+type Observation<'a> = (usize, &'a Camera, Pixel);
 type Pixel = [f64; 2];
 type Result<T> = std::result::Result<T, Fault>;
 
 // Minimise the squared perpendicular distance to every ray. Each
 // projector I - ddᵀ is symmetric and idempotent. Work relative to the
 // first eye so a large common world translation cancels out.
-fn intersect(views: &[Camera], row: usize, col: usize) -> Result<V> {
-    let origin = views[0].eye;
+fn intersect(views: &[Observation]) -> Result<V> {
+    let origin = views[0].1.eye;
     let mut system = Matrix::new(3);
     let mut rhs = [0.; 3];
-    for view in views {
-        let d = view.ray(view.points[row][col])?;
+    for &(_, view, pixel) in views {
+        let d = view.ray(pixel)?;
         let offset = sub(view.eye, origin);
         for i in 0..3 {
             system.add(1., &[(i, 1.)]);
@@ -39,10 +41,10 @@ fn intersect(views: &[Camera], row: usize, col: usize) -> Result<V> {
 
 // At least one pair must constrain depth. Nearly opposing sight lines
 // are just as ill-conditioned as nearly parallel ones.
-fn angle(views: &[Camera], point: V) -> Result<f64> {
+fn angle(views: &[Observation], point: V) -> Result<f64> {
     let mut best: f64 = 0.;
     let mut directions = Vec::new();
-    for view in views {
+    for &(_, view, _) in views {
         let d = unit(sub(point, view.eye)).ok_or("point at camera centre")?;
         for &other in &directions {
             let n = cross(d, other);
@@ -72,10 +74,11 @@ pub(super) fn reconstruct(args: &mut Value) -> Result<Value> {
     if !(2..=8).contains(&input.len()) {
         return Err("expected 2..8 calibrated views".into());
     }
-    let views = input
-        .into_iter()
-        .map(Camera::read)
-        .collect::<Result<Vec<_>>>()?;
+    let mut views = Vec::with_capacity(input.len());
+    for value in input {
+        let view = Camera::read(value, views.first(), limit)?;
+        views.push(view);
+    }
     let rows = views[0].points.len();
     let cols = views[0].points[0].len();
     if views
@@ -89,11 +92,25 @@ pub(super) fn reconstruct(args: &mut Value) -> Result<Value> {
     let mut peak = 0.;
     let mut worst = [0; 3];
     let mut sum = 0.;
+    let mut counts = vec![0; views.len()];
+    let mut fewest = views.len();
+    let mut seen = Vec::with_capacity(views.len());
     for (j, row) in grid.iter_mut().enumerate() {
         for (i, p) in row.iter_mut().enumerate() {
-            *p = intersect(&views, j, i)?;
+            seen.clear();
             for (k, view) in views.iter().enumerate() {
-                let err = view.error(*p, view.points[j][i])?;
+                if let Some(pixel) = view.points[j][i] {
+                    seen.push((k, view, pixel));
+                    counts[k] += 1usize;
+                }
+            }
+            if seen.len() < 2 {
+                return Err(format!("insufficient camera coverage at row {j} column {i}").into());
+            }
+            fewest = fewest.min(seen.len());
+            *p = intersect(&seen)?;
+            for &(k, view, pixel) in &seen {
+                let err = view.error(*p, pixel)?;
                 if !err.is_finite() || err > limit {
                     return Err(format!("view {k} row {j} column {i}: reprojection error {err:.5} px exceeds {limit}").into());
                 }
@@ -103,7 +120,7 @@ pub(super) fn reconstruct(args: &mut Value) -> Result<Value> {
                 }
                 sum += err * err;
             }
-            let a = angle(&views, *p)?;
+            let a = angle(&seen, *p)?;
             if a < minimum {
                 return Err(format!(
                     "row {j} column {i}: triangulation angle {a:.5}° below {minimum}°"
@@ -114,12 +131,18 @@ pub(super) fn reconstruct(args: &mut Value) -> Result<Value> {
         }
     }
     fields.insert("grid".into(), serde_json::to_value(grid)?);
-    Ok(
-        json!({"views":views.len(),"points":rows*cols,"minAngleDeg":smallest,
-        "maxReprojectionPx":peak,"rmsReprojectionPx":(sum / (rows*cols*views.len()) as f64).sqrt(),
-        "worst":{"view":worst[0],"row":worst[1],"column":worst[2]}}),
-    )
+    let observations: usize = counts.iter().sum();
+    let mut result = json!({"views":views.len(),"points":rows*cols,"minAngleDeg":smallest,
+        "maxReprojectionPx":peak,"rmsReprojectionPx":(sum / observations as f64).sqrt(),
+        "worst":{"view":worst[0],"row":worst[1],"column":worst[2]}});
+    if views.iter().any(|v| v.matched) {
+        result["correspondence"] = json!({"observations":observations,"matchedPerView":counts,
+            "minViewsPerPoint":fewest});
+    }
+    Ok(result)
 }
 
+#[cfg(test)]
+mod partial_tests;
 #[cfg(test)]
 mod tests;

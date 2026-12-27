@@ -68,7 +68,7 @@ Use the same requests in `feta serve` or pass each `args` object directly to `di
 | `hang on screws` | [`scene_fit_keyholes`](fit-keyholes.md) | Infer mounting slots from fixed screws and check entry, travel and overlap. |
 | `fit opening` | [`scene_fit_opening`](fit-opening.md) | Cut a panel to clear a named component, including keyed outlines. |
 | `plate with slots` | `extrude_profile` | Make an editable part from an outline and through cuts. |
-| `calibrated stereo` | [`fit_surface_views`](fit-surface-views.md) | Recover a curved part from corresponding image points or isolated dot grids. |
+| `calibrated stereo` | [`fit_surface_views`](fit-surface-views.md) | Recover a curved part from corresponding image points or isolated dot grids, including [partial views](partial-views.md). |
 | `fit surface to grid` | `fit_surface` | Fit an editable spline through measured points. |
 | `thicken surface` | [`scene_thicken`](thicken.md) | Turn fitted skins into editable solids and check sampled walls. |
 | `verify assembly surfaces` | [`verify_surfaces`](surface-checks.md) | Check multiple named parts in one GLB request. |
