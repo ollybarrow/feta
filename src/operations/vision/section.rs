@@ -13,12 +13,37 @@ pub(in crate::operations) enum Trace {
     Lower,
 }
 
+pub(in crate::operations) struct Drawing {
+    pub origin: V,
+    pub right: V,
+    pub down: V,
+    columns: Vec<(usize, usize, usize)>,
+}
+
+impl Drawing {
+    pub fn points(&self, trace: Trace) -> Vec<V> {
+        self.columns
+            .iter()
+            .map(|&(x, first, after)| {
+                let y = match trace {
+                    Trace::Center => (first + after) as f64 / 2.,
+                    Trace::Upper => first as f64,
+                    Trace::Lower => after as f64,
+                };
+                add(
+                    self.origin,
+                    add(scale(self.right, x as f64 + 0.5), scale(self.down, y)),
+                )
+            })
+            .collect()
+    }
+}
+
 pub(in crate::operations) fn read(
     mut input: Value,
-    trace: Trace,
     remaining: usize,
     pixels: &mut usize,
-) -> Result<Vec<V>> {
+) -> Result<Drawing> {
     if input.get("crop").is_some() {
         return Err("supply a complete section image with its calibrated origin".into());
     }
@@ -49,7 +74,7 @@ pub(in crate::operations) fn read(
     if end - left > remaining {
         return Err("at most 16384 traced columns and checkpoints in total".into());
     }
-    let mut points = Vec::with_capacity(end - left);
+    let mut columns = Vec::with_capacity(end - left);
     let mut previous = None;
     for x in left..end {
         let marked = |y: usize| mask.bits[y * mask.width + x];
@@ -68,15 +93,12 @@ pub(in crate::operations) fn read(
             }
         }
         previous = Some((first, after));
-        let y = match trace {
-            Trace::Center => (first + after) as f64 / 2.,
-            Trace::Upper => first as f64,
-            Trace::Lower => after as f64,
-        };
-        points.push(add(
-            origin,
-            add(scale(right, x as f64 + 0.5), scale(down, y)),
-        ));
+        columns.push((x, first, after));
     }
-    Ok(points)
+    Ok(Drawing {
+        origin,
+        right,
+        down,
+        columns,
+    })
 }

@@ -167,3 +167,33 @@ fn edge_supported_tiles_require_enough_material_on_each_placement() {
     job["firstLayer"]["minAreaMm2"] = json!(40.01);
     assert!(run(&mut s, TOOL, job).is_err());
 }
+
+// A rotated tile needs a support plane spanning the gap. No triangle
+// normal points along this plane's normal, and the short bed rules out
+// balancing on the ends.
+#[test]
+fn tilt_to_rest_on_separate_edges() {
+    let ring: Vec<_> = [
+        [-10., -2.],
+        [0., -1.],
+        [10., -2.],
+        [10., 2.],
+        [0., 1.],
+        [-10., 2.],
+    ]
+    .map(|[x, y]| [0.8 * x - 0.6 * y, 0.6 * x + 0.8 * y, 0.])
+    .to_vec();
+    let other: Vec<_> = ring.iter().map(|p| [p[0], p[1], 20.]).collect();
+    let tile = json!({"type":"section_loft","sections":[ring,other]});
+    let mut s = Session::default();
+    let mut job = json!({"scene":{"version":1,"unit":"mm","name":"Tilting","parts":[
+        {"name":"A","shape":tile}]},"parts":["A"],"bedMm":[32,32,4.1],
+        "firstLayer":{"heightMm":0.2,"minAreaMm2":39.99,"minMarginMm":9.99}});
+    let result = run(&mut s, TOOL, job.clone()).unwrap();
+    let p = &result["manifest"]["plates"][0]["placements"][0];
+    near(&p["contact_mm2"], 0.);
+    near(&p["first_layer"]["margin_mm"], 10.);
+    assert!((p["first_layer"]["area_mm2"].as_f64().unwrap() - 40.).abs() < 0.001);
+    job["firstLayer"]["minAreaMm2"] = json!(40.01);
+    assert!(run(&mut s, TOOL, job).is_err());
+}

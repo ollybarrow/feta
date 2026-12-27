@@ -1,4 +1,5 @@
 //! Predict support demand and rank possible build directions before slicing.
+mod balance;
 use super::V;
 use crate::model::math::{add, cross, dot, scale, sub, unit};
 use std::collections::BTreeSet;
@@ -18,17 +19,19 @@ struct Face {
     center: V,
 }
 
+const AXES: [V; 6] = [
+    [0., 1., 0.],
+    [0., -1., 0.],
+    [1., 0., 0.],
+    [-1., 0., 0.],
+    [0., 0., 1.],
+    [0., 0., -1.],
+];
+
 // Use both large faces and distributed samples. Many small facets can
 // describe a better base on a curved part than any single broad face.
 fn candidates(faces: &[Face]) -> Vec<V> {
-    let mut normals = vec![
-        [0., 1., 0.],
-        [0., -1., 0.],
-        [1., 0., 0.],
-        [-1., 0., 0.],
-        [0., 0., 1.],
-        [0., 0., -1.],
-    ];
+    let mut normals = AXES.to_vec();
     let mut ranked: Vec<_> = faces.iter().collect();
     ranked.sort_by(|a, b| b.length.total_cmp(&a.length));
     let mut seen = BTreeSet::new();
@@ -54,7 +57,12 @@ fn candidates(faces: &[Face]) -> Vec<V> {
     normals
 }
 
-pub(super) fn rank(indices: &[u32], points: &[V], layer: f64, ceiling: f64) -> Vec<Direction> {
+pub(super) fn rank<'a>(
+    indices: &'a [u32],
+    points: &'a [V],
+    layer: f64,
+    ceiling: f64,
+) -> impl Iterator<Item = Direction> + 'a {
     let faces: Vec<_> = indices
         .as_chunks::<3>()
         .0
@@ -69,9 +77,28 @@ pub(super) fn rank(indices: &[u32], points: &[V], layer: f64, ceiling: f64) -> V
             }
         })
         .collect();
+    // Preserve existing choices. Only search for multi-edge supports
+    // after every sampled face normal failed the caller's first-layer checks.
+    [false, true].into_iter().flat_map(move |fallback| {
+        let normals = if fallback {
+            balance::normals(points, indices)
+        } else {
+            candidates(&faces)
+        };
+        order(&faces, points, layer, ceiling, normals)
+    })
+}
+
+fn order(
+    faces: &[Face],
+    points: &[V],
+    layer: f64,
+    ceiling: f64,
+    normals: Vec<V>,
+) -> Vec<Direction> {
     let mut choices = vec![];
     let limit = (45.000001_f64).to_radians().sin();
-    for up in candidates(&faces) {
+    for up in normals {
         let (mut bed, mut top) = (f64::INFINITY, f64::NEG_INFINITY);
         for &p in points {
             let h = dot(up, p);
@@ -90,7 +117,7 @@ pub(super) fn rank(indices: &[u32], points: &[V], layer: f64, ceiling: f64) -> V
             overhang: 0.,
             cost: 0.,
         };
-        for face in &faces {
+        for face in faces {
             let down = -dot(face.area, up);
             if down <= limit * face.length {
                 continue;

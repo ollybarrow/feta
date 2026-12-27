@@ -2,7 +2,7 @@
 
 Use [model_recipe](model-recipes.md) when several parts share dimensions or must change together. A recipe can start from an empty session, build the geometry and check the assembly in one MCP request. Save the recipe and its inputs so the next revision can reuse the same dimensions.
 
-Surface generators accept [XYZ measurements](spline-surfaces.md), [calibrated image observations](fit-surface-views.md) or [section drawings](section-drawings.md). Use `replace: true` to re-fit an existing part and keep its finish.
+Surface generators accept [XYZ measurements](spline-surfaces.md), [calibrated image observations](fit-surface-views.md) or [section drawings](section-drawings.md). For variable wall thickness, [fit both edges of filled sections](solid-sections.md) with `fit_solid_sections`. Use `replace: true` to re-fit an existing part and keep its finish.
 
 ## Try two revisions
 

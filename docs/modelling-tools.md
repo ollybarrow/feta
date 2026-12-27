@@ -10,7 +10,7 @@ Use [`revolve_profile`](revolve-profile.md) to turn a dimensioned cross-section 
 
 Use [`extrude_profile`](profile-extrusion.md) to make a native solid from a dimensioned outline and through cuts or a resolved sketch. Both this tool and `fit_surface` return a proposed `part` for `put`.
 
-Use [`fit_surface_sections`](section-drawings.md) to loft a spline through calibrated drawings of different sections. Each image gives a stroke or filled profile at one station.
+Use [`fit_surface_sections`](section-drawings.md) to loft a spline through calibrated drawings of different sections. Each image gives a stroke or filled profile at one station. For a closed part with two measured faces, use [`fit_solid_sections`](solid-sections.md).
 
 Use [`fit_surface_views`](fit-surface-views.md) for two to eight calibrated views of the same surface. Supply dot images or matching pixel grids. Inspect parallax and reprojection errors before accepting a fit.
 

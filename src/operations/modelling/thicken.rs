@@ -52,7 +52,7 @@ fn faces(mesh: &Mesh) -> BTreeSet<Face> {
         .collect()
 }
 
-fn screen(mesh: &Mesh, wall: f64) -> Result<Value> {
+pub(in crate::operations) fn screen(mesh: &Mesh, wall: f64) -> Result<Value> {
     // Overhang is a separate, orientation-dependent print decision.
     let mut info = manufacture::inspect_meshes(&[mesh], wall, 90.)?;
     let p = &mut info["parts"][0];

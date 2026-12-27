@@ -3,6 +3,7 @@ mod fit;
 mod layout;
 pub(super) mod panel;
 mod patch;
+mod solid;
 #[cfg(test)]
 mod tests;
 
@@ -36,6 +37,11 @@ pub struct SplineSurface {
 struct Axes {
     u: Vec<f64>,
     v: Vec<f64>,
+}
+
+fn locate(axis: &[f64], x: f64) -> (usize, f64) {
+    let i = axis.partition_point(|&t| t <= x).clamp(1, axis.len() - 1) - 1;
+    (i, (x - axis[i]) / (axis[i + 1] - axis[i]))
 }
 
 fn knots(values: Option<&[f64]>, n: usize) -> Result<Vec<f64>, String> {

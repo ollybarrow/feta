@@ -27,7 +27,8 @@ def selection(call, source, rev, case):
               "Keep everything at full scale and leave the design unchanged.")
     scene = json.loads(source)
     parts = {p["name"]: p for p in scene["parts"]}
-    grid = parts[names[0]]["shape"]["surface"]["grid"]
+    shape = parts[names[0]]["shape"]
+    grid = shape["sections"] if shape["type"] == "section_loft" else shape["surface"]["grid"]
     pick = grid[len(grid) // 2][len(grid[0]) // 2]
     brief = dict(scene=scene["name"], part=names[0], targets=names, instruction=intent,
                  pointSource="pickedSurface", pointM=pick, lockParts=list(parts))
@@ -54,7 +55,7 @@ def control(call, args):
     return dict(plates=0, placedParts=0, noFlatContact=names)
 
 
-def run(send, folder, output, baseline):
+def run(send, folder, output, baseline, feta=None):
     call, calls = record_calls(send)
     ranked = call("discover_tools", dict(query="orient curved parts for printing", limit=4))["ranked"]
     fields = call("discover_tools", dict(name=TOOL))["tool"]["inputSchema"]["properties"]
@@ -81,7 +82,20 @@ def run(send, folder, output, baseline):
             manifest = package.read("manifest.json")
         if json.loads(manifest)["scale"] != 1:
             raise ValueError("Expected full-scale delivery")
-        summary = verify(plates, args, (folder / "panels.3mf").read_bytes())
+        selected = [p for p in source["parts"] if p["name"] in request["targets"]]
+        if all(p["shape"]["type"] == "section_loft" for p in selected):
+            # A two-sided fit goes directly to the bed. Export an independent
+            # unplaced 3MF for comparison without changing the live assembly.
+            group = call("scene_extract", dict(parts=request["targets"], name="Solids", ifRevision=rev))
+            with server(feta) as inspection:
+                isolated, extra = record_calls(client(inspection))
+                loaded = isolated("load", dict(scene=group["scene"], ifRevision=0))
+                reference = isolated("export", dict(format="3mf", ifRevision=loaded["revision"]))
+                calls.extend(extra)
+            (output / "solids.3mf").write_bytes(reference)
+        else:
+            reference = (folder / "panels.3mf").read_bytes()
+        summary = verify(plates, args, reference)
         (output / "manifest.json").write_bytes(manifest)
     if calibrate.export(call, rev) != before:
         raise ValueError("Plate preparation changed the scene or GLB")
@@ -96,7 +110,7 @@ def run(send, folder, output, baseline):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("feta")
-    parser.add_argument("source", type=Path, help="Output directory of thicken.py")
+    parser.add_argument("source", type=Path, help="Output directory of thicken.py or solid_sections.py")
     parser.add_argument("--case", choices=["caldera", "display", "both"], default="both")
     parser.add_argument("--control", action="store_true", help="Require flat contact on a principal face")
     parser.add_argument("-o", "--output", type=Path, required=True)
@@ -107,7 +121,7 @@ def main():
         results = {}
         for case in cases:
             with server(args.feta) as child:
-                results[case] = run(client(child), args.source / case, args.output / case, args.control)
+                results[case] = run(client(child), args.source / case, args.output / case, args.control, args.feta)
         print(pretty(results), end="")
     except (RuntimeError, OSError, ValueError, TypeError, KeyError, IndexError, BadZipFile) as error:
         parser.error(str(error))

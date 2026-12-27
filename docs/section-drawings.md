@@ -2,7 +2,7 @@
 
 > Give this visor the curled lip in the section drawings. Leave the display, case and mounting posts fixed.
 
-Search [MCP discovery](agent-interfaces.md#mcp) for `section drawings`. With the selected part, scene revision and dimensioned sections, the agent can use `fit_surface_sections` to produce an editable [spline surface](spline-surfaces.md). Each drawing shows a different cut across the part. For perspective photos of the same marked surface use [calibrated views](fit-surface-views.md).
+Search [MCP discovery](agent-interfaces.md#mcp) for `section drawings`. With the selected part, scene revision and dimensioned sections, the agent can use `fit_surface_sections` to produce an editable [spline surface](spline-surfaces.md). Each drawing shows a different cut across the part. To use both edges together, [fit a closed solid](solid-sections.md). For perspective photos of the same marked surface use [calibrated views](fit-surface-views.md).
 
 ## Register the cuts
 

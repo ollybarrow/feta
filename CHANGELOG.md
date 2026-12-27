@@ -6,6 +6,10 @@
 
 ### Added
 
+- Agents can [fit closed solids from filled section drawings](docs/solid-sections.md) with `fit_solid_sections`. One recipe step per part follows both edges, preserves changing thickness and checks the native and exported meshes. Flat edges shared with curved profiles now avoid collapsed cap triangles.
+
+- [First-layer placement](docs/first-layer.md) can now balance curved solids on separate edges when no sampled face works. Feta rechecks the same contact area and balance limits in each exported 3MF.
+
 - Agents can [loft editable surfaces from section drawings](docs/section-drawings.md) with `fit_surface_sections`. Feta traces the profiles, fits a shared spline and checks every measured column against both native and exported geometry.
 
 - Agents can [fit curved parts from partially visible dot grids](docs/partial-views.md). With one complete reference, `fit_surface_views` matches dots in tilted or obstructed views and rejects ambiguous matches or gaps in coverage before changing the assembly.

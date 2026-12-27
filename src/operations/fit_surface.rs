@@ -1,5 +1,6 @@
 //! Compress measured samples into a verified, editable surface without changing the scene.
 mod sections;
+mod solid;
 mod views;
 
 use super::{surface_error::measure, tool, Fault, Session};
@@ -43,7 +44,8 @@ pub(super) fn descriptors() -> Vec<Value> {
     }]);
     let stereo = views::descriptor(&d);
     let drawings = sections::descriptor(&d);
-    vec![d, stereo, drawings]
+    let solid = solid::descriptor(&drawings);
+    vec![d, stereo, drawings, solid]
 }
 
 #[derive(Deserialize)]
@@ -60,6 +62,9 @@ struct Request {
 }
 
 pub(super) fn run(_: &Session, op: &str, mut args: Value) -> Result<Value, Fault> {
+    if op == "fit_solid_sections" {
+        return solid::run(args);
+    }
     if op == "fit_surface_sections" {
         return sections::run(args);
     }

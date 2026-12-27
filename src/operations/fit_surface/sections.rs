@@ -66,8 +66,9 @@ pub(super) fn run(mut args: Value) -> Result<Value, Fault> {
     let mut pixels = 0;
     let mut grid = Vec::with_capacity(drawings.len());
     for (i, drawing) in drawings.into_iter().enumerate() {
-        let row = section::read(drawing, trace, MAX_POINTS - observations, &mut pixels)
-            .map_err(|e| format!("sections[{i}]: {}", e.message))?;
+        let row = section::read(drawing, MAX_POINTS - observations, &mut pixels)
+            .map_err(|e| format!("sections[{i}]: {}", e.message))?
+            .points(trace);
         observations += row.len();
         grid.push(row);
     }

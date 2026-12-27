@@ -35,6 +35,8 @@ These example limits are screening criteria. They cannot establish bed adhesion.
 
 Feta tries the six principal directions and up to 256 directions from mesh face normals. It samples large faces and a spread of smaller faces. For overhangs beyond 45°, it ranks poses by projected area weighted by height above the first cut. This estimate can double-count overlapping projections and ignores material underneath. An [orientation study by Ding](https://doi.org/10.54254/2755-2721/2026.36407) discusses this approximation. [OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer/blob/v2.5.4/src/libslic3r/Orient.cpp#L136-L166) also uses candidate normals in its orientation search.
 
+If none of these directions works, Feta looks for a bed plane spanning several separate edges. It starts from the six principal directions, projects the uniform-density centre of mass towards the outer hull and tries the resulting plane normals. It refines each direction up to four times. The hull only suggests orientations. The actual material in the [first layer of each solid](solid-sections.md) must still meet both limits.
+
 For each part, Feta keeps the first passing direction with a fitting footprint. It tests in-plane rotations along sampled edges of the projected convex hull, then allows quarter turns during packing. Sampling can miss a feasible pose. Failed limits or an incomplete plate set stop the whole request.
 
 Open `manifest.json` in the returned ZIP. For each placement with `up: "custom"`, inspect `first_layer`.

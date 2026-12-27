@@ -17,7 +17,7 @@ mod projection;
 pub(in crate::operations) mod recipe;
 pub(in crate::operations) mod registration;
 mod schema;
-mod thicken;
+pub(super) mod thicken;
 mod transfer;
 use super::Fault;
 use crate::{

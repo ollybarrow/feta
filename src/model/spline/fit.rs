@@ -1,5 +1,5 @@
 use super::patch::{length, patches, point};
-use super::{knots, Axes, SplineSurface};
+use super::{knots, locate, Axes, SplineSurface};
 use crate::model::math::{add, scale, sub, valid_coord, valid_length, within_tolerance, V};
 
 pub(crate) struct Fit {
@@ -11,11 +11,6 @@ pub(crate) struct Fit {
     pub accepted: bool,
     pub iterations: usize,
     pub worst: [usize; 2],
-}
-
-fn locate(axis: &[f64], x: f64) -> (usize, f64) {
-    let i = axis.partition_point(|&t| t <= x).clamp(1, axis.len() - 1) - 1;
-    (i, (x - axis[i]) / (axis[i + 1] - axis[i]))
 }
 
 fn pick(values: &[f64], indices: &[usize]) -> Vec<f64> {
@@ -80,12 +75,21 @@ impl SplineSurface {
     pub(crate) fn fit(&self, max_rows: usize, max_cols: usize) -> Result<Fit, String> {
         let axes = self.axes()?;
         let indices = vec![(0..axes.u.len()).collect(); axes.v.len()];
-        self.refine(Survey { axes, indices }, max_rows, max_cols)
+        self.refine(Survey { axes, indices }, max_rows, max_cols, false)
     }
 
     // A drawing contributes one sample for every occupied pixel column.
     // Only the final control net must be rectangular and at most 64 × 64.
     pub(crate) fn fit_sections(&self, max_rows: usize, max_cols: usize) -> Result<Fit, String> {
+        self.fit_traces(max_rows, max_cols, false)
+    }
+
+    pub(crate) fn fit_traces(
+        &self,
+        max_rows: usize,
+        max_cols: usize,
+        keep_rows: bool,
+    ) -> Result<Fit, String> {
         if !(2..=64).contains(&self.grid.len())
             || self.u.is_some()
             || self.grid.iter().any(|row| row.len() < 2)
@@ -114,24 +118,31 @@ impl SplineSurface {
             .iter()
             .map(|row| row.iter().map(|&x| u.partition_point(|&a| a < x)).collect())
             .collect();
-        self.refine(
-            Survey {
-                axes: Axes { u, v },
-                indices,
-            },
-            max_rows,
-            max_cols,
-        )
+        let axes = Axes { u, v };
+        self.refine(Survey { axes, indices }, max_rows, max_cols, keep_rows)
     }
 
     // Refit at the largest parameter-matched residual. Held-out checkpoints
     // never enter the fit. Each step adds at least one distinct row or column.
-    fn refine(&self, survey: Survey, max_rows: usize, max_cols: usize) -> Result<Fit, String> {
+    fn refine(
+        &self,
+        survey: Survey,
+        max_rows: usize,
+        max_cols: usize,
+        keep_rows: bool,
+    ) -> Result<Fit, String> {
         if !(2..=64).contains(&max_rows) || !(2..=64).contains(&max_cols) {
             return Err("maxRows and maxColumns must be between 2 and 64".into());
         }
         let axes = &survey.axes;
-        let mut rows = vec![0, axes.v.len() - 1];
+        let mut rows = if keep_rows {
+            if axes.v.len() > max_rows {
+                return Err("solid needs one row per section".into());
+            }
+            (0..axes.v.len()).collect()
+        } else {
+            vec![0, axes.v.len() - 1]
+        };
         let mut columns = vec![0, axes.u.len() - 1];
         let mut initial = 0.;
         let mut iterations = 0;
