@@ -63,6 +63,7 @@ Use the same requests in `feta serve` or pass each `args` object directly to `di
 | `access hatch` | [`scene_fit_hatch`](fit-hatch.md) | Fit a removable cover over a recessed module and check its extraction path. |
 | `fit vents` | [`scene_fit_vents`](fit-vents.md) | Fit ventilation slots around named obstructions and check the clear area on export. |
 | `fit pockets` | [`scene_fit_pockets`](fit-pockets.md) | Recess a panel for named inserts and check the remaining floor. |
+| `orient curved parts` | [`print_plates`](first-layer.md) | Search tilted poses and verify first-layer sections in the 3MF. |
 | `print multiple plates` | [`print_plates`](print-plates.md) | Get one checked 3MF per bed from named parts at full scale. |
 | `hang on screws` | [`scene_fit_keyholes`](fit-keyholes.md) | Infer mounting slots from fixed screws and check entry, travel and overlap. |
 | `fit opening` | [`scene_fit_opening`](fit-opening.md) | Cut a panel to clear a named component, including keyed outlines. |

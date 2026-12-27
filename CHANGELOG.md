@@ -6,6 +6,8 @@
 
 ### Added
 
+- Agents can [orient curved parts for printing](docs/first-layer.md) with the new `firstLayer` option on `print_plates`. Feta searches tilted poses and rechecks the section area and balance margin in each exported 3MF.
+
 - Agents can [give fitted surfaces a wall](docs/thicken.md) with `scene_thicken`. One recipe step turns multiple measured faces into editable solids, preserves the original profiles and checks the sampled thickness in the native model and reopened GLB.
 
 - Agents can [rebuild curved parts from calibrated views](docs/fit-surface-views.md) with `fit_surface_views`. Feta matches ordered dots or accepts pixel grids, rejects inconsistent views and checks the editable surface in the exported GLB.

@@ -6,6 +6,8 @@ The agent binds the selected `Back` to the reviewed revision, [refits the keyhol
 
 If one rectangular panel is too large even on its own plate, [split the panel](split-panel.md) in the design first. Use the returned section names and the new scene revision for packing.
 
+For curved or angled parts, [search tilted poses](first-layer.md) by specifying `firstLayer`. That option checks section area and balance and allows diagonal rotations before packing. The default search below requires flat contact.
+
 ## Agent request
 
 Search [MCP discovery](agent-interfaces.md#mcp) for `print multiple plates`. On the revised display the agent sends these `tools/call` parameters in discovery mode.
@@ -33,8 +35,8 @@ MCP returns `plate-set.zip` as an embedded resource and the manifest in `structu
 
 ## What the agent can verify
 
-- Feta tries the six principal directions that fit with a flat contact patch, ranking by least projected overhang at 45°, largest contact area and shortest height. It chooses each face before packing. Space pressure can turn a part 90° in the bed plane.
-- Feta fills rectangular spaces in two orders, by footprint area and longest side, and takes the smaller plate count. The method can miss tighter arrangements. It does not interlock shapes, use diagonal rotations or guarantee the minimum number of beds.
+- By default Feta tries the six principal directions that fit with a flat contact patch, ranking by least projected overhang at 45°, largest contact area and shortest height. It chooses each face before packing. Space pressure can turn a part 90° in the bed plane.
+- Feta fills rectangular spaces in two orders, by footprint area and longest side, and takes the smaller plate count. The method can miss tighter arrangements. It does not interlock shapes or guarantee the minimum number of beds.
 - `placements` reports each part's orientation, measured bounds, contact and estimated overhang. Feta checks gaps and margins after placement with float32 tolerance, reopens every 3MF and compares names and oriented triangles. Each selected solid must appear once. Missing names, invalid topology, multiple shells per part or a failed fit stop the entire delivery.
 - Inspect each plate's `checks.parts[].issues`. Thin walls (sampled at a 0.8 mm threshold), unverified thickness and overhangs warrant review even when a ZIP was produced. Recheck adhesion, supports and final positions with the actual printer profile before printing. No slicing, printer commands or physical strength tests run here. See [single-bed printing](printing.md) for slicing and layer previews.
 

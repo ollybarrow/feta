@@ -1,7 +1,11 @@
 //! Plan in printer coordinates (X right, Y back, Z up) and return Feta meshes.
+mod directions;
+pub(super) mod first;
+mod footprint;
 mod orientation;
 mod pack;
 pub(super) mod plates;
+mod section;
 #[cfg(test)]
 mod tests;
 
@@ -19,6 +23,7 @@ use std::collections::HashSet;
 #[derive(Clone, Copy)]
 struct Pose {
     up: &'static str,
+    frame: Option<[V; 3]>,
     turn: bool,
     min: V,  // Rotated source minimum in metres, before scaling or placement.
     size: V, // Millimetres on the bed.
@@ -28,7 +33,7 @@ struct Pose {
 
 fn transform(mesh: &Mesh, pose: Pose, at: V, scale: f64) -> Result<Mesh, String> {
     let mut out = mesh.clone();
-    let orient = |v: [f32; 3]| orientation::rotate(v.map(f64::from), pose.up, pose.turn);
+    let orient = |v| pose.rotate(v);
     let to_feta = |[u, v, h]: V| [u as f32, h as f32, -v as f32];
     for p in &mut out.positions {
         let d = sub(orient(*p), pose.min);

@@ -143,6 +143,8 @@ For an [angled stencil](docs/fit-template.md) at full panel scale, use `scene_fi
 
 For an [oversized rectangular panel](docs/split-panel.md), bind the pick to the revision and give `scene_split_panel` the printer dimensions and required clearance. Lock the other parts. Send `split.sections` to `print_plates` at the committed revision with the same margin.
 
+For [curved print parts](docs/first-layer.md), set `firstLayer` on `print_plates` to search tilted poses. Match the slicer layer height, check the section area and balance margin and review adhesion and support paths separately.
+
 For [multiple print plates](docs/print-plates.md), call `print_plates` with the checked revision, only the names to fabricate and the printer's usable build volume. Check the manifest against the requested parts, report wall and overhang findings and deliver the ZIP alongside the editable design.
 
 To [fit a panel opening](docs/fit-opening.md), use `scene_fit_opening` with the panel as the target and the entire passing component as `fromPart`. Lock all other parts. Verify both the closest clearance and the cut outline on the reopened GLB.

@@ -90,6 +90,7 @@ pub(super) fn poses(meshes: &[&Mesh], opts: &Settings, tol: f64) -> Result<Vec<P
                     size[i] + margin <= opts.bed_mm[i] + tol
                 }) {
                     result.push(Pose {
+                        frame: None,
                         up,
                         turn,
                         min,

@@ -1,5 +1,5 @@
-//! Choose each part's build face before nesting. A crowded bed may change
-//! the in-plane rotation, but cannot force the part to stand on an edge.
+//! Choose each part's build direction before nesting. Packing can turn
+//! the footprint in the bed plane without changing the chosen base.
 use super::{finish, orientation, pack, Mesh, Pose, Settings, Value, V};
 use crate::{operations::Fault, printing::plate};
 
@@ -40,6 +40,7 @@ pub(crate) fn arrange_set(
     margin_mm: f64,
     gap_mm: f64,
     limit: usize,
+    first: Option<super::first::FirstLayer>,
 ) -> Result<Vec<(Vec<Mesh>, Value)>, Fault> {
     let opts = Settings {
         bed_mm,
@@ -57,6 +58,10 @@ pub(crate) fn arrange_set(
     let tol = bed_mm.into_iter().fold(0., f64::max) * f64::from(f32::EPSILON);
     let mut groups = Vec::with_capacity(meshes.len());
     for &mesh in meshes {
+        if let Some(layer) = first {
+            groups.push(layer.poses(mesh, &opts, tol)?);
+            continue;
+        }
         let mut choices = orientation::poses(&[mesh], &opts, tol)?;
         let up = choices
             .iter()
@@ -85,7 +90,11 @@ pub(crate) fn arrange_set(
                 .into_iter()
                 .map(|(i, p, at)| (meshes[i], (p, at)))
                 .unzip();
-            Ok(finish(&parts, &opts, &opts, tol, placed)?)
+            let (parts, mut layout) = finish(&parts, &opts, &opts, tol, placed.clone())?;
+            for (i, (pose, at)) in placed.into_iter().enumerate() {
+                pose.record(at, &mut layout["placements"][i]);
+            }
+            Ok((parts, layout))
         })
         .collect()
 }
