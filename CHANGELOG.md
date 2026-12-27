@@ -6,6 +6,8 @@
 
 ### Added
 
+- Agents can [give fitted surfaces a wall](docs/thicken.md) with `scene_thicken`. One recipe step turns multiple measured faces into editable solids, preserves the original profiles and checks the sampled thickness in the native model and reopened GLB.
+
 - Agents can [rebuild curved parts from calibrated views](docs/fit-surface-views.md) with `fit_surface_views`. Feta matches ordered dots or accepts pixel grids, rejects inconsistent views and checks the editable surface in the exported GLB.
 
 - Agents can [fit cross-lap joints](docs/fit-cross-laps.md) with `scene_fit_cross_laps`. One recipe step slots both sets of crossing panels or moves a divider and recuts its mates. Feta keeps the profiles editable and checks the gaps in the native model and exported GLB.

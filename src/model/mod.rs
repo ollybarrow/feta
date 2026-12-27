@@ -101,6 +101,9 @@ fn generate_shape_into(mesh: &mut Mesh, shape: &Shape, depth: usize) -> Result<(
     match shape {
         Shape::ProfileExtrusion(spec) => extrusion::build(mesh, spec),
         Shape::SplineSurface(spec) => spline::build(mesh, spec),
+        Shape::SplinePanel { surface, thickness } => {
+            spline::panel::build(mesh, surface, *thickness)
+        }
         Shape::MeshBuffer(b) => indexed::build(mesh, &b.expand()?),
         Shape::Mesh(spec) => indexed::build(mesh, spec),
         Shape::SectionLoft(spec) => sections::build(mesh, spec),

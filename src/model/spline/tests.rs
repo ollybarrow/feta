@@ -160,3 +160,30 @@ fn translated_twist_avoids_collapsed_strips_at_float_precision() {
     assert!(layout.bound <= s.tolerance);
     build(&mut Mesh::default(), &s).unwrap();
 }
+
+#[test]
+fn preserve_rim_texture_coordinates_across_segments_on_both_sides() {
+    for flip in [true, false] {
+        let surface = SplineSurface {
+            grid: vec![
+                vec![[0., 0., 0.], [1., 0., 0.], [2., 0., 0.]],
+                vec![[0., 1., 0.], [1., 1., 0.], [2., 1., 0.]],
+            ],
+            tolerance: 0.001,
+            u: None,
+            v: None,
+            flip,
+        };
+        let mut mesh = Mesh::default();
+        panel::build(&mut mesh, &surface, 0.01).unwrap();
+        // The midpoint on the first run occurs twice per skin at the seam.
+        let mut hits = 0;
+        for (&[x, y, _], &[u, _]) in mesh.positions.iter().zip(&mesh.texcoords).skip(12) {
+            if x == 1. && y == 0. {
+                assert_eq!(u, 0.5);
+                hits += 1;
+            }
+        }
+        assert_eq!(hits, 4);
+    }
+}

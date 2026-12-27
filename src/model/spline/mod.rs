@@ -1,6 +1,7 @@
 //! Open tensor-product surfaces interpolating an ordered rectangular XYZ grid.
 mod fit;
 mod layout;
+pub(super) mod panel;
 mod patch;
 #[cfg(test)]
 mod tests;
@@ -88,6 +89,10 @@ impl SplineSurface {
 }
 
 pub(super) fn build(mesh: &mut Mesh, spec: &SplineSurface) -> Result<(), String> {
+    tessellate(mesh, spec).map(|_| ())
+}
+
+fn tessellate(mesh: &mut Mesh, spec: &SplineSurface) -> Result<usize, String> {
     let axes = spec.axes()?;
     let net = patches(spec, &axes);
     let layout = Layout::new(&net, spec.tolerance)?;
@@ -124,5 +129,5 @@ pub(super) fn build(mesh: &mut Mesh, spec: &SplineSurface) -> Result<(), String>
             }
         }
     }
-    Ok(())
+    Ok(width)
 }

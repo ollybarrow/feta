@@ -114,3 +114,48 @@ fn touching_vertices_and_inclusive_threshold_after_roundoff() {
     check(rest(&a).closest(&c, d).unwrap(), d);
     assert!(rest(&a).closest(&c, d - f64::EPSILON).is_none());
 }
+
+fn triangles(points: impl IntoIterator<Item = [[f32; 3]; 3]>) -> Mesh {
+    let positions: Vec<_> = points.into_iter().flatten().collect();
+    Mesh {
+        indices: (0..positions.len() as u32).collect(),
+        positions,
+        ..Default::default()
+    }
+}
+
+#[test]
+fn accept_separate_layers_with_duplicated_edge_and_corner_positions() {
+    let mut faces = Vec::new();
+    for z in [0., 0.001] {
+        for i in 0..25 {
+            for j in 0..25 {
+                let p = |x: i32, y: i32| [(i + x) as f32, (j + y) as f32, z];
+                faces.push([p(0, 0), p(1, 0), p(1, 1)]);
+                faces.push([p(0, 0), p(1, 1), p(0, 1)]);
+            }
+        }
+    }
+    check_panel(&triangles(faces)).unwrap();
+}
+
+#[test]
+fn reject_piercing_and_coplanar_contact_across_branches() {
+    let strip = (0..17).map(|i| {
+        let x = 3. * i as f32;
+        [[x, 0., 0.], [x + 2., 0., 0.], [x, 2., 0.]]
+    });
+    for extra in [
+        [[24.5, 0.5, -1.], [24.5, 0.5, 1.], [25., 0.5, 1.]],
+        [[24.1, 0.1, 0.], [24.2, 0.1, 0.], [24.1, 0.2, 0.]],
+    ] {
+        let mesh = triangles(strip.clone().chain([extra]));
+        assert!(check_panel(&mesh).unwrap_err().contains("nonadjacent"));
+    }
+}
+
+#[test]
+fn exhaustion_does_not_pass_as_clearance() {
+    let mesh = triangles([[[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]]; 1024]);
+    assert!(check_panel(&mesh).unwrap_err().contains("budget"));
+}

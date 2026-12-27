@@ -17,6 +17,7 @@ pub(super) struct Linear {
     columns: [V; 3],
     normal_columns: [V; 3],
     reverse: bool,
+    uniform: Option<f64>,
 }
 
 impl Linear {
@@ -27,6 +28,7 @@ impl Linear {
             columns,
             normal_columns: columns,
             reverse: false,
+            uniform: Some(1.),
         }
     }
 
@@ -50,12 +52,15 @@ impl Linear {
             columns,
             normal_columns: columns,
             reverse: false,
+            uniform: Some(1.),
         }
     }
 
     fn stretch(pivot: V, factors: V) -> Self {
+        let [x, y, z] = factors.map(f64::abs);
         Self {
             pivot,
+            uniform: (x == y && x == z).then_some(x),
             columns: from_fn(|i| scale(BASIS[i], factors[i])),
             // Inverse transpose, including mirrors.
             normal_columns: from_fn(|i| scale(BASIS[i], factors[i].recip())),
@@ -72,13 +77,14 @@ impl Linear {
         if self.columns == BASIS {
             return Ok(());
         }
-        let vector = |cols: [V; 3], v: V| {
-            add(
-                add(scale(cols[0], v[0]), scale(cols[1], v[1])),
-                scale(cols[2], v[2]),
-            )
-        };
+        let vector =
+            |[a, b, c]: [V; 3], [x, y, z]: V| add(add(scale(a, x), scale(b, y)), scale(c, z));
         let point = |p| add(self.pivot, vector(self.columns, sub(p, self.pivot)));
+        let spline = |spec: &mut crate::model::SplineSurface, k: f64| {
+            spec.grid.iter_mut().flatten().for_each(|p| *p = point(*p));
+            spec.flip ^= self.reverse;
+            spec.tolerance *= k;
+        };
         match &mut part.shape {
             Shape::Box { center, size }
                 if self
@@ -104,11 +110,11 @@ impl Linear {
                     *p = point(*p);
                 }
             }
-            Shape::SplineSurface(spec) => {
-                for p in spec.grid.iter_mut().flatten() {
-                    *p = point(*p);
-                }
-                spec.flip ^= self.reverse;
+            Shape::SplineSurface(spec) => spline(spec, 1.),
+            Shape::SplinePanel { surface, thickness } if self.uniform.is_some() => {
+                let k = self.uniform.unwrap();
+                spline(surface, k);
+                *thickness *= k;
             }
             _ => {
                 mesh::bake(part, source, baked)?;

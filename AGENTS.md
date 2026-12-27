@@ -41,6 +41,8 @@ For a [full-size drilling template](docs/drill-template.md), call `drill_templat
 
 For [calibrated stereo](docs/fit-surface-views.md), pass matched pixel grids or isolated dot images and the camera poses to `fit_surface_views`. Inspect parallax and reprojection errors, then check independent geometry on the exported GLB.
 
+To [add a wall to a measured surface](docs/thicken.md), use `scene_thicken` in a guarded recipe. Choose the free side from the assembly, lock the other parts and check both sets of wall samples. Verify mounting clearance and print orientation separately.
+
 For a [measured curved panel](docs/spline-surfaces.md), use `fit_surface` on an ordered XYZ grid with independent checkpoints. Require `pass` before applying its metre part with `put` and the returned revision. Use `measure_surface_error` on the delivered GLB. Report the maximum deviation, sample count and unchecked regions. Keep inferred landmarks separate from measurements.
 
 For a [visual review](docs/visual-review.md), use `visual_review` or `feta visual-review` to trace pixels to named parts. Pick coordinates on that tool's own image, keep the view, size, target and frame width fixed across revisions, and guard edits with `ifRevision`. Check final materials and transparency in the delivered render.

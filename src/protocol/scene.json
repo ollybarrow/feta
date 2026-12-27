@@ -163,13 +163,16 @@
               {"type": "object", "additionalProperties": false, "required": ["type", "grid", "tolerance"],
                 "description": "Open bicubic surface through a rectangular grid of world XYZ points. Optional dimensionless parameters u (one per column) and v (one per row) must strictly increase and default to uniform spacing.",
                 "properties": {
-                  "type": {"const": "spline_surface"},
-                  "grid": {"type": "array", "minItems": 2, "maxItems": 64, "items": {"type": "array", "minItems": 2, "maxItems": 64, "items": {"$ref": "#xyz"}}},
-                  "tolerance": {"$ref": "#length", "description": "Tessellation tolerance in the part or scene length unit."},
-                  "u": {"type": "array", "minItems": 2, "maxItems": 64, "uniqueItems": true, "items": {"type": "number"}},
-                  "v": {"type": "array", "minItems": 2, "maxItems": 64, "uniqueItems": true, "items": {"type": "number"}},
-                  "flip": {"type": "boolean", "default": false, "description": "Reverse triangle winding and normals."}
-                }},
+                  "type": {"const": "spline_surface"}, "tolerance": {"$ref": "#length", "description": "Tessellation tolerance in the part or scene length unit."},
+                  "grid": {"$anchor": "splineGrid", "type": "array", "minItems": 2, "maxItems": 64, "items": {"type": "array", "minItems": 2, "maxItems": 64, "items": {"$ref": "#xyz"}}},
+                  "u": {"$anchor": "knots", "type": "array", "minItems": 2, "maxItems": 64, "uniqueItems": true, "items": {"type": "number"}}, "v": {"$ref": "#knots"},
+                  "flip": {"type": "boolean", "default": false, "description": "Reverse triangle winding and normals."}}},
+              {"type": "object", "additionalProperties": false, "required": ["type", "surface", "thickness"],
+                "description": "Closed panel preserving the spline face. Thickness extends opposite the oriented surface normals in the input length unit.",
+                "properties": {"type": {"const": "spline_panel"}, "thickness": {"$ref": "#length"},
+                  "surface": {"type": "object", "additionalProperties": false, "required": ["grid", "tolerance"], "properties": {
+                    "grid": {"$ref": "#splineGrid"}, "tolerance": {"$ref": "#length"}, "u": {"$ref": "#knots"}, "v": {"$ref": "#knots"},
+                    "flip": {"type": "boolean", "default": false}}}}},
               {"type": "object", "additionalProperties": false, "required": ["type", "profile", "distance", "tolerance"],
                 "description": "Extrude a planar contour with optional disjoint through holes strictly inside it. Coordinates are local to origin in the named plane. Distance is signed along the remaining axis.",
                 "properties": {

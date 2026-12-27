@@ -69,6 +69,7 @@ Use the same requests in `feta serve` or pass each `args` object directly to `di
 | `plate with slots` | `extrude_profile` | Make an editable part from an outline and through cuts. |
 | `calibrated stereo` | [`fit_surface_views`](fit-surface-views.md) | Recover a curved part from corresponding image points or isolated dot grids. |
 | `fit surface to grid` | `fit_surface` | Fit an editable spline through measured points. |
+| `thicken surface` | [`scene_thicken`](thicken.md) | Turn fitted skins into editable solids and check sampled walls. |
 | `verify assembly surfaces` | [`verify_surfaces`](surface-checks.md) | Check multiple named parts in one GLB request. |
 | `point cloud deviation` | `measure_surface_error` | Find the worst miss on a live part or exported GLB. |
 | `is this watertight?` | `inspect_geometry` | Inspect welded mesh topology. |
@@ -107,7 +108,7 @@ The following seven groups provide read-only operations. Each tool in these two 
 | [components](component-tools.md) | 32 | Generate a parametric hinge or bearing and edit its parameters. |
 | [profiles](profile-tools.md) | 32 | Make an extrudable structural section, cutout or gear outline. |
 | [construction](construction-tools.md) | 32 | Solve intersections, tangencies, fillets or polygon offsets. |
-| [modelling](modelling-tools.md) | 55 | [Fit calibrated views](fit-surface-views.md), [fit cross laps](fit-cross-laps.md), [Fit a template](fit-template.md), [fit keyholes](fit-keyholes.md), [fit bolts and nuts](fit-fasteners.md), [recess hardware](flush-fasteners.md), [fit a crank rocker](fit-linkage.md), [fit spur gears](fit-gears.md), [fit adjustable shelves](fit-shelf-pins.md), [cut fixed joints](fit-dados.md), [recess inserts](fit-pockets.md), [fit a connector opening](fit-opening.md), [match mounting holes](transfer-holes.md), [extend a part from its seat](extend-part.md), [bend tubes](sweep-tube.md), [turn solids](revolve-profile.md), extrude profiles, fit surfaces, register assemblies or [replay recipes](model-recipes.md). |
+| [modelling](modelling-tools.md) | 56 | [Thicken a surface](thicken.md), [Fit calibrated views](fit-surface-views.md), [fit cross laps](fit-cross-laps.md), [Fit a template](fit-template.md), [fit keyholes](fit-keyholes.md), [fit bolts and nuts](fit-fasteners.md), [recess hardware](flush-fasteners.md), [fit a crank rocker](fit-linkage.md), [fit spur gears](fit-gears.md), [fit adjustable shelves](fit-shelf-pins.md), [cut fixed joints](fit-dados.md), [recess inserts](fit-pockets.md), [fit a connector opening](fit-opening.md), [match mounting holes](transfer-holes.md), [extend a part from its seat](extend-part.md), [bend tubes](sweep-tube.md), [turn solids](revolve-profile.md), extrude profiles, fit surfaces, register assemblies or [replay recipes](model-recipes.md). |
 | [mechanics](mechanical-tools.md) | 32 | Size gears, linkages, shafts and other machine elements. |
 | [electrical](electrical-tools.md) | 32 | Check power, signals, PCB geometry and wire losses. |
 | [print_design](print-design-tools.md) | 26 | Plan filament and resin jobs, calibrate fits and create test pieces. |

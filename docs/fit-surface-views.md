@@ -40,7 +40,7 @@ The standalone tool leaves the session untouched. Require `pass` before using `p
 
 Feta estimates each point by minimising summed squared distances to the camera lines. Points must be in front of all cameras. At each point at least one pair must subtend `minAngleDeg` (default 5°, range 1–90°), folding nearly opposite rays back towards zero. The report gives the smallest of these best angles. Each point must project back within `maxReprojectionPx` (default 0.75, range 0–10) of every observation. The report gives peak and RMS errors in pixels and the zero-based worst view, row and column.
 
-The [surface fitter](spline-surfaces.md) then checks recovered XYZ samples and optional independent checkpoints against native and decoded Packed triangles. The same knot, winding and control limits apply. A low pixel residual alone cannot establish scale or rule out consistent mistakes. Verify the GLB against separate measurements. A spline skin still needs thickness and construction details for fabrication.
+The [surface fitter](spline-surfaces.md) then checks recovered XYZ samples and optional independent checkpoints against native and decoded Packed triangles. The same knot, winding and control limits apply. A low pixel residual alone cannot establish scale or rule out consistent mistakes. Verify the GLB against separate measurements. For fabrication, [add a wall](thicken.md) and check mounting details and clearance.
 
 ## Replay the two revisions
 

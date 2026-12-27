@@ -91,6 +91,7 @@ impl<'a> Draft<'a> {
         for field in [
             "distribution",
             "extension",
+            "panels",
             "holeTransfer",
             "opening",
             "keyholes",

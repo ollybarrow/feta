@@ -38,11 +38,12 @@ mod shelf_pins;
 mod split;
 #[path = "modelling_tools/split_layout.rs"]
 mod split_layout;
+#[path = "modelling_tools/thicken.rs"]
+mod thicken;
 #[path = "modelling_tools/transfer_holes.rs"]
 mod transfer_holes;
 #[path = "modelling_tools/vents.rs"]
 mod vents;
-
 use feta::{operations::run, session::Session};
 use serde_json::{json, Value};
 

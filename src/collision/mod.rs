@@ -2,8 +2,10 @@
 //! interiors as well as boundaries. A surface fully enclosed without touching
 //! another has a positive gap, since this is not a solid-volume test.
 pub(crate) mod bvh;
+mod panel;
 mod point;
 mod segment;
+pub(crate) use panel::check_panel;
 pub(crate) use segment::segment_gap2;
 #[cfg(test)]
 mod tests;

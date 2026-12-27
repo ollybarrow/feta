@@ -160,7 +160,7 @@ pub(in crate::operations) fn descriptors() -> Vec<Value> {
         json!({"other":{"name":"tools","version":1,"parts":[{"name":"pad","shape":{"type":"box","size":[0.03,0.01,0.03]}}]},"offset":[0,-0.01,0]}),
     );
     add("scene_filter", "Keep parts by name substring, shape type or minimum longest span in metres. Supply at least one condition. All conditions must match unless inverted.",
-        json!({"contains":name,"shape":{"type":"string","enum":["box","ellipsoid","mesh","mesh_buffer","loft","lathe","section_loft","radial_pattern","spline_surface","profile_extrusion"]},"minSpan":length,"invert":{"type":"boolean"}}),
+        json!({"contains":name,"shape":{"type":"string","enum":["box","ellipsoid","mesh","mesh_buffer","loft","lathe","section_loft","radial_pattern","spline_surface","spline_panel","profile_extrusion"]},"minSpan":length,"invert":{"type":"boolean"}}),
         &[], json!({"minSpan":0.05}));
     add("scene_deduplicate", "Remove coincident duplicates with identical editable shape, authored material and colour, keeping the first in scene order.",
         json!({"parts":parts}), &[], json!({}));
@@ -195,5 +195,6 @@ pub(in crate::operations) fn descriptors() -> Vec<Value> {
     tools.push(super::gears::rocker::descriptor(&name, &scene));
     tools.push(super::gears::descriptor(&name, &scene));
     tools.push(super::fasteners::descriptor(&name, &scene));
+    tools.push(super::thicken::descriptor(&name, &scene));
     tools
 }

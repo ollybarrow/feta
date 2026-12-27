@@ -1,5 +1,4 @@
-//! Stateless scene edits. The source meshes and indices remain fixed throughout
-//! each operation, including when a copy is made from an earlier part.
+//! Stateless edits keep the original meshes and indices fixed during each operation.
 mod appearance;
 mod arguments;
 mod arrays;
@@ -18,6 +17,7 @@ mod projection;
 pub(in crate::operations) mod recipe;
 pub(in crate::operations) mod registration;
 mod schema;
+mod thicken;
 mod transfer;
 use super::Fault;
 use crate::{
@@ -180,6 +180,7 @@ fn apply(input: &Session, op: &str, args: &Value) -> Result<(Value, Session)> {
         "scene_fit_vents" => return opening::vents::solve(edit, args),
         "scene_fit_opening" => return opening::solve(edit, args),
         "scene_transfer_holes" => return transfer::solve(edit, args),
+        "scene_thicken" => return thicken::solve(edit, args),
         "scene_extend" => return extension::solve(edit, args),
         "scene_distribute" if distribution::surface(args)? => {
             return distribution::solve(edit, args)

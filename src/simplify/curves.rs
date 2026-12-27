@@ -131,6 +131,9 @@ pub(super) fn reduce(shape: &mut Shape, chord: f64) {
         }
         Shape::SplineSurface(surface) => surface.tolerance = surface.tolerance.max(chord),
         Shape::Mesh(mesh) => super::indexed::reduce(mesh, chord),
-        Shape::MeshBuffer(_) | Shape::ProfileExtrusion(_) | Shape::Box { .. } => (),
+        Shape::MeshBuffer(_)
+        | Shape::ProfileExtrusion(_)
+        | Shape::SplinePanel { .. }
+        | Shape::Box { .. } => (),
     }
 }

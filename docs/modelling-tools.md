@@ -59,6 +59,7 @@ Layout uses world-axis bounds of the referenced mesh vertices at float32 precisi
 | [`scene_fit_cross_laps`](fit-cross-laps.md) | Interlock perpendicular boards with opposed slots, then refit one board and its mates on the live grid. |
 | [`scene_fit_dados`](fit-dados.md) | Cut matching grooves in one or two box panels for 1–12 shelves or dividers. Return editable extrusions and verified joint dimensions. |
 | [`scene_fit_template`](fit-template.md) | Use one rectangular panel to calibrate an angled template, add or revise openings and check the exported walls. |
+| [`scene_thicken`](thicken.md) | Add or revise a wall behind measured spline faces. Keep the grid editable and verify the native and exported solids. |
 | [`scene_split_panel`](split-panel.md) | Divide rectangular stock into 2–16 keyed strips that fit flat. Preserve through cuts and check assembled gaps. |
 | [`scene_fit_hatch`](fit-hatch.md) | Cut an access opening for a group of parts, fit the matching lid and bolts, and return a service motion plan. |
 | [`scene_fit_vents`](fit-vents.md) | Cut or refit editable slots in one panel. Check added open area and spacing around holes, edges and named parts. |

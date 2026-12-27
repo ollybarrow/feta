@@ -8,6 +8,11 @@ use std::{fmt, marker::PhantomData};
 pub(super) trait Record: Sized {
     fn read<'de, M: MapAccess<'de>>(map: M) -> Result<Self, M::Error>;
 }
+impl Record for super::SplineSurface {
+    fn read<'de, M: MapAccess<'de>>(map: M) -> Result<Self, M::Error> {
+        Self::deserialize(de::value::MapAccessDeserializer::new(map))
+    }
+}
 pub(super) fn object<'de, D: Deserializer<'de>, T: Record>(d: D) -> Result<T, D::Error> {
     struct Object<T>(PhantomData<T>);
     impl<'de, T: Record> Visitor<'de> for Object<T> {

@@ -139,6 +139,11 @@ pub enum Shape {
     MeshBuffer(super::MeshBuffer),
     SectionLoft(super::shapes::Sections),
     SplineSurface(super::SplineSurface),
+    SplinePanel {
+        #[serde(deserialize_with = "wire::object")]
+        surface: super::SplineSurface,
+        thickness: f64,
+    },
     ProfileExtrusion(super::ProfileExtrusion),
     Lathe(super::shapes::Lathe),
     RadialPattern(super::shapes::Pattern),
@@ -153,21 +158,15 @@ pub enum Shape {
         center: [f64; 3],
         #[serde(deserialize_with = "wire::lengths")]
         radii: [f64; 3],
-        #[serde(
-            default,
-            deserialize_with = "wire::segments",
-            skip_serializing_if = "Option::is_none"
-        )]
+        #[serde(default, deserialize_with = "wire::segments")]
+        #[serde(skip_serializing_if = "Option::is_none")]
         segments: Option<usize>,
     },
     Loft {
         #[serde(deserialize_with = "wire::rings")]
         rings: Vec<Ring>,
-        #[serde(
-            default,
-            deserialize_with = "wire::segments",
-            skip_serializing_if = "Option::is_none"
-        )]
+        #[serde(default, deserialize_with = "wire::segments")]
+        #[serde(skip_serializing_if = "Option::is_none")]
         segments: Option<usize>,
     },
 }

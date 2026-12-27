@@ -4,6 +4,8 @@ Build a whole assembly in one MCP call. Keep the recipe JSON as the source for f
 
 Use measured surfaces to [fit one recipe parameter](recipe-calibration.md) or [solve for two to four together](joint-fit.md). Test the result against independent observations before committing.
 
+Use [`scene_thicken`](thicken.md) to give several measured spline faces a shared wall thickness. Inspect each step’s `panels` report before committing.
+
 ## Build a cooling fin array
 
 Call `discover_tools` with `{"query":"parametric modelling recipe"}`, then `{"name":"model_recipe"}` for the schema and a runnable example. Send the following arguments to `model_recipe` to try four fins on 8 mm centres.

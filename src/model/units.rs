@@ -53,6 +53,18 @@ impl Unit {
             }
             Ok(())
         };
+        let spline =
+            |surface: &mut super::SplineSurface, mask: Option<&Value>| -> Result<(), String> {
+                if mask.is_none_or(|v| v.get("grid").is_some()) {
+                    for point in surface.grid.iter_mut().flatten() {
+                        scale(point)?;
+                    }
+                }
+                if mask.is_none_or(|v| v.get("tolerance").is_some()) {
+                    scale(std::slice::from_mut(&mut surface.tolerance))?;
+                }
+                Ok(())
+            };
         match shape {
             Shape::Box { center, size } => {
                 if supplied("center") {
@@ -86,14 +98,13 @@ impl Unit {
                 }
             }
             Shape::ProfileExtrusion(spec) => spec.scale_lengths(self.metres(), patch)?,
-            Shape::SplineSurface(surface) => {
-                if supplied("grid") {
-                    for point in surface.grid.iter_mut().flatten() {
-                        scale(point)?;
-                    }
+            Shape::SplineSurface(surface) => spline(surface, patch)?,
+            Shape::SplinePanel { surface, thickness } => {
+                if supplied("surface") {
+                    spline(surface, patch.and_then(|p| p.get("surface")))?;
                 }
-                if supplied("tolerance") {
-                    scale(std::slice::from_mut(&mut surface.tolerance))?;
+                if supplied("thickness") {
+                    scale(std::slice::from_mut(thickness))?;
                 }
             }
             Shape::Lathe(lathe) => {

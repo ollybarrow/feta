@@ -27,6 +27,9 @@ impl Transform {
     }
 
     pub(crate) fn apply(&self, shape: &mut Shape) {
+        if let Shape::SplinePanel { thickness, .. } = shape {
+            *thickness *= self.scale;
+        }
         match shape {
             Shape::MeshBuffer(buf) => {
                 let mut center = std::array::from_fn(|i| buf.origin[i] + buf.offset[i]);
@@ -48,7 +51,7 @@ impl Transform {
                 self.position(&mut spec.origin);
                 spec.scale_local(self.scale);
             }
-            Shape::SplineSurface(surface) => {
+            Shape::SplineSurface(surface) | Shape::SplinePanel { surface, .. } => {
                 for p in surface.grid.iter_mut().flatten() {
                     self.position(p);
                 }
