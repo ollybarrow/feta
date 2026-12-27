@@ -7,6 +7,7 @@ mod raster;
 mod reason;
 mod reconstruct;
 mod review;
+pub(super) mod section;
 pub(super) mod template;
 
 pub(super) use review::Inspection;

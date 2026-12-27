@@ -15,6 +15,7 @@ pub(super) const TOOLS: &[(&str, Generator)] = &[
     ("sweep_tube", sweep_tube::run),
     ("fit_surface", fit_surface::run),
     ("fit_surface_views", fit_surface::run),
+    ("fit_surface_sections", fit_surface::run),
 ];
 
 pub(super) fn find(op: &str) -> Option<Generator> {
@@ -55,7 +56,10 @@ pub(super) fn generate(input: &Session, step: &Step, generate: Generator) -> Res
             part.material = Some(finish);
         }
     }
-    let measurements = if matches!(step.op.as_str(), "fit_surface" | "fit_surface_views") {
+    let measurements = if matches!(
+        step.op.as_str(),
+        "fit_surface" | "fit_surface_views" | "fit_surface_sections"
+    ) {
         result["report"].take()
     } else {
         result["measurements"].take()

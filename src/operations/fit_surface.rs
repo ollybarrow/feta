@@ -1,4 +1,5 @@
 //! Compress measured samples into a verified, editable surface without changing the scene.
+mod sections;
 mod views;
 
 use super::{surface_error::measure, tool, Fault, Session};
@@ -41,7 +42,8 @@ pub(super) fn descriptors() -> Vec<Value> {
         "checkpoints":[[25,20,9]]
     }]);
     let stereo = views::descriptor(&d);
-    vec![d, stereo]
+    let drawings = sections::descriptor(&d);
+    vec![d, stereo, drawings]
 }
 
 #[derive(Deserialize)]
@@ -58,16 +60,19 @@ struct Request {
 }
 
 pub(super) fn run(_: &Session, op: &str, mut args: Value) -> Result<Value, Fault> {
+    if op == "fit_surface_sections" {
+        return sections::run(args);
+    }
     if op == "fit_surface_views" {
         let triangulation = views::reconstruct(&mut args)?;
-        let mut result = fit(args)?;
+        let mut result = fit(args, false)?;
         result["report"]["triangulation"] = triangulation;
         return Ok(result);
     }
-    fit(args)
+    fit(args, false)
 }
 
-fn fit(args: Value) -> Result<Value, Fault> {
+fn fit(args: Value, sections: bool) -> Result<Value, Fault> {
     let req = Request::deserialize(args)?;
     if !valid_name(&req.name) {
         return Err("invalid part name".into());
@@ -77,7 +82,16 @@ fn fit(args: Value) -> Result<Value, Fault> {
     let Shape::SplineSurface(source) = input else {
         unreachable!()
     };
-    let fit = source.fit(req.max_rows.unwrap_or(64), req.max_columns.unwrap_or(64))?;
+    let solve = if sections {
+        SplineSurface::fit_sections
+    } else {
+        SplineSurface::fit
+    };
+    let fit = solve(
+        &source,
+        req.max_rows.unwrap_or(64),
+        req.max_columns.unwrap_or(64),
+    )?;
     let mut points: Vec<_> = source.grid.iter().flatten().copied().collect();
     let sample_count = points.len();
     if let Some(extra) = req.checkpoints {
@@ -87,13 +101,19 @@ fn fit(args: Value) -> Result<Value, Fault> {
         points.extend(extra.into_iter().map(|q| scale(q, req.unit.metres())));
     }
     let mut report = json!({
-        "sourceRows":source.grid.len(),"sourceColumns":source.grid[0].len(),
+        "sourceRows":source.grid.len(),
         "rows":fit.rows.len(),"columns":fit.columns.len(),"iterations":fit.iterations,
-        "selectedRows":fit.rows,"selectedColumns":fit.columns,"worstGridIndex":fit.worst,
+        "selectedRows":fit.rows,"worstGridIndex":fit.worst,
         "initialErrorMm":fit.initial*1000.,"fitErrorMm":fit.error*1000.,
         "toleranceMm":source.tolerance*1000.,"sampleCount":sample_count,
         "checkpointCount":points.len()-sample_count
     });
+    if sections {
+        report["selectedFractions"] = json!(fit.surface.u);
+    } else {
+        report["sourceColumns"] = json!(source.grid[0].len());
+        report["selectedColumns"] = json!(fit.columns);
+    }
     if !fit.accepted {
         report["reason"] = json!("control limit reached before meeting the fit tolerance");
         return Ok(json!({"pass":false,"part":null,"report":report}));

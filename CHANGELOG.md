@@ -6,6 +6,8 @@
 
 ### Added
 
+- Agents can [loft editable surfaces from section drawings](docs/section-drawings.md) with `fit_surface_sections`. Feta traces the profiles, fits a shared spline and checks every measured column against both native and exported geometry.
+
 - Agents can [fit curved parts from partially visible dot grids](docs/partial-views.md). With one complete reference, `fit_surface_views` matches dots in tilted or obstructed views and rejects ambiguous matches or gaps in coverage before changing the assembly.
 
 - Agents can [orient curved parts for printing](docs/first-layer.md) with the new `firstLayer` option on `print_plates`. Feta searches tilted poses and rechecks the section area and balance margin in each exported 3MF.
