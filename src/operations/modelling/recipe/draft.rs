@@ -89,6 +89,7 @@ impl<'a> Draft<'a> {
         self.bytes = None;
         let mut info = serde_json::json!({"bakedParts":result["bakedParts"].take()});
         for field in [
+            "clearance",
             "distribution",
             "extension",
             "panels",

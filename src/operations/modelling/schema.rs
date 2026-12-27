@@ -33,12 +33,8 @@ pub(in crate::operations) fn descriptors() -> Vec<Value> {
                 let stock = example["scene"]["parts"].as_array_mut().unwrap();
                 stock.push(duplicate);
             }
-            let mut descriptor = tool(
-                op,
-                &format!("{desc} Return a scene for load without changing the session."),
-                props,
-                required,
-            );
+            let detail = format!("{desc} Return a scene for load without changing the session.");
+            let mut descriptor = tool(op, &detail, props, required);
             descriptor["inputSchema"]["examples"] = json!([example]);
             tools.push(descriptor);
         };
@@ -189,6 +185,7 @@ pub(in crate::operations) fn descriptors() -> Vec<Value> {
     add("scene_gradient", "Interpolate #RRGGBB colours in sRGB by part centre along an axis between the outer centres.",
         json!({"parts":parts,"axis":axis,"from":color,"to":color}), &["axis","from","to"],
         json!({"axis":"x","from":"#001133","to":"#55BBFF"}));
+    tools.push(super::clearance::descriptor(&name, &scene));
     tools.push(super::transfer::descriptor(&name, &scene));
     tools.extend(super::opening::descriptors(&name, &scene));
     tools.push(super::linkage::descriptor(&name, &scene));

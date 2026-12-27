@@ -13,15 +13,15 @@ use std::collections::HashSet;
 // constrains the worst case of coincident bounding boxes in dense scenes.
 pub(super) const MAX_PAIR_TESTS: usize = 256_000_000;
 
-struct Surface<'a> {
-    mesh: &'a Mesh,
+pub(in crate::operations) struct Surface<'a> {
+    pub(in crate::operations) mesh: &'a Mesh,
     probes: Vec<V>,
-    solid: bool,
-    bounds: Bounds,
+    pub(in crate::operations) solid: bool,
+    pub(in crate::operations) bounds: Bounds,
 }
 
 impl<'a> Surface<'a> {
-    fn new(mesh: &'a Mesh) -> Self {
+    pub(in crate::operations) fn new(mesh: &'a Mesh) -> Self {
         let geo = Geometry::new(mesh);
         let stats = geo.analyze().stats;
         let mut sets = Sets::new(geo.points.len());
@@ -47,11 +47,18 @@ impl<'a> Surface<'a> {
         }
     }
 
-    fn encloses(&self, other: &Surface, budget: &mut usize) -> Result<bool, Fault> {
+    // Offset of the other surface relative to this one, in metres.
+    pub(in crate::operations) fn encloses(
+        &self,
+        other: &Surface,
+        offset: V,
+        budget: &mut usize,
+    ) -> Result<bool, Fault> {
         if !self.solid {
             return Ok(false);
         }
-        for &probe in &other.probes {
+        for &point in &other.probes {
+            let probe = super::add(point, offset);
             if !(0..3).all(|i| self.bounds.low[i] < probe[i] && probe[i] < self.bounds.high[i]) {
                 continue;
             }
@@ -116,7 +123,8 @@ pub(in crate::operations) fn interference(
             let kind = if hit.distance == 0. {
                 "contact_or_crossing"
             } else if gap == 0.
-                && (a.encloses(b, &mut winding_budget)? || b.encloses(a, &mut winding_budget)?)
+                && (a.encloses(b, [0.; 3], &mut winding_budget)?
+                    || b.encloses(a, [0.; 3], &mut winding_budget)?)
             {
                 "containment"
             } else if hit.distance <= clearance {

@@ -2,6 +2,7 @@
 mod appearance;
 mod arguments;
 mod arrays;
+mod clearance;
 mod distribution;
 mod extension;
 mod fasteners;
@@ -126,11 +127,8 @@ impl<'a> Edit<'a> {
                 Bounds::of(indices.map(|i| m.positions[i as usize].map(f64::from)))
             })
             .collect();
-        let group = Bounds::of(
-            selected
-                .iter()
-                .flat_map(|&i| [bounds[i].low, bounds[i].high]),
-        );
+        let selected_bounds = selected.iter().map(|&i| bounds[i]);
+        let group = Bounds::of(selected_bounds.flat_map(|b| [b.low, b.high]));
         Ok(Self {
             scene,
             meshes,
@@ -165,6 +163,7 @@ fn apply(input: &Session, op: &str, args: &Value) -> Result<(Value, Session)> {
     match op {
         "scene_translate" | "scene_rotate" | "scene_scale" | "scene_mirror" | "scene_fit_box"
         | "scene_resize" => geometry::transform(&mut edit, op, args)?,
+        "scene_fit_clearance" => return clearance::solve(edit, args),
         "scene_fit_cross_laps" => return opening::dados::cross::solve(edit, args),
         "scene_fit_dados" => return opening::dados::solve(edit, args),
         "scene_fit_shelf_pins" => return opening::shelf::solve(edit, args),

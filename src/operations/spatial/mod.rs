@@ -22,7 +22,7 @@ use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 use std::collections::HashSet;
 
-pub(super) use space::interference;
+pub(super) use space::{interference, Surface};
 
 pub(super) fn descriptors() -> Vec<Value> {
     let name = json!({"type":"string","minLength":1,"maxLength":128});

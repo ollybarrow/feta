@@ -1,3 +1,5 @@
+#[path = "modelling_tools/clearance.rs"]
+mod clearance;
 #[path = "modelling_tools/cross_laps.rs"]
 mod cross_laps;
 #[path = "modelling_tools/dado_export.rs"]
@@ -78,12 +80,8 @@ fn edit(op: &str, args: Value) -> Value {
 }
 
 fn part<'a>(reply: &'a Value, name: &str) -> &'a Value {
-    reply["scene"]["parts"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|p| p["name"] == name)
-        .unwrap()
+    let parts = reply["scene"]["parts"].as_array().unwrap();
+    parts.iter().find(|p| p["name"] == name).unwrap()
 }
 
 fn vector(actual: &Value, expected: [f64; 3]) {

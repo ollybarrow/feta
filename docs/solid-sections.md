@@ -57,4 +57,4 @@ The fixed three-quarter view compares the four visible right vanes with a dense 
 
 The last command prepares only the nine fitted parts at full scale. With [first-layer checks](first-layer.md), sampling face normals alone left the visor and one vane without a passing pose. Trying support planes across separate edges placed all eight vanes on two plates and the visor on a third. The client checked all 72,708 triangles against a separate 3MF export. For a 0.2 mm first layer, the smallest measured section was 251.75 mm² and the smallest balance margin was 0.329 mm.
 
-All nine parts have overhangs. Check supports, bed adhesion, mounting clearance and physical fit separately.
+All nine parts have overhangs. Check supports, bed adhesion and physical fit separately. The [assembly clearance example](fit-clearance.md) uses these solids to clear the duct edges and make room for a gasket.

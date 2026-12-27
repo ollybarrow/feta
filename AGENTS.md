@@ -39,6 +39,8 @@ For a [panel cutting sheet](docs/panel-cut-sheet.md), pass the committed part na
 
 For a [full-size drilling template](docs/drill-template.md), call `drill_template` on the committed profile extrusion with `ifRevision`. Confirm the mounting side, recheck `check` against the exported GLB and attach the PDF. Ask the user to print at actual size and verify both 50 mm scales.
 
+For [assembly clearance](docs/fit-clearance.md), use `scene_fit_clearance` as the last recipe step with the independently movable names, minimum gap and maximum travel in mm. Lock approved neighbours and review the native and Packed gaps. Exclude parts that must stay in contact.
+
 For [section drawings](docs/section-drawings.md), use `fit_surface_sections` with registered drawing planes. Align the section directions and choose the ink centre or a filled edge. For a [closed solid with varying thickness](docs/solid-sections.md), use `fit_solid_sections` with both edges of each filled cut and set `minWallMm`. Verify the coverage in `sectionTrace` and check independent points between planes on the exported GLB.
 
 For [calibrated stereo](docs/fit-surface-views.md), pass matched pixel grids or isolated dot images and the camera poses to `fit_surface_views`. For [partial views](docs/partial-views.md), start with a complete ordered grid and use `markers.order: epipolar` on later images. Inspect coverage, parallax and reprojection errors, then check independent geometry on the exported GLB.

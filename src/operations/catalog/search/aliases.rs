@@ -24,6 +24,7 @@ const TASKS: &[(&str, &str)] = &[
     ("scene_transfer_holes", "transfer holes|match mounting holes|project holes|match bolt pattern|copy holes|match bores|drill mounting holes|transfer bolt pattern"),
     ("scene_thicken", "thicken surface|thicken spline surface|solidify curved sheet|solidify surface|thicken skin|spline panel|print curved panel|backing thickness"),
     ("scene_extend", "lengthen fastener|lengthen bolt|shorten screw|extend shank|make longer|bolt longer|thicken plate|change length|change thickness"),
+    ("scene_fit_clearance", "fit clearance|resolve interference|fix collision|clearance fit|separate overlapping parts|clear neighbours|clear neighbors"),
     ("scene_distribute", "equal surface gaps|equal gaps|equal clearance|even spacing|distribute evenly"),
     ("detect_interference", "collision|interference|touching|overlap|clipping|crash|clash|intersect parts|interfering|interfere|clearance|parts touching"),
     ("simulate_motion", "simulate mechanism|moving collision|motion collision|collision animation|collision open|motion study|joint limits|range motion"),

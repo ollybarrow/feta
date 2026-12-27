@@ -77,6 +77,7 @@ Layout uses world-axis bounds of the referenced mesh vertices at float32 precisi
 | --- | --- |
 | `scene_align` | Move each part’s `mark` (`min`, `center` or `max`) along `axis` to coordinate `at`. |
 | `scene_place` | Move a group’s fractional `anchor` to `target`. For instance, [0.5, 0, 0.5] selects the bottom centre. Default is the centre. |
+| [`scene_fit_clearance`](fit-clearance.md) | Shift selected parts independently by up to `maxMoveMm` for a minimum `clearanceMm` from every neighbour. Verify the native and Packed gaps. |
 | `scene_mate` | Centre selected parts as a group on the `min` or `max` side of the stationary `reference` along `axis` with optional `gap`. |
 | `scene_distribute` | Space at least three centres evenly along `axis`. Use [`spacing: "surface"`](equal-gaps.md) for equal adjacent gaps between 3–12 named parts. Both modes keep the ends fixed. |
 | `scene_stack` | Stack along positive `axis` in selection order from `start` with optional `gap`. |

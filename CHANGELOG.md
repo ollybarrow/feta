@@ -6,6 +6,8 @@
 
 ### Added
 
+- Agents can [fit assembly clearances](docs/fit-clearance.md) with `scene_fit_clearance`. One recipe step moves selected parts within a travel limit and checks every neighbour in the native model and reopened Packed GLB.
+
 - Agents can [fit closed solids from filled section drawings](docs/solid-sections.md) with `fit_solid_sections`. One recipe step per part follows both edges, preserves changing thickness and checks the native and exported meshes. Flat edges shared with curved profiles now avoid collapsed cap triangles.
 
 - [First-layer placement](docs/first-layer.md) can now balance curved solids on separate edges when no sampled face works. Feta rechecks the same contact area and balance limits in each exported 3MF.
