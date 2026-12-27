@@ -2,6 +2,8 @@
 
 Use [model_recipe](model-recipes.md) when several parts share dimensions or must change together. A recipe can start from an empty session, build the geometry and check the assembly in one MCP request. Save the recipe and its inputs so the next revision can reuse the same dimensions.
 
+For fitted surfaces the generator can take either [XYZ measurements](spline-surfaces.md) or [calibrated image observations](fit-surface-views.md). In both cases, use `replace: true` to re-fit an existing part and keep its finish.
+
 ## Try two revisions
 
 In a fresh MCP session, ask `discover_tools` for `{"query":"generate assembly"}`, then `{"name":"model_recipe"}`. Look up each generator by name for the complete `args` schema. Send the following to `transaction` to turn a sleeve on the centre of a bored base.

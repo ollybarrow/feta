@@ -1,4 +1,6 @@
 //! Compress measured samples into a verified, editable surface without changing the scene.
+mod views;
+
 use super::{surface_error::measure, tool, Fault, Session};
 use crate::{
     glb,
@@ -38,7 +40,8 @@ pub(super) fn descriptors() -> Vec<Value> {
         "grid":[[[0,0,0],[50,0,12],[100,0,0]],[[0,40,0],[50,40,12],[100,40,0]]],
         "checkpoints":[[25,20,9]]
     }]);
-    vec![d]
+    let stereo = views::descriptor(&d);
+    vec![d, stereo]
 }
 
 #[derive(Deserialize)]
@@ -54,7 +57,17 @@ struct Request {
     shape: SplineSurface,
 }
 
-pub(super) fn run(_: &Session, _: &str, args: Value) -> Result<Value, Fault> {
+pub(super) fn run(_: &Session, op: &str, mut args: Value) -> Result<Value, Fault> {
+    if op == "fit_surface_views" {
+        let triangulation = views::reconstruct(&mut args)?;
+        let mut result = fit(args)?;
+        result["report"]["triangulation"] = triangulation;
+        return Ok(result);
+    }
+    fit(args)
+}
+
+fn fit(args: Value) -> Result<Value, Fault> {
     let req = Request::deserialize(args)?;
     if !valid_name(&req.name) {
         return Err("invalid part name".into());

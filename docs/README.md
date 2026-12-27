@@ -44,6 +44,7 @@ Start with [a desk lamp from a prompt](first-model.md) or [replay a complete mot
 - [Service hatches](fit-hatch.md) shows how to fit a bolted cover and check that a circuit board and its socket can slide out together.
 - [Fitted vents](fit-vents.md) shows how an agent can vent a display back around a cable channel and reuse the recipe after a reroute.
 - [Profile extrusion](profile-extrusion.md) builds editable plates and rails with through holes, then checks the exported curves against known dimensions.
+- [Fit a surface from calibrated views](fit-surface-views.md) reconstructs eight intake vanes and a display visor from paired images.
 - [Measured surfaces](spline-surfaces.md) covers fitting an editable panel and measuring deviation on the exported triangles.
 - [Measurements](measurements.md) explains how to check an exported GLB against a plan.
 - [Material variants](looks.md) shows how to export coordinated finishes and compare them in an offline gallery.

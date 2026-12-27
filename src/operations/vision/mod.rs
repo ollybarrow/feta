@@ -1,6 +1,7 @@
 //! Calibrated silhouette measurements and multi-view, part-aware inspections.
 //! All image inputs are inline and all proposed changes are returned for review.
 mod contours;
+pub(super) mod markers;
 mod mask;
 mod raster;
 mod reason;

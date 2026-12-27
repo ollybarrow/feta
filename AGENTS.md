@@ -23,7 +23,7 @@ Use **Packed** by default. Plain `feta build`, native Studio, team assembly and 
 
 For [guarded edits](docs/guarded-edits.md), use `scene_context` and `select_parts` to confirm the target. Check `change_impact` with available plans and artifacts. Carry measured requirements from `review_intent` into `transaction`. Test with `dryRun:true`, then apply the same checks with the original `ifRevision` and require `committed:true`. Review `error.report.recovery` on failure. For a hidden feature, `repair_visual` can propose a move within explicit limits.
 
-For a [parametric assembly](docs/model-recipes.md), keep the `model_recipe` with its seed. [Generate parts directly](docs/assembly-recipes.md) with `extrude_profile`, `revolve_profile`, `sweep_tube` or `fit_surface`. To revise the current model, omit the seed, list approved names in `lockParts` and set `replace:true` on each generator step that should revise a part. Chain `scene_*` edits with `saveAs` and `use`. Replay with `overrides` in a guarded `transaction` and inspect `changedParts` and `recipes[].steps[].bakedParts`.
+For a [parametric assembly](docs/model-recipes.md), keep the `model_recipe` with its seed. [Generate parts directly](docs/assembly-recipes.md) with `extrude_profile`, `revolve_profile`, `sweep_tube`, `fit_surface` or `fit_surface_views`. To revise the current model, omit the seed, list approved names in `lockParts` and set `replace:true` on each generator step that should revise a part. Chain `scene_*` edits with `saveAs` and `use`. Replay with `overrides` in a guarded `transaction` and inspect `changedParts` and `recipes[].steps[].bakedParts`.
 
 To [recover dimensions](docs/recipe-calibration.md), add `fit` to `model_recipe`. Use one bounded literal parameter or [fit two to four together](docs/joint-fit.md) with `fit.parameters`. Supply fixed `targets` and separate `verify` points. Keep `lockParts` and make the fitted recipe the sole transaction step. Inspect `committed` and `recipes[0].fit` before exporting.
 
@@ -38,6 +38,8 @@ For plates and rails, use [`extrude_profile`](docs/profile-extrusion.md) with di
 For a [panel cutting sheet](docs/panel-cut-sheet.md), pass the committed part names, stock size and `ifRevision` to `panel_cut_sheet`. Group compatible stock and allow rotation only if grain permits. Deliver the nominal DXF and placement report with the same revision's scene and GLB. Leave cutter compensation to CAM.
 
 For a [full-size drilling template](docs/drill-template.md), call `drill_template` on the committed profile extrusion with `ifRevision`. Confirm the mounting side, recheck `check` against the exported GLB and attach the PDF. Ask the user to print at actual size and verify both 50 mm scales.
+
+For [calibrated stereo](docs/fit-surface-views.md), pass matched pixel grids or isolated dot images and the camera poses to `fit_surface_views`. Inspect parallax and reprojection errors, then check independent geometry on the exported GLB.
 
 For a [measured curved panel](docs/spline-surfaces.md), use `fit_surface` on an ordered XYZ grid with independent checkpoints. Require `pass` before applying its metre part with `put` and the returned revision. Use `measure_surface_error` on the delivered GLB. Report the maximum deviation, sample count and unchecked regions. Keep inferred landmarks separate from measurements.
 
