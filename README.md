@@ -186,6 +186,16 @@ To [review a revision](docs/disassembly.md#compare-two-revisions), run `feta vis
 
 To [fit a missing dimension](docs/recipe-calibration.md), give a recipe named surface measurements and bounds for one parameter. Run `python3 -B examples/agents/calibrate.py feta -o out/fitted --view` to recover the intake depth and display width, then inspect both revisions offline.
 
+### Draw illustrated assembly instructions
+
+Use [build-diagrams](.agents/skills/build-diagrams/SKILL.md) or write a [guide plan](docs/assembly-guide.md) for your model, CSV parts list and written steps. Run the example to get a searchable A4 PDF, step pictures and an offline page with an illustrated inventory.
+
+```sh
+mkdir -p out
+target/release/feta guide examples/guide/scene.json examples/guide/guide.json -o out/manual
+target/release/feta guide check examples/guide/scene.json examples/guide/guide.json -o out/manual
+```
+
 ### Take an assembly apart
 
 ```sh

@@ -1,0 +1,9 @@
+item,quantity,detail,kind,members
+Base,1,128 mm wide,part,base
+Spindle,1,155 mm long,part,spindle
+Large red ring,1,100 mm wide,part,ring.lower
+Cream ring,1,86 mm wide,part,ring.middle
+Small red ring,1,72 mm wide,part,ring.upper
+Balcony,1,84 mm wide,part,balcony
+Lantern,1,26 mm tall,part,lantern
+Cap,1,68 mm wide,part,cap

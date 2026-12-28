@@ -11,6 +11,7 @@ target/release/feta render out/submarine.glb -o out/submarine-views
 | Scene | What to try |
 | --- | --- |
 | [Roller cart](cart.json) | Check ground contact and wheel alignment with the [measurement plan](cart-measurements.json). |
+| [Harbour light](guide/) | Draw a [printable assembly guide](../docs/assembly-guide.md) for a stacking lighthouse. |
 | [Survey submarine](submarine.json) | Edit a named part in a small 38-part model. |
 | [Engine nacelle](nacelle.json) | Render a close-up using the [camera file](nacelle-camera.json). |
 | [The Sidereal Wayfarer](tortoise-observatory.json) | Inspect a detailed 471-part composition. |

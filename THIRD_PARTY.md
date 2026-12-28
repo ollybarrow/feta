@@ -75,6 +75,13 @@ Feta ships the bridge scripts. If you distribute the optional Python environment
 alongside Feta, review the license terms and notices for the bindings, CAD kernel
 and their dependencies.
 
+## Illustrated assembly guides
+
+The guide command uses [csv 1.4.0](https://github.com/BurntSushi/rust-csv) (Unlicense or MIT) for the inventory and [sha2 0.10.9](https://github.com/RustCrypto/hashes) (MIT or Apache-2.0) for change detection. The MIT license text below applies to these crates as well.
+
+- csv and csv-core, copyright (c) 2015 Andrew Gallant
+- sha2, copyright (c) 2006-2009 Graydon Hoare, (c) 2009-2013 Mozilla Foundation and (c) 2016 Artyom Pavlov
+
 ## Print file readers
 
 - [quick-xml 0.41.0](https://github.com/tafia/quick-xml), copyright (c) 2016 Johann Tuffe

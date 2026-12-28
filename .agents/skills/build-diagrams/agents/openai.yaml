@@ -1,0 +1,4 @@
+interface:
+  display_name: "Feta Assembly Guides"
+  short_description: "Draw illustrated assembly steps and print a parts manual"
+  default_prompt: "Use $build-diagrams to turn my model, parts list and written steps into a printable assembly guide."

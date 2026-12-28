@@ -1,0 +1,29 @@
+* { box-sizing: border-box }
+html { color: #1f2d35; font: 112.5%/1.5 system-ui, sans-serif }
+body { max-width: 1240px; margin: auto; padding: 0 4vw 60px }
+header { padding: 3rem 0 2.5rem }
+p { font-weight: 750; font-size: .76rem; color: #346e70; letter-spacing: .1em; margin: 0 0 .6rem }
+h1, h2 { line-height: 1.12; letter-spacing: -.04em; margin: 0 0 1.3rem; overflow-wrap: anywhere }
+h1 { font-size: clamp(2.4rem, 7vw, 4rem) }
+h2 { font-size: 1.8rem }
+section { border-top: 2px solid #21343d; padding: 2rem 0; display: grid; grid-template-columns: 2fr 3fr; gap: 4% }
+section > div { min-width: 0 }
+img { display: block; width: 100%; height: auto }
+table { font-size: .86rem; text-align: left; width: 100%; border-collapse: collapse }
+th, td { vertical-align: top; padding: .6rem .25rem; border-bottom: 1px solid #d9e0e3 }
+th[scope] { overflow-wrap: anywhere }
+small { display: block; color: #42575d; font-weight: 400; font-size: .94em }
+b { display: inline-block; padding: .1em .4em; border-radius: .3em; background: #263440; color: white }
+a { color: #215f65; text-underline-offset: .16em }
+a:hover { color: #993a22 }
+nav { display: flex; align-items: center; gap: .8rem 1.4rem; flex-wrap: wrap; font-size: .9rem }
+nav a:first-child { background: #21343d; color: white; padding: .6rem 1rem; border-radius: .35rem; text-decoration: none }
+ol { padding-left: 1.5rem }
+li { margin: .7rem 0; padding-left: .3rem }
+li::marker { color: #346e70; font-weight: 700 }
+aside { padding: .8rem; background: #fff0dd; color: #7d3b19; font-weight: 600 }
+@media (max-width: 860px) {
+    section { display: flex; flex-direction: column-reverse; gap: 1rem; padding: 1rem 0 2rem }
+    header { padding: 2rem 0 }
+    nav { gap: .75rem; font-size: .8rem }
+}

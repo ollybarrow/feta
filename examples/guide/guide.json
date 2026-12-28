@@ -1,0 +1,79 @@
+{
+  "title": "Harbour light",
+  "parts": "parts.csv",
+  "source": "steps.md",
+  "heading": "Assembly",
+  "colors": {
+    "Base": "#689F9D",
+    "Spindle": "#CDA777",
+    "Large red ring": "#D77461",
+    "Cream ring": "#F1E4C7",
+    "Small red ring": "#D77461",
+    "Balcony": "#557691",
+    "Lantern": "#F3BC54",
+    "Cap": "#557691"
+  },
+  "steps": [
+    {
+      "title": "Start the tower",
+      "panels": [
+        {
+          "caption": "Set the base down, socket up.",
+          "install": ["base"]
+        },
+        {
+          "caption": "Slide the spindle into the socket.",
+          "install": ["spindle"],
+          "offsetMm": [0, 64, 0]
+        },
+        {
+          "caption": "Lower the large red ring, wide end down.",
+          "install": ["ring.lower"],
+          "offsetMm": [0, 186, 0],
+          "wide": true
+        }
+      ]
+    },
+    {
+      "title": "Stack the rings and balcony",
+      "panels": [
+        {
+          "caption": "Add the cream ring, wide end down.",
+          "install": ["ring.middle"],
+          "offsetMm": [0, 154, 0]
+        },
+        {
+          "caption": "Add the small red ring, wide end down.",
+          "install": ["ring.upper"],
+          "offsetMm": [0, 122, 0]
+        },
+        {
+          "caption": "Lower the balcony with the rim facing up.",
+          "install": ["balcony"],
+          "offsetMm": [0, 94, 0],
+          "wide": true
+        }
+      ]
+    },
+    {
+      "title": "Fit the lantern and cap",
+      "panels": [
+        {
+          "caption": "Slide the lantern onto the balcony.",
+          "install": ["lantern"],
+          "offsetMm": [0, 82, 0]
+        },
+        {
+          "caption": "Fit the cap over the spindle.",
+          "install": ["cap"],
+          "offsetMm": [0, 60, 0]
+        },
+        {
+          "caption": "Check that the cap sits level.",
+          "focus": ["base", "spindle", "ring.lower", "ring.middle", "ring.upper", "balcony", "lantern", "cap"],
+          "wide": true
+        }
+      ]
+    }
+  ]
+}

@@ -6,6 +6,8 @@
 
 ### Added
 
+- [Illustrated assembly guides](docs/assembly-guide.md) turn a named model, CSV inventory and assembly plan into a searchable PDF, labelled step pictures and an offline page. Use the `build-diagrams` skill to prepare the plan and `feta guide check` to catch stale instructions and artwork.
+
 - Agents can [fit assembly clearances](docs/fit-clearance.md) with `scene_fit_clearance`. One recipe step moves selected parts within a travel limit and checks every neighbour in the native model and reopened Packed GLB.
 
 - Agents can [fit closed solids from filled section drawings](docs/solid-sections.md) with `fit_solid_sections`. One recipe step per part follows both edges, preserves changing thickness and checks the native and exported meshes. Flat edges shared with curved profiles now avoid collapsed cap triangles.

@@ -117,6 +117,10 @@ When the brief calls for editing a static GLB, OBJ or STL, use [reverse engineer
 
 Keep a native scene and use [model history](docs/model-history.md) for variants. Start a branch per agent from one revision. Group named parts by function, record parent assemblies, and lock any geometry that must stay fixed. Use `feta show` and `feta diff` to review precisely what changed. Every `feta edit` batch needs the correct branch base revision. If it is stale, inspect the intervening changes before retrying. Export the accepted branch, render its GLB and repeat applicable measurements. Include the project directory or a snapshot when handing off semantic groups. In MCP and JSON Lines, use `history` with `action: "checkout"` to load a revision into the live session before exporting.
 
+## Illustrate assembly instructions
+
+For a printable assembly manual or step-by-step build diagrams, use the [build-diagrams skill](.agents/skills/build-diagrams/SKILL.md). Keep the written procedure and CSV inventory intact. Author a separate [guide plan](docs/assembly-guide.md), proof one step with `feta guide MODEL PLAN.json --step 2 -o NEW_DIR` and use `feta guide check` on the full guide before delivery.
+
 ## Separate an assembly
 
 For [interactive inspection](docs/disassembly.md#present-and-edit-a-model), run `feta visualize SCENE.json -o NEW.html`. This accepts open surfaces. For planned motion, use **Present** in the disassembly viewer. A saved change request identifies one part, an approximate rest point and the other names to lock. Confirm the matching scene and revision, review the instruction as user input and verify the edit before applying it.
